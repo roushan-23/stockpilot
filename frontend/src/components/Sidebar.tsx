@@ -97,16 +97,20 @@ export function Sidebar({ activeTab, onSelectTab, mobileOpen, onCloseMobile }: S
                   onSelectTab(item.id)
                   onCloseMobile()
                 }}
-                className={`group flex w-full items-center justify-between rounded-lg px-3 py-2 text-left text-sm font-medium transition-colors ${
+                className={`group flex w-full items-center justify-between rounded-lg px-3 py-2 text-left text-sm font-medium transition-all duration-200 ${
                   isActive
-                    ? 'bg-emerald-500/15 text-emerald-400 ring-1 ring-emerald-500/30'
+                    ? 'translate-x-0.5 bg-emerald-500/15 text-emerald-400 shadow-sm shadow-emerald-500/10 ring-1 ring-emerald-500/30'
                     : item.available
-                      ? 'text-slate-300 hover:bg-slate-800/70 hover:text-white'
+                      ? 'text-slate-300 hover:translate-x-0.5 hover:bg-slate-800/70 hover:text-white'
                       : 'text-slate-500 hover:bg-slate-800/40 hover:text-slate-300'
                 }`}
               >
                 <span className="flex items-center gap-2.5 truncate">
-                  <Icon className={`h-4 w-4 shrink-0 ${isActive ? 'text-emerald-400' : ''}`} />
+                  <Icon
+                    className={`h-4 w-4 shrink-0 transition-transform duration-200 group-hover:scale-110 ${
+                      isActive ? 'text-emerald-400' : ''
+                    }`}
+                  />
                   <span className="truncate">{item.label}</span>
                 </span>
                 {item.available ? (
@@ -125,8 +129,8 @@ export function Sidebar({ activeTab, onSelectTab, mobileOpen, onCloseMobile }: S
           <div className="rounded-lg border border-slate-800 bg-[#111827] p-3">
             <div className="flex items-center justify-between text-xs">
               <span className="font-medium text-slate-300">All 12 Modules Live</span>
-              <span className="inline-flex items-center gap-1 text-emerald-400">
-                <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" />
+              <span className="inline-flex items-center gap-1.5 text-emerald-400">
+                <span className="animate-live-dot h-2 w-2 rounded-full bg-emerald-400" />
                 v1.0 Ready
               </span>
             </div>

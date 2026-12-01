@@ -108,24 +108,30 @@ export function MarketDashboard() {
       {overview && (
         <>
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
-            {overview.indices.map((idx) => (
+            {overview.indices.map((idx, i) => (
               <IndexCard
                 key={idx.symbol}
                 index={idx}
                 selected={selectedSymbol === idx.symbol}
                 onSelect={setSelectedSymbol}
+                delayMs={i * 60}
               />
             ))}
           </div>
 
-          <MarketChart
-            history={history}
-            timeframe={timeframe}
-            onTimeframeChange={setTimeframe}
-            loading={loadingChart}
-          />
+          <div className="animate-fade-up" style={{ animationDelay: '180ms' }}>
+            <MarketChart
+              history={history}
+              timeframe={timeframe}
+              onTimeframeChange={setTimeframe}
+              loading={loadingChart}
+            />
+          </div>
 
-          <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
+          <div
+            className="animate-fade-up grid grid-cols-1 gap-6 lg:grid-cols-2"
+            style={{ animationDelay: '260ms' }}
+          >
             <MoversTable
               title="Top Gainers"
               stocks={overview.top_gainers}

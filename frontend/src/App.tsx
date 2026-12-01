@@ -1,6 +1,7 @@
 import { LogIn, LogOut, Menu, User as UserIcon } from 'lucide-react'
 import { Suspense, lazy, useEffect, useState } from 'react'
 import { AuthModal } from './components/AuthModal'
+import { MarketTicker } from './components/MarketTicker'
 import { NAV_ITEMS, Sidebar } from './components/Sidebar'
 import { DashboardSkeleton } from './components/Skeletons'
 import { getCurrentUser } from './services/api'
@@ -110,7 +111,8 @@ export default function App() {
           </div>
 
           <div className="flex items-center gap-3 text-xs">
-            <span className="hidden rounded-md border border-slate-800 bg-[#111827] px-2.5 py-1 font-medium text-emerald-400 sm:inline">
+            <span className="hidden items-center gap-1.5 rounded-md border border-slate-800 bg-[#111827] px-2.5 py-1 font-medium text-emerald-400 sm:inline-flex">
+              <span className="animate-live-dot h-1.5 w-1.5 rounded-full bg-emerald-400" />
               NSE / BSE · INR (₹)
             </span>
             {user ? (
@@ -142,8 +144,12 @@ export default function App() {
           </div>
         </header>
 
+        <MarketTicker />
+
         <main className="flex-1 p-4 sm:p-6 lg:p-8">
-          <Suspense fallback={<DashboardSkeleton />}>{renderContent()}</Suspense>
+          <div key={activeTab} className="animate-page-enter">
+            <Suspense fallback={<DashboardSkeleton />}>{renderContent()}</Suspense>
+          </div>
         </main>
       </div>
 

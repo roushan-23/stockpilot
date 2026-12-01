@@ -1,5 +1,5 @@
 import { motion } from 'framer-motion'
-import { Bot, Send, Sparkles, User as UserIcon } from 'lucide-react'
+import { Bot, Cpu, Send, Sparkles, User as UserIcon } from 'lucide-react'
 import { useState, type FormEvent } from 'react'
 import { MarkdownMessage } from '../components/MarkdownMessage'
 import { askStockAnalyst } from '../services/api'
@@ -12,22 +12,31 @@ interface ChatMessage {
 }
 
 const SUGGESTED_QUESTIONS = [
-  'Summarize recent performance, RSI, and news sentiment.',
-  'Explain RSI and MACD in simple language for this stock.',
-  'What do the moving averages and volume say right now?',
+  'Forecast Infosys for 30 days using XGBoost and check news sentiment.',
+  'Compare Reliance and TCS and assess their risk profiles.',
+  'Screen IT sector stocks and show NIFTY 50 pulse today.',
+  'What is the RSI, MACD, and buy/sell signal for HDFC Bank?',
 ]
 
-const SYMBOLS = ['RELIANCE.NS', 'TCS.NS', 'HDFCBANK.NS', 'INFY.NS', 'ICICIBANK.NS', 'SBIN.NS']
+const SYMBOLS = [
+  { value: 'AUTO', label: 'Auto-Detect Ticker (AI)' },
+  { value: 'RELIANCE.NS', label: 'RELIANCE.NS' },
+  { value: 'TCS.NS', label: 'TCS.NS' },
+  { value: 'HDFCBANK.NS', label: 'HDFCBANK.NS' },
+  { value: 'INFY.NS', label: 'INFY.NS' },
+  { value: 'ICICIBANK.NS', label: 'ICICIBANK.NS' },
+  { value: 'SBIN.NS', label: 'SBIN.NS' },
+]
 
 export function AIAnalyst() {
-  const [symbol, setSymbol] = useState('RELIANCE.NS')
+  const [symbol, setSymbol] = useState('AUTO')
   const [question, setQuestion] = useState('')
   const [loading, setLoading] = useState(false)
   const [messages, setMessages] = useState<ChatMessage[]>([
     {
       role: 'assistant',
       content:
-        '### StockPilot Quant Briefing\nSelect an NSE/BSE ticker above and ask about its technical indicators (**RSI**, **MACD**, **Moving Averages**), price momentum, or recent news sentiment.',
+        '### StockPilot Function-Calling AI Model\nAsk naturally in plain English—no manual menus needed. I autonomously select and run ML forecasts (`Random Forest`, `XGBoost`, `LSTM`), technical indicators (`RSI`, `MACD`), risk models (`Volatility`, `Max Drawdown`, `VaR`), stock comparisons, screeners, and live news sentiment.',
     },
   ])
 
@@ -35,7 +44,7 @@ export function AIAnalyst() {
     const trimmed = qText.trim()
     if (!trimmed || loading) return
 
-    setMessages((prev) => [...prev, { role: 'user', content: `[${symbol}] ${trimmed}` }])
+    setMessages((prev) => [...prev, { role: 'user', content: trimmed }])
     setQuestion('')
     setLoading(true)
 
@@ -47,7 +56,7 @@ export function AIAnalyst() {
         ...prev,
         {
           role: 'assistant',
-          content: err instanceof Error ? err.message : 'Unable to analyze that request right now.',
+          content: err instanceof Error ? err.message : 'Unable to execute AI function calls right now.',
         },
       ])
     } finally {
@@ -65,7 +74,7 @@ export function AIAnalyst() {
       <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
         <div>
           <span className="text-[11px] font-semibold tracking-widest text-[#00E59B] uppercase">
-            Conversational Intelligence
+            Autonomous Tool-Calling AI
           </span>
           <h1 className="mt-1 text-2xl font-bold tracking-tight text-white">
             AI Stock <span className="font-editorial font-normal italic text-[#00E59B]">Analyst</span>
@@ -73,15 +82,15 @@ export function AIAnalyst() {
         </div>
 
         <div className="flex items-center gap-2">
-          <span className="text-xs text-slate-400">Focus Ticker:</span>
+          <span className="text-xs text-slate-400">Context:</span>
           <select
             value={symbol}
             onChange={(e) => setSymbol(e.target.value)}
-            className="rounded-full border border-white/10 bg-[#0D1322] px-4 py-1.5 text-sm font-semibold text-white focus:border-[#00E59B] focus:outline-none"
+            className="rounded-full border border-white/10 bg-[#0D1322] px-4 py-1.5 text-xs font-semibold text-white focus:border-[#00E59B] focus:outline-none"
           >
             {SYMBOLS.map((sym) => (
-              <option key={sym} value={sym}>
-                {sym}
+              <option key={sym.value} value={sym.value}>
+                {sym.label}
               </option>
             ))}
           </select>
@@ -117,12 +126,37 @@ export function AIAnalyst() {
             )}
 
             <div
-              className={`max-w-2xl rounded-2xl px-4 py-3 text-xs leading-relaxed ${
+              className={`max-w-3xl rounded-2xl px-4 py-3 text-xs leading-relaxed ${
                 msg.role === 'user'
                   ? 'bg-[#00E59B] font-semibold whitespace-pre-wrap text-slate-950'
                   : 'border border-white/[0.08] bg-[#070B14]/85 text-slate-200'
               }`}
             >
+              {msg.meta?.tool_calls && msg.meta.tool_calls.length > 0 && (
+                <div className="mb-3 space-y-1.5 border-b border-white/10 pb-2.5">
+                  <div className="flex items-center justify-between text-[10px] font-semibold tracking-wider text-slate-400 uppercase">
+                    <span className="inline-flex items-center gap-1 text-[#00E59B]">
+                      <Cpu className="h-3 w-3" />
+                      {msg.meta.engine_mode}
+                    </span>
+                    <span>{msg.meta.tool_calls.length} function(s) executed</span>
+                  </div>
+                  <div className="flex flex-wrap gap-1.5">
+                    {msg.meta.tool_calls.map((tc, tIdx) => (
+                      <span
+                        key={`${tc.function_name}-${tIdx}`}
+                        className="inline-flex items-center gap-1.5 rounded-full border border-[#00E59B]/25 bg-[#00E59B]/10 px-2.5 py-0.5 text-[10px] font-mono-num text-[#00E59B]"
+                        title={JSON.stringify(tc.arguments)}
+                      >
+                        <span className="font-bold">{tc.function_name}()</span>
+                        <span className="text-slate-300">{tc.summary}</span>
+                        <span className="text-slate-500">{tc.duration_ms}ms</span>
+                      </span>
+                    ))}
+                  </div>
+                </div>
+              )}
+
               {msg.role === 'assistant' ? (
                 <MarkdownMessage content={msg.content} />
               ) : (
@@ -150,7 +184,7 @@ export function AIAnalyst() {
               <span className="ai-bar h-4 w-1 rounded-full bg-[#00E59B]" style={{ animationDelay: '0.15s' }} />
               <span className="ai-bar h-2.5 w-1 rounded-full bg-[#00E59B]" style={{ animationDelay: '0.3s' }} />
             </div>
-            Synthesizing {symbol} technicals and news sentiment...
+            Planning &amp; invoking StockPilot quant functions...
           </div>
         )}
       </div>
@@ -160,7 +194,7 @@ export function AIAnalyst() {
           type="text"
           value={question}
           onChange={(e) => setQuestion(e.target.value)}
-          placeholder={`Ask about ${symbol} performance, RSI, MACD, or news...`}
+          placeholder="Ask naturally: e.g. Compare Reliance and TCS risk, or Forecast Infosys 30D with XGBoost..."
           className="flex-1 rounded-full border border-white/10 bg-[#0D1322] px-5 py-3 text-sm text-white placeholder-slate-500 focus:border-[#00E59B] focus:outline-none"
         />
         <motion.button
@@ -170,7 +204,7 @@ export function AIAnalyst() {
           className="inline-flex items-center gap-2 rounded-full bg-[#00E59B] px-6 py-3 text-sm font-bold text-slate-950 hover:bg-[#19f0aa] disabled:opacity-50"
         >
           <Send className="h-4 w-4" />
-          Ask
+          Ask AI
         </motion.button>
       </form>
     </div>

@@ -1,43 +1,394 @@
-"""Conversational AI Stock Analyst grounded in live technicals and news sentiment."""
+"""Agentic AI Stock Analyst with multi-tool function calling (Gemini-capable + local quant router)."""
 
-from typing import Dict, Optional
+import json
+import logging
+import re
+import time
+from typing import Any, Dict, List, Optional, Tuple
 
+import httpx
 from sqlalchemy.orm import Session
 
-from app.schemas.phase3 import AnalystChatResponse
+from app.core.config import get_settings
+from app.schemas.analysis import HorizonDays, ModelType
+from app.schemas.phase3 import AIToolCallRecord, AnalystChatResponse
+from app.services.comparison_and_risk import analyze_stock_risk, compare_stocks
+from app.services.market_data import TRACKED_NSE_STOCKS, get_market_overview
+from app.services.ml_predictor import run_stock_prediction
 from app.services.news_sentiment import get_news_sentiment
+from app.services.phase6_service import screen_stocks
 from app.services.technical_analysis import analyze_technical_signals
 
+logger = logging.getLogger("stockpilot.ai_analyst")
+
 ANALYST_DISCLAIMER = (
-    "Disclaimer: StockPilot AI Analyst provides educational market summaries and indicator explanations "
-    "based on historical data and news sentiment. This is NOT personalized or guaranteed investment advice."
+    "Disclaimer: StockPilot AI Analyst autonomously invokes quantitative, ML, and sentiment tools "
+    "for educational research only. Outputs are NOT personalized or guaranteed investment advice."
 )
 
 INDICATOR_GUIDE: Dict[str, str] = {
     "rsi": (
-        "**RSI (Relative Strength Index, 14-day)** measures recent price momentum on a 0–100 scale. "
-        "Readings below 30–35 often indicate oversold conditions, while readings above 68–70 suggest overbought conditions."
+        "**RSI (Relative Strength Index, 14-day)** measures momentum on a 0–100 scale. "
+        "Below 35 suggests oversold conditions; above 68 suggests overbought conditions."
     ),
     "macd": (
-        "**MACD (Moving Average Convergence Divergence)** compares the 12-day and 26-day exponential moving averages. "
-        "When the MACD line crosses above the 9-day Signal line, momentum is turning bullish; below suggests bearish pressure."
+        "**MACD (12, 26, 9)** compares short and medium exponential moving averages. "
+        "Crossovers above the Signal line reflect bullish momentum shifts."
     ),
     "sma": (
-        "**SMA (Simple Moving Average)** smooths daily closing prices over 20 or 50 trading days to highlight the trend. "
-        "Price trading above SMA-20 and SMA-50 typically reflects an upward trend."
+        "**SMA-20 / SMA-50** smooth closing prices to reveal short- and medium-term trend regimes."
     ),
     "moving average": (
-        "**Moving Averages (SMA-20, SMA-50, EMA-20)** help filter out daily noise to show the underlying trend direction."
+        "**Moving Averages (SMA-20, SMA-50, EMA-20)** filter daily noise to confirm trend direction."
     ),
     "volume": (
-        "**Volume Ratio** compares today's trading volume to its 20-day average. "
-        "High volume (>1.25x) during a price move confirms strong institutional or retail participation."
+        "**Volume Ratio** compares session volume against its 20-day average to confirm conviction."
     ),
     "pe": (
-        "**P/E Ratio (Price-to-Earnings)** measures how much investors pay for ₹1 of a company's earnings. "
-        "Comparing a stock's P/E to its sector peers helps assess relative valuation."
+        "**P/E Ratio** measures market price relative to earnings per share across sector peers."
     ),
 }
+
+# Build natural-language alias -> NSE symbol map from all tracked NIFTY 50 equities
+SYMBOL_ALIASES: Dict[str, str] = {
+    "reliance": "RELIANCE.NS",
+    "ril": "RELIANCE.NS",
+    "tcs": "TCS.NS",
+    "tata consultancy": "TCS.NS",
+    "hdfc": "HDFCBANK.NS",
+    "hdfc bank": "HDFCBANK.NS",
+    "infosys": "INFY.NS",
+    "infy": "INFY.NS",
+    "icici": "ICICIBANK.NS",
+    "icici bank": "ICICIBANK.NS",
+    "sbi": "SBIN.NS",
+    "state bank": "SBIN.NS",
+    "airtel": "BHARTIARTL.NS",
+    "bharti": "BHARTIARTL.NS",
+    "itc": "ITC.NS",
+    "l&t": "LT.NS",
+    "larsen": "LT.NS",
+    "hul": "HINDUNILVR.NS",
+    "hindustan unilever": "HINDUNILVR.NS",
+    "bajaj finance": "BAJFINANCE.NS",
+    "wipro": "WIPRO.NS",
+    "kotak": "KOTAKBANK.NS",
+    "axis": "AXISBANK.NS",
+    "hcl": "HCLTECH.NS",
+    "tech mahindra": "TECHM.NS",
+    "maruti": "MARUTI.NS",
+    "mahindra": "M&M.NS",
+    "tata motors": "TATAMOTORS.NS",
+    "sun pharma": "SUNPHARMA.NS",
+    "cipla": "CIPLA.NS",
+    "dr reddy": "DRREDDY.NS",
+    "tata steel": "TATASTEEL.NS",
+    "hindalco": "HINDALCO.NS",
+    "jsw steel": "JSWSTEEL.NS",
+    "ntpc": "NTPC.NS",
+    "power grid": "POWERGRID.NS",
+    "ongc": "ONGC.NS",
+    "titan": "TITAN.NS",
+    "asian paints": "ASIANPAINT.NS",
+}
+
+for _item in TRACKED_NSE_STOCKS:
+    _sym = str(_item["symbol"])
+    SYMBOL_ALIASES[_sym.replace(".NS", "").lower()] = _sym
+
+FUNCTION_DECLARATIONS = [
+    {
+        "name": "get_market_overview",
+        "description": "Fetch live NIFTY 50, BSE SENSEX, top gainers, and top losers.",
+        "parameters": {"type": "object", "properties": {}},
+    },
+    {
+        "name": "predict_stock_price",
+        "description": "Run an ML price forecast (Random Forest, XGBoost, or LSTM) for 7, 15, or 30 days.",
+        "parameters": {
+            "type": "object",
+            "properties": {
+                "symbol": {"type": "string", "description": "NSE/BSE ticker e.g. RELIANCE.NS"},
+                "model": {"type": "string", "enum": ["random_forest", "xgboost", "lstm"]},
+                "horizon_days": {"type": "integer", "enum": [7, 15, 30]},
+            },
+            "required": ["symbol"],
+        },
+    },
+    {
+        "name": "analyze_technical_signals",
+        "description": "Compute RSI(14), MACD, SMA-20/50, Volume Ratio, and Buy/Sell/Hold signal.",
+        "parameters": {
+            "type": "object",
+            "properties": {"symbol": {"type": "string"}},
+            "required": ["symbol"],
+        },
+    },
+    {
+        "name": "get_news_sentiment",
+        "description": "Fetch financial news headlines and sentiment polarity for a stock.",
+        "parameters": {
+            "type": "object",
+            "properties": {"symbol": {"type": "string"}},
+            "required": ["symbol"],
+        },
+    },
+    {
+        "name": "compare_stocks",
+        "description": "Compare 2 to 5 NSE stocks on Market Cap, P/E, Revenue, Profit, and 1Y return.",
+        "parameters": {
+            "type": "object",
+            "properties": {"symbols": {"type": "array", "items": {"type": "string"}}},
+            "required": ["symbols"],
+        },
+    },
+    {
+        "name": "analyze_stock_risk",
+        "description": "Calculate annualized volatility, 1Y max drawdown, 95% VaR, and Low/Medium/High risk.",
+        "parameters": {
+            "type": "object",
+            "properties": {"symbol": {"type": "string"}},
+            "required": ["symbol"],
+        },
+    },
+    {
+        "name": "screen_stocks",
+        "description": "Screen NIFTY 50 stocks by sector, performance ('gainers'/'losers'), or max P/E.",
+        "parameters": {
+            "type": "object",
+            "properties": {
+                "sector": {"type": "string"},
+                "performance": {"type": "string", "enum": ["all", "gainers", "losers"]},
+                "max_pe": {"type": "number"},
+            },
+        },
+    },
+]
+
+
+def _extract_symbols_from_text(question: str, fallback_symbol: str) -> List[str]:
+    """Detect stock symbols or company names mentioned naturally in the prompt."""
+    found: List[str] = []
+    q_lower = question.lower()
+
+    # 1. Explicit .NS / .BO tickers
+    for match in re.findall(r"\b([A-Za-z0-9&]{2,15}\.(?:NS|BO))\b", question.upper()):
+        if match not in found:
+            found.append(match)
+
+    # 2. Company aliases (longest match first)
+    for alias in sorted(SYMBOL_ALIASES.keys(), key=len, reverse=True):
+        if re.search(rf"(?<![a-z0-9]){re.escape(alias)}(?![a-z0-9])", q_lower):
+            sym = SYMBOL_ALIASES[alias]
+            if sym not in found:
+                found.append(sym)
+
+    if not found:
+        clean_fb = fallback_symbol.strip().upper()
+        if clean_fb and clean_fb != "AUTO":
+            if "." not in clean_fb and not clean_fb.startswith("^"):
+                clean_fb = f"{clean_fb}.NS"
+            found.append(clean_fb)
+        else:
+            found.append("RELIANCE.NS")
+    return found
+
+
+def _execute_tool(
+    fn_name: str,
+    args: Dict[str, Any],
+    db: Optional[Session],
+) -> Tuple[Dict[str, Any], AIToolCallRecord]:
+    """Execute a registered StockPilot quant/ML function and record telemetry."""
+    t0 = time.perf_counter()
+    result: Dict[str, Any] = {}
+    summary = ""
+
+    if fn_name == "get_market_overview":
+        ov = get_market_overview()
+        result = {
+            "indices": [
+                {"name": i.name, "price": i.price, "change_percent": i.change_percent}
+                for i in ov.indices
+            ],
+            "top_gainers": [
+                {"symbol": s.symbol, "price": s.price, "change_percent": s.change_percent}
+                for s in ov.top_gainers[:3]
+            ],
+            "top_losers": [
+                {"symbol": s.symbol, "price": s.price, "change_percent": s.change_percent}
+                for s in ov.top_losers[:3]
+            ],
+        }
+        summary = f"Fetched {len(ov.indices)} indices & {len(ov.tracked_stocks)} NSE quotes"
+
+    elif fn_name == "predict_stock_price":
+        sym = str(args.get("symbol", "RELIANCE.NS")).upper()
+        mdl: ModelType = args.get("model", "random_forest")
+        if mdl not in ("random_forest", "xgboost", "lstm"):
+            mdl = "random_forest"
+        hor: HorizonDays = int(args.get("horizon_days", 15))  # type: ignore[assignment]
+        if hor not in (7, 15, 30):
+            hor = 15
+        pred = run_stock_prediction(symbol=sym, model_type=mdl, horizon_days=hor, db=db)
+        result = {
+            "symbol": pred.symbol,
+            "name": pred.name,
+            "model": pred.model_label,
+            "horizon_days": pred.horizon_days,
+            "current_price": pred.current_price,
+            "predicted_end_price": pred.predicted_end_price,
+            "expected_change_percent": pred.expected_change_percent,
+            "confidence_score": pred.confidence_score,
+            "mape": pred.metrics.mape,
+        }
+        summary = f"{pred.model} {pred.horizon_days}D target ₹{pred.predicted_end_price:,.2f} ({pred.expected_change_percent:+.2f}%)"
+
+    elif fn_name == "analyze_technical_signals":
+        sym = str(args.get("symbol", "RELIANCE.NS")).upper()
+        sig = analyze_technical_signals(sym)
+        result = sig.model_dump()
+        summary = f"{sig.overall_signal} consensus (RSI {sig.rsi_14:.1f}, MACD {sig.macd:.2f})"
+
+    elif fn_name == "get_news_sentiment":
+        sym = str(args.get("symbol", "RELIANCE.NS")).upper()
+        news = get_news_sentiment(sym, db=db)
+        result = {
+            "symbol": news.symbol,
+            "name": news.name,
+            "overall_sentiment": news.overall_sentiment,
+            "average_score": news.average_score,
+            "counts": {
+                "positive": news.positive_count,
+                "neutral": news.neutral_count,
+                "negative": news.negative_count,
+            },
+            "top_headlines": [a.title for a in news.articles[:3]],
+        }
+        summary = f"{news.overall_sentiment.upper()} ({news.average_score:+.2f}) across {len(news.articles)} articles"
+
+    elif fn_name == "compare_stocks":
+        syms = list(args.get("symbols") or ["RELIANCE.NS", "TCS.NS"])
+        comp = compare_stocks(syms)
+        result = {
+            "symbols": comp.symbols,
+            "stocks": [s.model_dump() for s in comp.stocks],
+        }
+        summary = f"Compared {', '.join(s.replace('.NS', '') for s in comp.symbols)}"
+
+    elif fn_name == "analyze_stock_risk":
+        sym = str(args.get("symbol", "RELIANCE.NS")).upper()
+        risk = analyze_stock_risk(sym)
+        result = {
+            "symbol": risk.symbol,
+            "name": risk.name,
+            "risk_category": risk.risk_category,
+            "volatility_pct": risk.annualized_volatility_percent,
+            "max_drawdown_pct": risk.max_drawdown_percent,
+            "var_95_pct": risk.var_95_daily_percent,
+        }
+        summary = f"{risk.risk_category} Risk (Vol {risk.annualized_volatility_percent:.1f}%, MaxDD {risk.max_drawdown_percent:.1f}%)"
+
+    elif fn_name == "screen_stocks":
+        scr = screen_stocks(
+            sector=args.get("sector"),
+            performance=str(args.get("performance", "all")),
+            max_pe=args.get("max_pe"),
+        )
+        result = {
+            "count": scr.count,
+            "top_matches": [s.model_dump() for s in scr.stocks[:6]],
+        }
+        summary = f"Matched {scr.count} NIFTY 50 equities"
+
+    elapsed = int((time.perf_counter() - t0) * 1000)
+    return result, AIToolCallRecord(
+        function_name=fn_name,
+        arguments=args,
+        duration_ms=elapsed,
+        summary=summary,
+    )
+
+
+def _try_gemini_function_calling(
+    question: str,
+    fallback_symbol: str,
+    db: Optional[Session],
+) -> Optional[AnalystChatResponse]:
+    """Use Gemini native function-calling when GEMINI_API_KEY is configured."""
+    settings = get_settings()
+    if not settings.GEMINI_API_KEY:
+        return None
+
+    endpoint = (
+        f"https://generativelanguage.googleapis.com/v1beta/models/"
+        f"{settings.GEMINI_MODEL}:generateContent?key={settings.GEMINI_API_KEY}"
+    )
+    system_prompt = (
+        "You are StockPilot AI, an autonomous Indian equity quant analyst (NSE/BSE). "
+        f"If the user does not specify a stock symbol, default to {fallback_symbol}. "
+        "Always invoke the provided tools to fetch real numbers before answering, cite exact metrics, "
+        "and never present outputs as guaranteed financial advice."
+    )
+    contents: List[Dict[str, Any]] = [{"role": "user", "parts": [{"text": question}]}]
+    tool_records: List[AIToolCallRecord] = []
+    collected_metrics: Dict[str, Any] = {}
+    resolved_symbol = fallback_symbol
+    resolved_name = fallback_symbol
+
+    try:
+        with httpx.Client(timeout=25.0) as client:
+            for _ in range(3):
+                resp = client.post(
+                    endpoint,
+                    json={
+                        "systemInstruction": {"parts": [{"text": system_prompt}]},
+                        "contents": contents,
+                        "tools": [{"functionDeclarations": FUNCTION_DECLARATIONS}],
+                    },
+                )
+                if resp.status_code != 200:
+                    return None
+                payload = resp.json()
+                candidate = payload.get("candidates", [{}])[0]
+                content = candidate.get("content", {})
+                parts = content.get("parts", [])
+                contents.append({"role": "model", "parts": parts})
+
+                fn_calls = [p["functionCall"] for p in parts if "functionCall" in p]
+                if not fn_calls:
+                    text_parts = [p.get("text", "") for p in parts if "text" in p]
+                    answer_text = "\n".join(t for t in text_parts if t).strip()
+                    if not answer_text:
+                        return None
+                    return AnalystChatResponse(
+                        symbol=resolved_symbol,
+                        name=resolved_name,
+                        answer=answer_text,
+                        key_metrics=collected_metrics,
+                        tool_calls=tool_records,
+                        engine_mode=f"Gemini Function-Calling ({settings.GEMINI_MODEL})",
+                        disclaimer=ANALYST_DISCLAIMER,
+                    )
+
+                fn_responses = []
+                for fc in fn_calls:
+                    fn_name = fc["name"]
+                    fn_args = fc.get("args") or {}
+                    tool_out, rec = _execute_tool(fn_name, fn_args, db)
+                    tool_records.append(rec)
+                    if "symbol" in tool_out:
+                        resolved_symbol = str(tool_out["symbol"])
+                    if "name" in tool_out:
+                        resolved_name = str(tool_out["name"])
+                    collected_metrics[fn_name] = tool_out
+                    fn_responses.append(
+                        {"functionResponse": {"name": fn_name, "response": {"result": tool_out}}}
+                    )
+                contents.append({"role": "user", "parts": fn_responses})
+    except Exception as exc:
+        logger.warning("Gemini function-calling fallback triggered: %s", exc)
+    return None
 
 
 def answer_analyst_question(
@@ -45,70 +396,160 @@ def answer_analyst_question(
     question: str,
     db: Optional[Session] = None,
 ) -> AnalystChatResponse:
-    """Generate a grounded, plain-language stock analysis response."""
-    clean_symbol = symbol.strip().upper()
+    """Autonomously plan, invoke StockPilot quant/ML tools, and synthesize an answer."""
+    detected_symbols = _extract_symbols_from_text(question, symbol)
+    primary_symbol = detected_symbols[0]
+
+    # Try native LLM function-calling first if GEMINI_API_KEY is configured
+    gemini_reply = _try_gemini_function_calling(question, primary_symbol, db)
+    if gemini_reply is not None:
+        return gemini_reply
+
+    # Autonomous Local Function-Calling Agent
     q_lower = question.lower()
+    tool_calls: List[AIToolCallRecord] = []
+    sections: List[str] = []
+    key_metrics: Dict[str, Any] = {}
+    sentiment_summary: Optional[str] = None
+    primary_name = primary_symbol
 
-    signals = analyze_technical_signals(clean_symbol)
-    news = get_news_sentiment(clean_symbol, db=db)
-
-    sections = []
-
-    # 1. Explain any requested financial indicator in simple language
+    # Explain requested financial indicator definitions if asked
     explained = [desc for key, desc in INDICATOR_GUIDE.items() if key in q_lower]
     if explained:
         sections.append("### Indicator Guide\n" + "\n".join(explained))
 
-    # 2. Stock Performance & Technical Posture
-    trend_word = "bullish" if signals.overall_signal == "BUY" else "bearish" if signals.overall_signal == "SELL" else "neutral/mixed"
-    sections.append(
-        f"### {signals.name} ({signals.symbol}) — Technical Snapshot\n"
-        f"- **Current Price**: ₹{signals.current_price:,.2f}\n"
-        f"- **Analytical Signal**: **{signals.overall_signal}** ({signals.confidence_percent}% model confidence, {trend_word} posture)\n"
-        f"- **RSI (14)**: {signals.rsi_14:.2f} | **MACD**: {signals.macd:.2f} (Signal: {signals.macd_signal:.2f})\n"
-        f"- **Moving Averages**: SMA-20 ₹{signals.sma_20:,.2f} · SMA-50 ₹{signals.sma_50:,.2f}\n"
-        f"- **Volume Activity**: {signals.volume_ratio:.2f}x of 20-day average"
-    )
+    # Intent 1: Multi-stock Comparison
+    if len(detected_symbols) >= 2 or any(w in q_lower for w in ("compare", "versus", " vs ", "better")):
+        comp_syms = detected_symbols if len(detected_symbols) >= 2 else [primary_symbol, "TCS.NS"]
+        comp_res, rec = _execute_tool("compare_stocks", {"symbols": comp_syms}, db)
+        tool_calls.append(rec)
+        key_metrics["comparison"] = comp_res
+        rows = [
+            f"- **{s['symbol'].replace('.NS', '')}**: ₹{s['current_price']:,.2f} · P/E {s.get('pe_ratio') or '—'} · 1Y Return **{s['return_1y_percent']:+.2f}%**"
+            for s in comp_res["stocks"]
+        ]
+        sections.append("### Multi-Stock Comparison\n" + "\n".join(rows))
 
-    # 3. News Sentiment Summary
-    top_headlines = "; ".join(f"\"{a.title}\"" for a in news.articles[:2])
-    sentiment_line = (
-        f"Overall news sentiment is **{news.overall_sentiment.upper()}** "
-        f"(avg score {news.average_score:+.2f} across {len(news.articles)} articles: "
-        f"{news.positive_count} positive, {news.neutral_count} neutral, {news.negative_count} negative)."
-    )
-    sections.append(
-        f"### Recent News Sentiment\n"
-        f"{sentiment_line}\n"
-        + (f"- **Recent Headlines**: {top_headlines}" if top_headlines else "")
-    )
-
-    # 4. Direct takeaway tailored to question intent
-    if any(w in q_lower for w in ("buy", "sell", "invest", "should i", "hold")):
+    # Intent 2: Market Overview / Top Movers
+    if any(w in q_lower for w in ("nifty", "sensex", "market today", "gainers", "losers", "overview")):
+        ov_res, rec = _execute_tool("get_market_overview", {}, db)
+        tool_calls.append(rec)
+        key_metrics["market_overview"] = ov_res
+        idx_lines = [
+            f"- **{i['name']}**: {i['price']:,.2f} ({i['change_percent']:+.2f}%)"
+            for i in ov_res["indices"][:2]
+        ]
+        gain_str = ", ".join(
+            f"{g['symbol'].replace('.NS', '')} ({g['change_percent']:+.2f}%)"
+            for g in ov_res["top_gainers"]
+        )
         sections.append(
-            f"### Analytical Takeaway\n"
-            f"Based on current technicals (**{signals.overall_signal}**) and **{news.overall_sentiment}** news sentiment, "
-            f"please weigh your own risk tolerance, investment horizon, and diversification before making any decision."
+            "### Indian Market Pulse\n" + "\n".join(idx_lines) + f"\n- **Top Gainers**: {gain_str}"
         )
 
-    key_metrics = {
-        "current_price": signals.current_price,
-        "overall_signal": signals.overall_signal,
-        "rsi_14": signals.rsi_14,
-        "macd": signals.macd,
-        "sma_20": signals.sma_20,
-        "sma_50": signals.sma_50,
-        "volume_ratio": signals.volume_ratio,
-        "news_sentiment": news.overall_sentiment,
-        "news_score": news.average_score,
-        "is_demo_data": signals.is_demo_data or news.is_demo_data,
-    }
+    # Intent 3: Screener (sector / oversold / top stocks)
+    sector_match = None
+    for sec in ("IT", "Banking", "Energy", "FMCG", "Auto", "Pharma", "Metals", "Financials", "Telecom"):
+        if re.search(rf"\b{sec.lower()}\b", q_lower):
+            sector_match = sec
+            break
+    if sector_match or any(w in q_lower for w in ("screen", "filter", "find stocks", "undervalued")):
+        perf = "gainers" if "gainer" in q_lower else "losers" if "loser" in q_lower else "all"
+        scr_res, rec = _execute_tool(
+            "screen_stocks", {"sector": sector_match, "performance": perf}, db
+        )
+        tool_calls.append(rec)
+        key_metrics["screener"] = scr_res
+        picks = [
+            f"- **{s['symbol'].replace('.NS', '')}** ({s['sector']}): ₹{s['price']:,.2f} ({s['change_percent']:+.2f}% · P/E {s.get('pe_ratio') or '—'})"
+            for s in scr_res["top_matches"][:4]
+        ]
+        if picks:
+            sections.append(
+                f"### Screener Matches ({sector_match or 'All Sectors'})\n" + "\n".join(picks)
+            )
+
+    # Intent 4: ML Price Forecast
+    if any(w in q_lower for w in ("predict", "forecast", "target", "future", "days", "xgboost", "lstm", "random forest")):
+        mdl: ModelType = "xgboost" if "xgboost" in q_lower else "lstm" if "lstm" in q_lower else "random_forest"
+        hor: HorizonDays = 30 if "30" in q_lower else 7 if "7" in q_lower else 15
+        pred_res, rec = _execute_tool(
+            "predict_stock_price", {"symbol": primary_symbol, "model": mdl, "horizon_days": hor}, db
+        )
+        tool_calls.append(rec)
+        primary_name = str(pred_res["name"])
+        key_metrics["forecast"] = pred_res
+        sections.append(
+            f"### AI Price Forecast ({pred_res['model']})\n"
+            f"- **Current Price**: ₹{pred_res['current_price']:,.2f}\n"
+            f"- **{pred_res['horizon_days']}-Day Target**: ₹{pred_res['predicted_end_price']:,.2f} (**{pred_res['expected_change_percent']:+.2f}%**)\n"
+            f"- **Confidence & Error**: {pred_res['confidence_score']:.1f}% conf. · Out-of-sample MAPE {pred_res['mape']:.2f}%"
+        )
+
+    # Intent 5: Risk Analysis
+    if any(w in q_lower for w in ("risk", "volatility", "drawdown", "var", "safe")):
+        for sym in detected_symbols[:2]:
+            risk_res, rec = _execute_tool("analyze_stock_risk", {"symbol": sym}, db)
+            tool_calls.append(rec)
+            primary_name = str(risk_res["name"]) if sym == primary_symbol else primary_name
+            key_metrics[f"risk_{sym}"] = risk_res
+            sections.append(
+                f"### Risk Profile — {risk_res['name']} ({risk_res['symbol']})\n"
+                f"- **Risk Category**: **{risk_res['risk_category']} Risk**\n"
+                f"- **Annualized Volatility**: {risk_res['volatility_pct']:.2f}% · **Max Drawdown (1Y)**: {risk_res['max_drawdown_pct']:.2f}%\n"
+                f"- **Daily 95% VaR**: {risk_res['var_95_pct']:.2f}%"
+            )
+
+    # Default / Core Technical + News Sentiment Functions (when single-stock analysis or general question)
+    run_core = (
+        not tool_calls
+        or any(w in q_lower for w in ("rsi", "macd", "sma", "moving", "volume", "buy", "sell", "hold", "signal", "news", "sentiment", "summarize", "summary", "performance"))
+    )
+    if run_core:
+        sig_res, sig_rec = _execute_tool("analyze_technical_signals", {"symbol": primary_symbol}, db)
+        tool_calls.append(sig_rec)
+        primary_name = str(sig_res["name"])
+        key_metrics.update(
+            {
+                "current_price": sig_res["current_price"],
+                "overall_signal": sig_res["overall_signal"],
+                "rsi_14": sig_res["rsi_14"],
+                "macd": sig_res["macd"],
+                "sma_20": sig_res["sma_20"],
+                "sma_50": sig_res["sma_50"],
+                "volume_ratio": sig_res["volume_ratio"],
+            }
+        )
+        sections.append(
+            f"### {sig_res['name']} ({sig_res['symbol']}) — Technical Snapshot\n"
+            f"- **Current Price**: ₹{sig_res['current_price']:,.2f}\n"
+            f"- **Analytical Signal**: **{sig_res['overall_signal']}** ({sig_res['confidence_percent']}% conf.)\n"
+            f"- **RSI (14)**: {sig_res['rsi_14']:.2f} | **MACD**: {sig_res['macd']:.2f} (Signal: {sig_res['macd_signal']:.2f})\n"
+            f"- **Moving Averages**: SMA-20 ₹{sig_res['sma_20']:,.2f} · SMA-50 ₹{sig_res['sma_50']:,.2f} · Volume {sig_res['volume_ratio']:.2f}x"
+        )
+
+        news_res, news_rec = _execute_tool("get_news_sentiment", {"symbol": primary_symbol}, db)
+        tool_calls.append(news_rec)
+        key_metrics["news_sentiment"] = news_res["overall_sentiment"]
+        key_metrics["news_score"] = news_res["average_score"]
+        counts = news_res["counts"]
+        sentiment_summary = (
+            f"Overall news sentiment is **{news_res['overall_sentiment'].upper()}** "
+            f"({news_res['average_score']:+.2f}: {counts['positive']} positive, "
+            f"{counts['neutral']} neutral, {counts['negative']} negative)."
+        )
+        headlines = "; ".join(f"\"{h}\"" for h in news_res["top_headlines"][:2])
+        sections.append(
+            f"### News Sentiment\n{sentiment_summary}" + (f"\n- **Headlines**: {headlines}" if headlines else "")
+        )
 
     return AnalystChatResponse(
-        symbol=signals.symbol,
-        name=signals.name,
+        symbol=primary_symbol,
+        name=primary_name,
         answer="\n\n".join(sections),
         key_metrics=key_metrics,
-        sentiment_summary=sentiment_line,
+        sentiment_summary=sentiment_summary,
+        tool_calls=tool_calls,
+        engine_mode="Autonomous Quant Function-Calling Agent",
         disclaimer=ANALYST_DISCLAIMER,
     )

@@ -38,16 +38,27 @@ class NewsSentimentResponse(BaseModel):
 class AnalystChatRequest(BaseModel):
     """Conversational AI Stock Analyst request."""
 
-    symbol: str = Field(default="RELIANCE.NS", max_length=32)
+    symbol: str = Field(default="AUTO", max_length=32)
     question: str = Field(min_length=2, max_length=1000)
 
 
+class AIToolCallRecord(BaseModel):
+    """Telemetry for a function/tool invoked by the AI Stock Analyst."""
+
+    function_name: str
+    arguments: dict
+    duration_ms: int
+    summary: str
+
+
 class AnalystChatResponse(BaseModel):
-    """AI Stock Analyst response with grounded metrics and disclaimer."""
+    """AI Stock Analyst response with tool-calling trace, metrics, and disclaimer."""
 
     symbol: str
     name: str
     answer: str
     key_metrics: dict
     sentiment_summary: Optional[str] = None
+    tool_calls: List[AIToolCallRecord] = Field(default_factory=list)
+    engine_mode: str = "Quant Function-Calling Agent"
     disclaimer: str

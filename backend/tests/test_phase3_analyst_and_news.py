@@ -1,4 +1,4 @@
-"""Phase 3 tests: Financial News Sentiment Analysis and AI Stock Analyst."""
+"""Phase 3 tests: Financial News Sentiment Analysis and Agentic AI Function-Calling Analyst."""
 
 from fastapi.testclient import TestClient
 
@@ -37,3 +37,23 @@ def test_ai_stock_analyst_chat_endpoint() -> None:
     assert "MACD" in data["answer"]
     assert "not" in data["disclaimer"].lower()
     assert "current_price" in data["key_metrics"]
+    fn_names = {tc["function_name"] for tc in data["tool_calls"]}
+    assert "analyze_technical_signals" in fn_names
+    assert "get_news_sentiment" in fn_names
+
+
+def test_ai_function_calling_auto_resolution_and_multi_tools() -> None:
+    resp = client.post(
+        "/api/v1/analyst/chat",
+        json={
+            "symbol": "AUTO",
+            "question": "Compare Reliance and Infosys and forecast Infosys for 30 days using XGBoost with risk analysis.",
+        },
+    )
+    assert resp.status_code == 200
+    data = resp.json()
+    fn_names = {tc["function_name"] for tc in data["tool_calls"]}
+    assert "compare_stocks" in fn_names
+    assert "predict_stock_price" in fn_names
+    assert "analyze_stock_risk" in fn_names
+    assert data["key_metrics"]["forecast"]["horizon_days"] == 30

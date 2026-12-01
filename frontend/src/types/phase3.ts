@@ -24,11 +24,20 @@ export interface NewsSentimentResponse {
   articles: NewsSentimentItem[]
 }
 
+export interface AIToolCallRecord {
+  function_name: string
+  arguments: Record<string, unknown>
+  duration_ms: number
+  summary: string
+}
+
 export interface AnalystChatResponse {
   symbol: string
   name: string
   answer: string
-  key_metrics: Record<string, string | number | boolean>
+  key_metrics: Record<string, unknown>
   sentiment_summary: string | null
+  tool_calls: AIToolCallRecord[]
+  engine_mode: string
   disclaimer: string
 }

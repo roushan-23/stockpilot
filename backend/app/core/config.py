@@ -21,6 +21,8 @@ class Settings(BaseSettings):
     DATABASE_URL: str = "sqlite:///./stockpilot.db"
     BACKEND_CORS_ORIGINS: str = "http://localhost:5173,http://127.0.0.1:5173"
     RATE_LIMIT_PER_MINUTE: int = 60
+    GEMINI_API_KEY: str | None = None
+    GEMINI_MODEL: str = "gemini-2.5-flash"
 
     model_config = SettingsConfigDict(
         env_file=".env",

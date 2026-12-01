@@ -38,6 +38,7 @@ export interface AnalystChatResponse {
   key_metrics: Record<string, unknown>
   sentiment_summary: string | null
   tool_calls: AIToolCallRecord[]
+  follow_up_prompts: string[]
   engine_mode: string
   disclaimer: string
 }

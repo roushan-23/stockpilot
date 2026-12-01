@@ -37,6 +37,12 @@ def chat_with_analyst(
     if not clean_symbol or len(clean_symbol) > 32:
         raise HTTPException(status_code=400, detail="Invalid stock symbol.")
     try:
-        return answer_analyst_question(symbol=clean_symbol, question=payload.question, db=db)
+        history_dicts = [h.model_dump() for h in payload.history]
+        return answer_analyst_question(
+            symbol=clean_symbol,
+            question=payload.question,
+            db=db,
+            history=history_dicts,
+        )
     except ValueError as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc

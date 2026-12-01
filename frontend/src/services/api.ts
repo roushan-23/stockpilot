@@ -112,10 +112,14 @@ export function getNewsSentiment(symbol: string): Promise<NewsSentimentResponse>
   return fetchJson<NewsSentimentResponse>(`${API_BASE}/news/sentiment?symbol=${encoded}`)
 }
 
-export function askStockAnalyst(symbol: string, question: string): Promise<AnalystChatResponse> {
+export function askStockAnalyst(
+  symbol: string,
+  question: string,
+  history: { role: 'user' | 'assistant'; content: string }[] = [],
+): Promise<AnalystChatResponse> {
   return fetchJson<AnalystChatResponse>(`${API_BASE}/analyst/chat`, {
     method: 'POST',
-    body: JSON.stringify({ symbol, question }),
+    body: JSON.stringify({ symbol, question, history }),
   })
 }
 

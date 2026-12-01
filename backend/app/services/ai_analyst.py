@@ -166,8 +166,12 @@ FUNCTION_DECLARATIONS = [
 ]
 
 
-def _extract_symbols_from_text(question: str, fallback_symbol: str) -> List[str]:
-    """Detect stock symbols or company names mentioned naturally in the prompt."""
+def _extract_symbols_from_text(
+    question: str,
+    fallback_symbol: str,
+    history: Optional[List[dict]] = None,
+) -> List[str]:
+    """Detect stock symbols or company names in the prompt or recent conversation history."""
     found: List[str] = []
     q_lower = question.lower()
 
@@ -182,6 +186,17 @@ def _extract_symbols_from_text(question: str, fallback_symbol: str) -> List[str]
             sym = SYMBOL_ALIASES[alias]
             if sym not in found:
                 found.append(sym)
+
+    # 3. Conversational memory fallback: check recent history if user says "it" / "that stock" / "compare with TCS"
+    if history and (not found or len(found) == 1 and any(w in q_lower for w in ("compare", " vs ", "versus"))):
+        for turn in reversed(history[-4:]):
+            turn_text = str(turn.get("content", ""))
+            for match in re.findall(r"\b([A-Za-z0-9&]{2,15}\.(?:NS|BO))\b", turn_text.upper()):
+                if match not in found:
+                    found.append(match)
+                    break
+            if len(found) >= 2:
+                break
 
     if not found:
         clean_fb = fallback_symbol.strip().upper()
@@ -314,6 +329,7 @@ def _try_gemini_function_calling(
     question: str,
     fallback_symbol: str,
     db: Optional[Session],
+    history: Optional[List[dict]] = None,
 ) -> Optional[AnalystChatResponse]:
     """Use Gemini native function-calling when GEMINI_API_KEY is configured."""
     settings = get_settings()
@@ -330,7 +346,11 @@ def _try_gemini_function_calling(
         "Always invoke the provided tools to fetch real numbers before answering, cite exact metrics, "
         "and never present outputs as guaranteed financial advice."
     )
-    contents: List[Dict[str, Any]] = [{"role": "user", "parts": [{"text": question}]}]
+    contents: List[Dict[str, Any]] = []
+    for turn in (history or [])[-6:]:
+        role = "model" if turn.get("role") == "assistant" else "user"
+        contents.append({"role": role, "parts": [{"text": str(turn.get("content", ""))}]})
+    contents.append({"role": "user", "parts": [{"text": question}]})
     tool_records: List[AIToolCallRecord] = []
     collected_metrics: Dict[str, Any] = {}
     resolved_symbol = fallback_symbol
@@ -395,13 +415,14 @@ def answer_analyst_question(
     symbol: str,
     question: str,
     db: Optional[Session] = None,
+    history: Optional[List[dict]] = None,
 ) -> AnalystChatResponse:
     """Autonomously plan, invoke StockPilot quant/ML tools, and synthesize an answer."""
-    detected_symbols = _extract_symbols_from_text(question, symbol)
+    detected_symbols = _extract_symbols_from_text(question, symbol, history=history)
     primary_symbol = detected_symbols[0]
 
     # Try native LLM function-calling first if GEMINI_API_KEY is configured
-    gemini_reply = _try_gemini_function_calling(question, primary_symbol, db)
+    gemini_reply = _try_gemini_function_calling(question, primary_symbol, db, history=history)
     if gemini_reply is not None:
         return gemini_reply
 
@@ -543,6 +564,14 @@ def answer_analyst_question(
             f"### News Sentiment\n{sentiment_summary}" + (f"\n- **Headlines**: {headlines}" if headlines else "")
         )
 
+    short_sym = primary_symbol.replace(".NS", "")
+    peer_sym = "TCS" if short_sym != "TCS" else "INFY"
+    follow_ups = [
+        f"What is the risk & max drawdown for {short_sym}?",
+        f"Compare {short_sym} with {peer_sym}",
+        f"Forecast {short_sym} for 30 days using Random Forest",
+    ]
+
     return AnalystChatResponse(
         symbol=primary_symbol,
         name=primary_name,
@@ -550,6 +579,7 @@ def answer_analyst_question(
         key_metrics=key_metrics,
         sentiment_summary=sentiment_summary,
         tool_calls=tool_calls,
-        engine_mode="Autonomous Quant Function-Calling Agent",
+        follow_up_prompts=follow_ups,
+        engine_mode="StockPilot Quant-AI (Function Calling)",
         disclaimer=ANALYST_DISCLAIMER,
     )

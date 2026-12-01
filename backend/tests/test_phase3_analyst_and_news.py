@@ -57,3 +57,22 @@ def test_ai_function_calling_auto_resolution_and_multi_tools() -> None:
     assert "predict_stock_price" in fn_names
     assert "analyze_stock_risk" in fn_names
     assert data["key_metrics"]["forecast"]["horizon_days"] == 30
+    assert len(data["follow_up_prompts"]) >= 2
+
+
+def test_ai_conversational_memory_followup() -> None:
+    resp = client.post(
+        "/api/v1/analyst/chat",
+        json={
+            "symbol": "AUTO",
+            "question": "What is its risk and max drawdown?",
+            "history": [
+                {"role": "user", "content": "Analyze INFY.NS"},
+                {"role": "assistant", "content": "Infosys Ltd (INFY.NS) is currently trading cleanly."},
+            ],
+        },
+    )
+    assert resp.status_code == 200
+    data = resp.json()
+    assert data["symbol"] == "INFY.NS"
+    assert any(tc["function_name"] == "analyze_stock_risk" for tc in data["tool_calls"])

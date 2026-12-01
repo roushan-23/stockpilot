@@ -35,11 +35,19 @@ class NewsSentimentResponse(BaseModel):
     articles: List[NewsSentimentItem]
 
 
+class ChatHistoryMessage(BaseModel):
+    """Prior conversation turn for contextual follow-up resolution."""
+
+    role: Literal["user", "assistant"]
+    content: str = Field(max_length=2000)
+
+
 class AnalystChatRequest(BaseModel):
     """Conversational AI Stock Analyst request."""
 
     symbol: str = Field(default="AUTO", max_length=32)
     question: str = Field(min_length=2, max_length=1000)
+    history: List[ChatHistoryMessage] = Field(default_factory=list)
 
 
 class AIToolCallRecord(BaseModel):
@@ -52,7 +60,7 @@ class AIToolCallRecord(BaseModel):
 
 
 class AnalystChatResponse(BaseModel):
-    """AI Stock Analyst response with tool-calling trace, metrics, and disclaimer."""
+    """AI Stock Analyst response with tool-calling trace, metrics, follow-ups, and disclaimer."""
 
     symbol: str
     name: str
@@ -60,5 +68,6 @@ class AnalystChatResponse(BaseModel):
     key_metrics: dict
     sentiment_summary: Optional[str] = None
     tool_calls: List[AIToolCallRecord] = Field(default_factory=list)
-    engine_mode: str = "Quant Function-Calling Agent"
+    follow_up_prompts: List[str] = Field(default_factory=list)
+    engine_mode: str = "StockPilot Quant-AI"
     disclaimer: str

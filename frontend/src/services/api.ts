@@ -14,6 +14,12 @@ import type {
   VirtualSummaryResponse,
 } from '../types/phase4'
 import type { RiskAnalysisResponse, StockComparisonResponse } from '../types/phase5'
+import type {
+  AlertView,
+  MarketHeatmapResponse,
+  ScreenerResponse,
+  WatchlistItemView,
+} from '../types/phase6'
 
 const API_BASE = import.meta.env.VITE_API_BASE_URL ?? '/api/v1'
 
@@ -161,4 +167,61 @@ export function compareStocks(symbols: string[]): Promise<StockComparisonRespons
 
 export function getRiskAnalysis(symbol: string): Promise<RiskAnalysisResponse> {
   return fetchJson<RiskAnalysisResponse>(`${API_BASE}/risk/${encodeURIComponent(symbol)}`)
+}
+
+export function runStockScreener(params: {
+  sector?: string
+  min_price?: string
+  max_price?: string
+  max_pe?: string
+  performance?: string
+}): Promise<ScreenerResponse> {
+  const qs = new URLSearchParams()
+  if (params.sector && params.sector !== 'all') qs.set('sector', params.sector)
+  if (params.min_price) qs.set('min_price', params.min_price)
+  if (params.max_price) qs.set('max_price', params.max_price)
+  if (params.max_pe) qs.set('max_pe', params.max_pe)
+  if (params.performance && params.performance !== 'all') qs.set('performance', params.performance)
+  const suffix = qs.toString() ? `?${qs.toString()}` : ''
+  return fetchJson<ScreenerResponse>(`${API_BASE}/screener${suffix}`)
+}
+
+export function getWatchlist(): Promise<WatchlistItemView[]> {
+  return fetchJson<WatchlistItemView[]>(`${API_BASE}/watchlist`)
+}
+
+export function addToWatchlist(symbol: string, notes?: string): Promise<WatchlistItemView[]> {
+  return fetchJson<WatchlistItemView[]>(`${API_BASE}/watchlist`, {
+    method: 'POST',
+    body: JSON.stringify({ symbol, notes: notes || null }),
+  })
+}
+
+export function removeFromWatchlist(symbol: string): Promise<WatchlistItemView[]> {
+  return fetchJson<WatchlistItemView[]>(`${API_BASE}/watchlist/${encodeURIComponent(symbol)}`, {
+    method: 'DELETE',
+  })
+}
+
+export function getAlerts(): Promise<AlertView[]> {
+  return fetchJson<AlertView[]>(`${API_BASE}/alerts`)
+}
+
+export function createAlert(
+  symbol: string,
+  condition: 'ABOVE' | 'BELOW',
+  target_price: number,
+): Promise<AlertView[]> {
+  return fetchJson<AlertView[]>(`${API_BASE}/alerts`, {
+    method: 'POST',
+    body: JSON.stringify({ symbol, condition, target_price }),
+  })
+}
+
+export function deleteAlert(alertId: number): Promise<AlertView[]> {
+  return fetchJson<AlertView[]>(`${API_BASE}/alerts/${alertId}`, { method: 'DELETE' })
+}
+
+export function getMarketHeatmap(): Promise<MarketHeatmapResponse> {
+  return fetchJson<MarketHeatmapResponse>(`${API_BASE}/heatmap`)
 }

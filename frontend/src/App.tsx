@@ -4,13 +4,16 @@ import { AuthModal } from './components/AuthModal'
 import { NAV_ITEMS, Sidebar } from './components/Sidebar'
 import { AIAnalyst } from './pages/AIAnalyst'
 import { MarketDashboard } from './pages/MarketDashboard'
+import { MarketHeatmap } from './pages/MarketHeatmap'
 import { NewsSentiment } from './pages/NewsSentiment'
 import { PortfolioManager } from './pages/PortfolioManager'
 import { RiskAnalysis } from './pages/RiskAnalysis'
 import { StockComparison } from './pages/StockComparison'
 import { StockPrediction } from './pages/StockPrediction'
+import { StockScreener } from './pages/StockScreener'
 import { TechnicalSignals } from './pages/TechnicalSignals'
 import { VirtualTrading } from './pages/VirtualTrading'
+import { WatchlistAlerts } from './pages/WatchlistAlerts'
 import { getCurrentUser } from './services/api'
 import type { UserProfile } from './types/analysis'
 
@@ -49,6 +52,11 @@ export default function App() {
     }
     if (activeTab === 'compare') return <StockComparison />
     if (activeTab === 'risk') return <RiskAnalysis />
+    if (activeTab === 'screener') return <StockScreener />
+    if (activeTab === 'watchlist') {
+      return <WatchlistAlerts user={user} onOpenAuth={() => setAuthOpen(true)} />
+    }
+    if (activeTab === 'heatmap') return <MarketHeatmap />
 
     return (
       <div className="mx-auto mt-12 max-w-lg rounded-xl border border-slate-800 bg-[#111827] p-8 text-center">

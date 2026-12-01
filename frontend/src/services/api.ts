@@ -8,6 +8,11 @@ import type {
 } from '../types/analysis'
 import type { MarketOverviewResponse, StockHistoryResponse, Timeframe } from '../types/market'
 import type { AnalystChatResponse, NewsSentimentResponse } from '../types/phase3'
+import type {
+  LeaderboardEntry,
+  PortfolioSummaryResponse,
+  VirtualSummaryResponse,
+} from '../types/phase4'
 
 const API_BASE = import.meta.env.VITE_API_BASE_URL ?? '/api/v1'
 
@@ -105,4 +110,45 @@ export function askStockAnalyst(symbol: string, question: string): Promise<Analy
     method: 'POST',
     body: JSON.stringify({ symbol, question }),
   })
+}
+
+export function getPortfolioSummary(): Promise<PortfolioSummaryResponse> {
+  return fetchJson<PortfolioSummaryResponse>(`${API_BASE}/portfolio`)
+}
+
+export function addPortfolioHolding(
+  symbol: string,
+  quantity: number,
+  buy_price: number,
+): Promise<PortfolioSummaryResponse> {
+  return fetchJson<PortfolioSummaryResponse>(`${API_BASE}/portfolio/holdings`, {
+    method: 'POST',
+    body: JSON.stringify({ symbol, quantity, buy_price }),
+  })
+}
+
+export function removePortfolioHolding(symbol: string): Promise<PortfolioSummaryResponse> {
+  return fetchJson<PortfolioSummaryResponse>(
+    `${API_BASE}/portfolio/holdings/${encodeURIComponent(symbol)}`,
+    { method: 'DELETE' },
+  )
+}
+
+export function getVirtualSummary(): Promise<VirtualSummaryResponse> {
+  return fetchJson<VirtualSummaryResponse>(`${API_BASE}/virtual/summary`)
+}
+
+export function submitVirtualTrade(
+  symbol: string,
+  side: 'BUY' | 'SELL',
+  quantity: number,
+): Promise<VirtualSummaryResponse> {
+  return fetchJson<VirtualSummaryResponse>(`${API_BASE}/virtual/trade`, {
+    method: 'POST',
+    body: JSON.stringify({ symbol, side, quantity }),
+  })
+}
+
+export function getVirtualLeaderboard(): Promise<LeaderboardEntry[]> {
+  return fetchJson<LeaderboardEntry[]>(`${API_BASE}/virtual/leaderboard`)
 }

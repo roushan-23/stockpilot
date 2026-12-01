@@ -5,8 +5,10 @@ import { NAV_ITEMS, Sidebar } from './components/Sidebar'
 import { AIAnalyst } from './pages/AIAnalyst'
 import { MarketDashboard } from './pages/MarketDashboard'
 import { NewsSentiment } from './pages/NewsSentiment'
+import { PortfolioManager } from './pages/PortfolioManager'
 import { StockPrediction } from './pages/StockPrediction'
 import { TechnicalSignals } from './pages/TechnicalSignals'
+import { VirtualTrading } from './pages/VirtualTrading'
 import { getCurrentUser } from './services/api'
 import type { UserProfile } from './types/analysis'
 
@@ -37,6 +39,12 @@ export default function App() {
     if (activeTab === 'signals') return <TechnicalSignals />
     if (activeTab === 'analyst') return <AIAnalyst />
     if (activeTab === 'sentiment') return <NewsSentiment />
+    if (activeTab === 'portfolio') {
+      return <PortfolioManager user={user} onOpenAuth={() => setAuthOpen(true)} />
+    }
+    if (activeTab === 'virtual') {
+      return <VirtualTrading user={user} onOpenAuth={() => setAuthOpen(true)} />
+    }
 
     return (
       <div className="mx-auto mt-12 max-w-lg rounded-xl border border-slate-800 bg-[#111827] p-8 text-center">

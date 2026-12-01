@@ -31,8 +31,8 @@ export const NAV_ITEMS: NavItem[] = [
   { id: 'signals', label: 'Buy / Sell / Hold', icon: Activity, phase: 2, available: true },
   { id: 'analyst', label: 'AI Stock Analyst', icon: Bot, phase: 3, available: true },
   { id: 'sentiment', label: 'News Sentiment', icon: Newspaper, phase: 3, available: true },
-  { id: 'portfolio', label: 'Portfolio Manager', icon: Briefcase, phase: 4, available: false },
-  { id: 'virtual', label: 'Virtual Trading', icon: Gamepad2, phase: 4, available: false },
+  { id: 'portfolio', label: 'Portfolio Manager', icon: Briefcase, phase: 4, available: true },
+  { id: 'virtual', label: 'Virtual Trading', icon: Gamepad2, phase: 4, available: true },
   { id: 'compare', label: 'Stock Comparison', icon: GitCompare, phase: 5, available: false },
   { id: 'risk', label: 'Risk Analysis', icon: ShieldAlert, phase: 5, available: false },
   { id: 'screener', label: 'Stock Screener', icon: Filter, phase: 6, available: false },
@@ -124,14 +124,14 @@ export function Sidebar({ activeTab, onSelectTab, mobileOpen, onCloseMobile }: S
         <div className="border-t border-slate-800/80 p-4">
           <div className="rounded-lg border border-slate-800 bg-[#111827] p-3">
             <div className="flex items-center justify-between text-xs">
-              <span className="font-medium text-slate-300">Phase 3 Active</span>
+              <span className="font-medium text-slate-300">Phase 4 Active</span>
               <span className="inline-flex items-center gap-1 text-emerald-400">
                 <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" />
-                AI + News
+                Portfolios
               </span>
             </div>
             <p className="mt-1 text-[11px] leading-relaxed text-slate-400">
-              Market dashboard, ML forecasts, technicals, AI Analyst &amp; news sentiment.
+              Portfolio Manager &amp; ₹1,00,000 Virtual Trading simulator.
             </p>
           </div>
         </div>

@@ -1,0 +1,315 @@
+import { Gamepad2, Lock, Trophy } from 'lucide-react'
+import { useCallback, useEffect, useState, type FormEvent } from 'react'
+import { getVirtualLeaderboard, getVirtualSummary, submitVirtualTrade } from '../services/api'
+import type { UserProfile } from '../types/analysis'
+import type { LeaderboardEntry, VirtualSummaryResponse } from '../types/phase4'
+
+interface VirtualTradingProps {
+  user: UserProfile | null
+  onOpenAuth: () => void
+}
+
+const QUICK_SYMBOLS = ['RELIANCE.NS', 'TCS.NS', 'HDFCBANK.NS', 'INFY.NS', 'ICICIBANK.NS', 'SBIN.NS']
+
+export function VirtualTrading({ user, onOpenAuth }: VirtualTradingProps) {
+  const [summary, setSummary] = useState<VirtualSummaryResponse | null>(null)
+  const [leaderboard, setLeaderboard] = useState<LeaderboardEntry[]>([])
+  const [symbol, setSymbol] = useState('RELIANCE.NS')
+  const [side, setSide] = useState<'BUY' | 'SELL'>('BUY')
+  const [quantity, setQuantity] = useState('5')
+  const [loading, setLoading] = useState(false)
+  const [submitting, setSubmitting] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+
+  const loadData = useCallback(async () => {
+    setLoading(true)
+    try {
+      const lb = await getVirtualLeaderboard()
+      setLeaderboard(lb)
+      if (user) {
+        const sum = await getVirtualSummary()
+        setSummary(sum)
+      }
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Failed to load virtual trading data.')
+    } finally {
+      setLoading(false)
+    }
+  }, [user])
+
+  useEffect(() => {
+    void loadData()
+  }, [loadData])
+
+  const handleTrade = async (e: FormEvent) => {
+    e.preventDefault()
+    const qty = Number(quantity)
+    if (!symbol.trim() || qty <= 0) return
+    setSubmitting(true)
+    setError(null)
+    try {
+      const updated = await submitVirtualTrade(symbol.trim().toUpperCase(), side, qty)
+      setSummary(updated)
+      const lb = await getVirtualLeaderboard()
+      setLeaderboard(lb)
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Order execution failed.')
+    } finally {
+      setSubmitting(false)
+    }
+  }
+
+  const isPositive = (summary?.total_pnl ?? 0) >= 0
+
+  return (
+    <div className="space-y-6">
+      <div>
+        <h1 className="text-xl font-bold tracking-tight text-white">Virtual Trading (Paper Simulator)</h1>
+        <p className="text-sm text-slate-400">
+          Practice NSE trading with ₹1,00,000 virtual capital and compete on the leaderboard.
+        </p>
+      </div>
+
+      {!user ? (
+        <div className="rounded-xl border border-slate-800 bg-[#111827] p-6 text-center">
+          <Lock className="mx-auto h-7 w-7 text-emerald-400" />
+          <h2 className="mt-3 text-base font-bold text-white">Sign in to Start Paper Trading</h2>
+          <p className="mt-1 text-xs text-slate-400">
+            New accounts receive ₹1,00,000 virtual starting capital automatically.
+          </p>
+          <button
+            type="button"
+            onClick={onOpenAuth}
+            className="mt-4 rounded-lg bg-emerald-500 px-5 py-2 text-sm font-semibold text-slate-950 hover:bg-emerald-400"
+          >
+            Sign In / Register
+          </button>
+        </div>
+      ) : loading && !summary ? (
+        <div className="flex h-40 items-center justify-center rounded-xl border border-slate-800 bg-[#111827]">
+          <Gamepad2 className="h-7 w-7 animate-pulse text-emerald-400" />
+        </div>
+      ) : (
+        summary && (
+          <>
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+              <div className="rounded-xl border border-slate-800 bg-[#111827] p-4">
+                <span className="text-xs text-slate-400">Virtual Cash Balance</span>
+                <div className="mt-2 text-xl font-bold text-white font-mono-num">
+                  ₹{summary.cash_balance.toLocaleString('en-IN', { minimumFractionDigits: 2 })}
+                </div>
+              </div>
+              <div className="rounded-xl border border-slate-800 bg-[#111827] p-4">
+                <span className="text-xs text-slate-400">Holdings Value</span>
+                <div className="mt-2 text-xl font-bold text-white font-mono-num">
+                  ₹{summary.holdings_value.toLocaleString('en-IN', { minimumFractionDigits: 2 })}
+                </div>
+              </div>
+              <div className="rounded-xl border border-slate-800 bg-[#111827] p-4">
+                <span className="text-xs text-slate-400">Total Virtual Equity</span>
+                <div className="mt-2 text-xl font-bold text-emerald-400 font-mono-num">
+                  ₹{summary.total_equity.toLocaleString('en-IN', { minimumFractionDigits: 2 })}
+                </div>
+              </div>
+              <div className="rounded-xl border border-slate-800 bg-[#111827] p-4">
+                <span className="text-xs text-slate-400">Net P&amp;L (vs ₹1,00,000)</span>
+                <div
+                  className={`mt-2 text-xl font-bold font-mono-num ${
+                    isPositive ? 'text-emerald-400' : 'text-rose-400'
+                  }`}
+                >
+                  {isPositive ? '+' : ''}₹{summary.total_pnl.toFixed(2)} ({isPositive ? '+' : ''}
+                  {summary.total_pnl_percent.toFixed(2)}%)
+                </div>
+              </div>
+            </div>
+
+            <form
+              onSubmit={handleTrade}
+              className="grid grid-cols-1 gap-3 rounded-xl border border-slate-800 bg-[#111827] p-4 sm:grid-cols-4"
+            >
+              <div>
+                <label className="mb-1 block text-[11px] font-medium text-slate-400">Symbol</label>
+                <select
+                  value={symbol}
+                  onChange={(e) => setSymbol(e.target.value)}
+                  className="w-full rounded-lg border border-slate-700 bg-[#0B1120] px-3 py-2 text-sm text-white focus:border-emerald-500 focus:outline-none"
+                >
+                  {QUICK_SYMBOLS.map((s) => (
+                    <option key={s} value={s}>
+                      {s}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <div>
+                <label className="mb-1 block text-[11px] font-medium text-slate-400">Side</label>
+                <div className="grid grid-cols-2 gap-1 rounded-lg border border-slate-700 bg-[#0B1120] p-1">
+                  <button
+                    type="button"
+                    onClick={() => setSide('BUY')}
+                    className={`rounded py-1 text-xs font-bold ${
+                      side === 'BUY' ? 'bg-emerald-500 text-slate-950' : 'text-slate-400'
+                    }`}
+                  >
+                    BUY
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setSide('SELL')}
+                    className={`rounded py-1 text-xs font-bold ${
+                      side === 'SELL' ? 'bg-rose-500 text-white' : 'text-slate-400'
+                    }`}
+                  >
+                    SELL
+                  </button>
+                </div>
+              </div>
+
+              <div>
+                <label className="mb-1 block text-[11px] font-medium text-slate-400">Quantity</label>
+                <input
+                  type="number"
+                  min="1"
+                  step="1"
+                  value={quantity}
+                  onChange={(e) => setQuantity(e.target.value)}
+                  className="w-full rounded-lg border border-slate-700 bg-[#0B1120] px-3 py-2 text-sm text-white focus:border-emerald-500 focus:outline-none"
+                />
+              </div>
+
+              <div className="flex items-end">
+                <button
+                  type="submit"
+                  disabled={submitting}
+                  className={`w-full rounded-lg px-4 py-2 text-sm font-semibold transition-colors disabled:opacity-50 ${
+                    side === 'BUY'
+                      ? 'bg-emerald-500 text-slate-950 hover:bg-emerald-400'
+                      : 'bg-rose-500 text-white hover:bg-rose-400'
+                  }`}
+                >
+                  {submitting ? 'Executing...' : `Place Virtual ${side}`}
+                </button>
+              </div>
+            </form>
+
+            {error && (
+              <div className="rounded-lg border border-rose-500/30 bg-rose-500/10 px-4 py-2.5 text-xs text-rose-300">
+                {error}
+              </div>
+            )}
+
+            <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
+              <div className="rounded-xl border border-slate-800 bg-[#111827] p-5">
+                <h2 className="mb-3 text-sm font-semibold text-white">Virtual Positions</h2>
+                {summary.holdings.length === 0 ? (
+                  <p className="py-6 text-center text-xs text-slate-400">No open virtual positions yet.</p>
+                ) : (
+                  <div className="space-y-2">
+                    {summary.holdings.map((h) => (
+                      <div
+                        key={h.symbol}
+                        className="flex items-center justify-between rounded-lg border border-slate-800 bg-[#0B1120] px-3.5 py-2.5 text-xs"
+                      >
+                        <div>
+                          <span className="font-semibold text-white">{h.symbol.replace('.NS', '')}</span>
+                          <span className="ml-2 text-slate-400">
+                            {h.quantity} @ ₹{h.avg_buy_price.toFixed(2)}
+                          </span>
+                        </div>
+                        <div className="text-right font-mono-num">
+                          <div className="font-semibold text-white">₹{h.current_value.toLocaleString('en-IN')}</div>
+                          <div className={h.pnl >= 0 ? 'text-emerald-400' : 'text-rose-400'}>
+                            {h.pnl >= 0 ? '+' : ''}₹{h.pnl.toFixed(2)}
+                          </div>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+
+              <div className="rounded-xl border border-slate-800 bg-[#111827] p-5">
+                <h2 className="mb-3 text-sm font-semibold text-white">Recent Virtual Orders</h2>
+                {summary.transactions.length === 0 ? (
+                  <p className="py-6 text-center text-xs text-slate-400">No simulated trades executed yet.</p>
+                ) : (
+                  <div className="space-y-2 max-h-64 overflow-y-auto">
+                    {summary.transactions.map((t) => (
+                      <div
+                        key={t.id}
+                        className="flex items-center justify-between rounded-lg border border-slate-800 bg-[#0B1120] px-3.5 py-2 text-xs"
+                      >
+                        <div className="flex items-center gap-2">
+                          <span
+                            className={`rounded px-1.5 py-0.5 text-[10px] font-bold ${
+                              t.side === 'BUY'
+                                ? 'bg-emerald-500/15 text-emerald-400'
+                                : 'bg-rose-500/15 text-rose-400'
+                            }`}
+                          >
+                            {t.side}
+                          </span>
+                          <span className="font-semibold text-white">{t.symbol.replace('.NS', '')}</span>
+                          <span className="text-slate-400">× {t.quantity}</span>
+                        </div>
+                        <span className="font-mono-num text-slate-200">
+                          ₹{t.total_amount.toLocaleString('en-IN')}
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+            </div>
+          </>
+        )
+      )}
+
+      <div className="rounded-xl border border-slate-800 bg-[#111827] p-5">
+        <div className="mb-3 flex items-center gap-2">
+          <Trophy className="h-4 w-4 text-amber-400" />
+          <h2 className="text-sm font-semibold text-white">Virtual Trading Leaderboard</h2>
+        </div>
+        {leaderboard.length === 0 ? (
+          <p className="py-4 text-center text-xs text-slate-400">
+            Register an account to appear on the leaderboard.
+          </p>
+        ) : (
+          <div className="overflow-x-auto">
+            <table className="w-full text-left text-xs">
+              <thead>
+                <tr className="border-b border-slate-800 text-slate-400 uppercase">
+                  <th className="pb-2">Rank</th>
+                  <th className="pb-2">Trader</th>
+                  <th className="pb-2 text-right">Total Equity</th>
+                  <th className="pb-2 text-right">Return</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-800/60">
+                {leaderboard.map((row) => (
+                  <tr key={`${row.rank}-${row.full_name}`}>
+                    <td className="py-2.5 font-bold text-amber-400">#{row.rank}</td>
+                    <td className="py-2.5 font-medium text-white">{row.full_name}</td>
+                    <td className="py-2.5 text-right font-mono-num text-slate-200">
+                      ₹{row.total_equity.toLocaleString('en-IN', { minimumFractionDigits: 2 })}
+                    </td>
+                    <td
+                      className={`py-2.5 text-right font-semibold font-mono-num ${
+                        row.return_percent >= 0 ? 'text-emerald-400' : 'text-rose-400'
+                      }`}
+                    >
+                      {row.return_percent >= 0 ? '+' : ''}
+                      {row.return_percent.toFixed(2)}%
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </div>
+    </div>
+  )
+}

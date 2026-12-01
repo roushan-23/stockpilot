@@ -13,6 +13,7 @@ import type {
   PortfolioSummaryResponse,
   VirtualSummaryResponse,
 } from '../types/phase4'
+import type { RiskAnalysisResponse, StockComparisonResponse } from '../types/phase5'
 
 const API_BASE = import.meta.env.VITE_API_BASE_URL ?? '/api/v1'
 
@@ -151,4 +152,13 @@ export function submitVirtualTrade(
 
 export function getVirtualLeaderboard(): Promise<LeaderboardEntry[]> {
   return fetchJson<LeaderboardEntry[]>(`${API_BASE}/virtual/leaderboard`)
+}
+
+export function compareStocks(symbols: string[]): Promise<StockComparisonResponse> {
+  const joined = encodeURIComponent(symbols.join(','))
+  return fetchJson<StockComparisonResponse>(`${API_BASE}/compare?symbols=${joined}`)
+}
+
+export function getRiskAnalysis(symbol: string): Promise<RiskAnalysisResponse> {
+  return fetchJson<RiskAnalysisResponse>(`${API_BASE}/risk/${encodeURIComponent(symbol)}`)
 }

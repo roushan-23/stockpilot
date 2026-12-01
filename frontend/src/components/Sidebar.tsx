@@ -33,8 +33,8 @@ export const NAV_ITEMS: NavItem[] = [
   { id: 'sentiment', label: 'News Sentiment', icon: Newspaper, phase: 3, available: true },
   { id: 'portfolio', label: 'Portfolio Manager', icon: Briefcase, phase: 4, available: true },
   { id: 'virtual', label: 'Virtual Trading', icon: Gamepad2, phase: 4, available: true },
-  { id: 'compare', label: 'Stock Comparison', icon: GitCompare, phase: 5, available: false },
-  { id: 'risk', label: 'Risk Analysis', icon: ShieldAlert, phase: 5, available: false },
+  { id: 'compare', label: 'Stock Comparison', icon: GitCompare, phase: 5, available: true },
+  { id: 'risk', label: 'Risk Analysis', icon: ShieldAlert, phase: 5, available: true },
   { id: 'screener', label: 'Stock Screener', icon: Filter, phase: 6, available: false },
   { id: 'watchlist', label: 'Watchlist & Alerts', icon: Bell, phase: 6, available: false },
   { id: 'heatmap', label: 'Market Heatmap', icon: Flame, phase: 6, available: false },
@@ -124,14 +124,14 @@ export function Sidebar({ activeTab, onSelectTab, mobileOpen, onCloseMobile }: S
         <div className="border-t border-slate-800/80 p-4">
           <div className="rounded-lg border border-slate-800 bg-[#111827] p-3">
             <div className="flex items-center justify-between text-xs">
-              <span className="font-medium text-slate-300">Phase 4 Active</span>
+              <span className="font-medium text-slate-300">Phase 5 Active</span>
               <span className="inline-flex items-center gap-1 text-emerald-400">
                 <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" />
-                Portfolios
+                Compare + Risk
               </span>
             </div>
             <p className="mt-1 text-[11px] leading-relaxed text-slate-400">
-              Portfolio Manager &amp; ₹1,00,000 Virtual Trading simulator.
+              Multi-stock fundamental comparison &amp; historical risk assessment.
             </p>
           </div>
         </div>

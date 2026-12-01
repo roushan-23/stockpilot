@@ -1,12 +1,51 @@
+import type {
+  HorizonDays,
+  ModelType,
+  StockPredictionResponse,
+  TechnicalAnalysisResponse,
+  TokenResponse,
+  UserProfile,
+} from '../types/analysis'
 import type { MarketOverviewResponse, StockHistoryResponse, Timeframe } from '../types/market'
 
 const API_BASE = import.meta.env.VITE_API_BASE_URL ?? '/api/v1'
 
-async function fetchJson<T>(url: string): Promise<T> {
-  const response = await fetch(url)
+function authHeaders(): Record<string, string> {
+  const token = localStorage.getItem('stockpilot_token')
+  return token ? { Authorization: `Bearer ${token}` } : {}
+}
+
+async function fetchJson<T>(url: string, init?: RequestInit): Promise<T> {
+  const response = await fetch(url, {
+    ...init,
+    headers: {
+      'Content-Type': 'application/json',
+      ...authHeaders(),
+      ...(init?.headers ?? {}),
+    },
+  })
   if (!response.ok) {
-    const detail = await response.text()
-    throw new Error(detail || `Request failed with status ${response.status}`)
+    let detail = `Request failed with status ${response.status}`
+    const text = await response.text()
+    if (text) {
+      try {
+        const errBody = JSON.parse(text) as { detail?: unknown }
+        if (typeof errBody?.detail === 'string') {
+          detail = errBody.detail
+        } else if (Array.isArray(errBody?.detail) && errBody.detail.length > 0) {
+          detail = errBody.detail
+            .map((item: { msg?: string }) => item.msg ?? JSON.stringify(item))
+            .join('; ')
+        } else if (errBody?.detail) {
+          detail = JSON.stringify(errBody.detail)
+        } else {
+          detail = text
+        }
+      } catch {
+        detail = text
+      }
+    }
+    throw new Error(detail)
   }
   return response.json() as Promise<T>
 }
@@ -19,4 +58,38 @@ export function getMarketOverview(refresh = false): Promise<MarketOverviewRespon
 export function getStockHistory(symbol: string, timeframe: Timeframe): Promise<StockHistoryResponse> {
   const encoded = encodeURIComponent(symbol)
   return fetchJson<StockHistoryResponse>(`${API_BASE}/market/stocks/${encoded}/history?timeframe=${timeframe}`)
+}
+
+export function registerUser(email: string, full_name: string, password: string): Promise<TokenResponse> {
+  return fetchJson<TokenResponse>(`${API_BASE}/auth/register`, {
+    method: 'POST',
+    body: JSON.stringify({ email, full_name, password }),
+  })
+}
+
+export function loginUser(email: string, password: string): Promise<TokenResponse> {
+  return fetchJson<TokenResponse>(`${API_BASE}/auth/login`, {
+    method: 'POST',
+    body: JSON.stringify({ email, password }),
+  })
+}
+
+export function getCurrentUser(): Promise<UserProfile> {
+  return fetchJson<UserProfile>(`${API_BASE}/auth/me`)
+}
+
+export function getStockPrediction(
+  symbol: string,
+  model: ModelType,
+  horizon: HorizonDays,
+): Promise<StockPredictionResponse> {
+  const encoded = encodeURIComponent(symbol)
+  return fetchJson<StockPredictionResponse>(
+    `${API_BASE}/analysis/predict/${encoded}?model=${model}&horizon=${horizon}`,
+  )
+}
+
+export function getTechnicalSignals(symbol: string): Promise<TechnicalAnalysisResponse> {
+  const encoded = encodeURIComponent(symbol)
+  return fetchJson<TechnicalAnalysisResponse>(`${API_BASE}/analysis/signals/${encoded}`)
 }

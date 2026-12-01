@@ -1,0 +1,164 @@
+import { Lock, Mail, User, X } from 'lucide-react'
+import { useState, type FormEvent } from 'react'
+import { loginUser, registerUser } from '../services/api'
+import type { UserProfile } from '../types/analysis'
+
+interface AuthModalProps {
+  open: boolean
+  onClose: () => void
+  onSuccess: (user: UserProfile, token: string) => void
+}
+
+export function AuthModal({ open, onClose, onSuccess }: AuthModalProps) {
+  const [mode, setMode] = useState<'login' | 'register'>('login')
+  const [email, setEmail] = useState('')
+  const [fullName, setFullName] = useState('')
+  const [password, setPassword] = useState('')
+  const [loading, setLoading] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+
+  if (!open) return null
+
+  const handleSubmit = async (e: FormEvent) => {
+    e.preventDefault()
+    setLoading(true)
+    setError(null)
+    try {
+      const res =
+        mode === 'login'
+          ? await loginUser(email, password)
+          : await registerUser(email, fullName, password)
+      localStorage.setItem('stockpilot_token', res.access_token)
+      onSuccess(res.user, res.access_token)
+      onClose()
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Authentication failed.')
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4 backdrop-blur-xs">
+      <div className="w-full max-w-md rounded-2xl border border-slate-800 bg-[#111827] p-6 shadow-2xl">
+        <div className="flex items-center justify-between border-b border-slate-800 pb-4">
+          <div>
+            <h2 className="text-lg font-bold text-white">
+              {mode === 'login' ? 'Sign in to StockPilot' : 'Create StockPilot Account'}
+            </h2>
+            <p className="text-xs text-slate-400">
+              {mode === 'login'
+                ? 'Access your saved watchlists, predictions, and virtual portfolio.'
+                : 'Start with ₹1,00,000 virtual trading capital.'}
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={onClose}
+            className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-800 hover:text-white"
+            aria-label="Close modal"
+          >
+            <X className="h-5 w-5" />
+          </button>
+        </div>
+
+        <form onSubmit={handleSubmit} className="mt-5 space-y-4">
+          {mode === 'register' && (
+            <div>
+              <label className="mb-1.5 block text-xs font-medium text-slate-300">Full Name</label>
+              <div className="relative">
+                <User className="absolute top-2.5 left-3 h-4 w-4 text-slate-500" />
+                <input
+                  type="text"
+                  required
+                  minLength={2}
+                  value={fullName}
+                  onChange={(e) => setFullName(e.target.value)}
+                  placeholder="Roushan Kumar"
+                  className="w-full rounded-lg border border-slate-700 bg-[#0B1120] py-2 pr-3 pl-9 text-sm text-white placeholder-slate-500 focus:border-emerald-500 focus:outline-none"
+                />
+              </div>
+            </div>
+          )}
+
+          <div>
+            <label className="mb-1.5 block text-xs font-medium text-slate-300">Email Address</label>
+            <div className="relative">
+              <Mail className="absolute top-2.5 left-3 h-4 w-4 text-slate-500" />
+              <input
+                type="email"
+                required
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                placeholder="you@example.com"
+                className="w-full rounded-lg border border-slate-700 bg-[#0B1120] py-2 pr-3 pl-9 text-sm text-white placeholder-slate-500 focus:border-emerald-500 focus:outline-none"
+              />
+            </div>
+          </div>
+
+          <div>
+            <label className="mb-1.5 block text-xs font-medium text-slate-300">Password</label>
+            <div className="relative">
+              <Lock className="absolute top-2.5 left-3 h-4 w-4 text-slate-500" />
+              <input
+                type="password"
+                required
+                minLength={8}
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                placeholder="Minimum 8 characters"
+                className="w-full rounded-lg border border-slate-700 bg-[#0B1120] py-2 pr-3 pl-9 text-sm text-white placeholder-slate-500 focus:border-emerald-500 focus:outline-none"
+              />
+            </div>
+          </div>
+
+          {error && (
+            <div className="rounded-lg border border-rose-500/30 bg-rose-500/10 px-3 py-2 text-xs text-rose-300">
+              {error}
+            </div>
+          )}
+
+          <button
+            type="submit"
+            disabled={loading}
+            className="w-full rounded-lg bg-emerald-500 py-2.5 text-sm font-semibold text-slate-950 transition-colors hover:bg-emerald-400 disabled:opacity-50"
+          >
+            {loading ? 'Please wait...' : mode === 'login' ? 'Sign In' : 'Create Account'}
+          </button>
+        </form>
+
+        <div className="mt-4 text-center text-xs text-slate-400">
+          {mode === 'login' ? (
+            <>
+              Don&apos;t have an account?{' '}
+              <button
+                type="button"
+                onClick={() => {
+                  setMode('register')
+                  setError(null)
+                }}
+                className="font-semibold text-emerald-400 hover:underline"
+              >
+                Register
+              </button>
+            </>
+          ) : (
+            <>
+              Already have an account?{' '}
+              <button
+                type="button"
+                onClick={() => {
+                  setMode('login')
+                  setError(null)
+                }}
+                className="font-semibold text-emerald-400 hover:underline"
+              >
+                Sign In
+              </button>
+            </>
+          )}
+        </div>
+      </div>
+    </div>
+  )
+}

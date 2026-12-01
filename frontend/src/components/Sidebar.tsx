@@ -27,8 +27,8 @@ export interface NavItem {
 
 export const NAV_ITEMS: NavItem[] = [
   { id: 'dashboard', label: 'Market Dashboard', icon: LayoutDashboard, phase: 1, available: true },
-  { id: 'prediction', label: 'AI Stock Prediction', icon: TrendingUp, phase: 2, available: false },
-  { id: 'signals', label: 'Buy / Sell / Hold', icon: Activity, phase: 2, available: false },
+  { id: 'prediction', label: 'AI Stock Prediction', icon: TrendingUp, phase: 2, available: true },
+  { id: 'signals', label: 'Buy / Sell / Hold', icon: Activity, phase: 2, available: true },
   { id: 'analyst', label: 'AI Stock Analyst', icon: Bot, phase: 3, available: false },
   { id: 'sentiment', label: 'News Sentiment', icon: Newspaper, phase: 3, available: false },
   { id: 'portfolio', label: 'Portfolio Manager', icon: Briefcase, phase: 4, available: false },
@@ -124,14 +124,14 @@ export function Sidebar({ activeTab, onSelectTab, mobileOpen, onCloseMobile }: S
         <div className="border-t border-slate-800/80 p-4">
           <div className="rounded-lg border border-slate-800 bg-[#111827] p-3">
             <div className="flex items-center justify-between text-xs">
-              <span className="font-medium text-slate-300">Phase 1 Active</span>
+              <span className="font-medium text-slate-300">Phase 2 Active</span>
               <span className="inline-flex items-center gap-1 text-emerald-400">
                 <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" />
-                Core Ready
+                ML + Auth
               </span>
             </div>
             <p className="mt-1 text-[11px] leading-relaxed text-slate-400">
-              Market indices, top movers &amp; historical OHLCV volume charts.
+              Market dashboard, AI forecasts (RF/XGB/LSTM) &amp; technical signals.
             </p>
           </div>
         </div>

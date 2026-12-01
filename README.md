@@ -2,14 +2,20 @@
 
 StockPilot is a full-stack financial analytics platform focused on the Indian stock market (**NSE / BSE**).
 
-## Phase 1 (Completed)
-- **Backend (FastAPI + SQLAlchemy)**:
+## Phase 1 & Phase 2 (Completed)
+- **Backend (FastAPI + SQLAlchemy + ML)**:
   - Complete 12-table relational schema (`users`, `stocks`, `historical_prices`, `predictions`, `model_metrics`, `portfolios`, `portfolio_holdings`, `transactions`, `watchlists`, `alerts`, `news_articles`, `sentiment_analysis`).
-  - REST APIs (`/api/v1/health`, `/api/v1/market/overview`, `/api/v1/market/stocks`, `/api/v1/market/stocks/{symbol}/history`) powered by `yfinance` with TTL caching and clearly labeled `DEMO DATA` fallback.
+  - JWT Authentication (`/api/v1/auth/register`, `/login`, `/me`) with `bcrypt` password hashing and protected routes.
+  - NSE/BSE Market Overview & Historical OHLCV API (`/api/v1/market/*`) powered by `yfinance` with TTL caching and clearly labeled `DEMO DATA` fallback.
+  - AI Stock Prediction (`/api/v1/analysis/predict/{symbol}`) supporting **Random Forest**, **XGBoost**, and **TensorFlow/Keras LSTM** for 7, 15, and 30-day horizons with chronological splits and MAE/RMSE/MAPE evaluation.
+  - Buy/Sell/Hold Technical Analysis (`/api/v1/analysis/signals/{symbol}`) using RSI(14), MACD, SMA/EMA, and Volume ratio.
   - Rate limiting (`slowapi`), CORS, structured logging, and OpenAPI docs (`/docs`).
 - **Frontend (React + TypeScript + Tailwind CSS + Recharts)**:
   - Dark-mode fintech dashboard (`#0B1120` / `#111827` / `#10B981`).
   - **Module A: Market Dashboard** — NIFTY 50, BSE SENSEX, NIFTY BANK, NIFTY IT cards, Top Gainers & Top Losers tables, and interactive Price + Trading Volume charts (`1W`, `1M`, `3M`, `6M`, `1Y`).
+  - **Module B: AI Stock Prediction** — Symbol search, RF/XGBoost/LSTM selector, 7/15/30D horizon, forecast vs. historical chart, out-of-sample test comparison, and limitations.
+  - **Module D: Buy/Sell/Hold Analysis** — Explainable indicator breakdown and aggregate analytical signal.
+  - **Auth Modal** — User registration, sign in, and persistent session.
 
 ## Running Locally
 

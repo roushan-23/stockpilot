@@ -17,78 +17,72 @@ export function MoversTable({
   variant,
 }: MoversTableProps) {
   const isGainers = variant === 'gainers'
+  const maxAbs = Math.max(1, ...stocks.map((s) => Math.abs(s.change_percent)))
 
   return (
-    <div className="rounded-xl border border-slate-800/90 bg-[#111827] p-5">
+    <div className="atelier-panel rounded-2xl p-5">
       <div className="mb-4 flex items-center justify-between">
         <div className="flex items-center gap-2">
-          <span
-            className={`h-2 w-2 rounded-full ${isGainers ? 'bg-emerald-400' : 'bg-rose-400'}`}
-          />
-          <h3 className="text-sm font-semibold text-white">{title}</h3>
+          <span className={`h-2 w-2 rounded-full ${isGainers ? 'bg-[#00E59B]' : 'bg-rose-400'}`} />
+          <h3 className="text-sm font-bold text-white">{title}</h3>
         </div>
-        <span className="text-xs text-slate-400">NSE · Click row to chart</span>
+        <span className="text-[11px] text-slate-500">Click row to plot</span>
       </div>
 
       {stocks.length === 0 ? (
         <div className="py-10 text-center text-sm text-slate-400">No stocks in this category.</div>
       ) : (
-        <div className="overflow-x-auto">
-          <table className="w-full text-left text-sm">
-            <thead>
-              <tr className="border-b border-slate-800 text-[11px] font-semibold tracking-wider text-slate-400 uppercase">
-                <th className="pb-2.5">Symbol</th>
-                <th className="pb-2.5">Sector</th>
-                <th className="pb-2.5 text-right">Price (INR)</th>
-                <th className="pb-2.5 text-right">Change</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-slate-800/60">
-              {stocks.map((stock) => {
-                const positive = stock.change_percent >= 0
-                const isSelected = selectedSymbol === stock.symbol
-                return (
-                  <tr
-                    key={stock.symbol}
-                    onClick={() => onSelectSymbol(stock.symbol)}
-                    className={`cursor-pointer transition-colors ${
-                      isSelected ? 'bg-emerald-500/10' : 'hover:bg-slate-800/50'
+        <div className="space-y-2">
+          {stocks.map((stock) => {
+            const positive = stock.change_percent >= 0
+            const isSelected = selectedSymbol === stock.symbol
+            const barWidth = Math.min(100, (Math.abs(stock.change_percent) / maxAbs) * 100)
+
+            return (
+              <button
+                key={stock.symbol}
+                type="button"
+                onClick={() => onSelectSymbol(stock.symbol)}
+                className={`relative flex w-full items-center justify-between overflow-hidden rounded-xl border px-3.5 py-2.5 text-left transition-all ${
+                  isSelected
+                    ? 'border-[#00E59B]/50 bg-[#00E59B]/10'
+                    : 'border-white/[0.06] bg-[#070B14]/75 hover:border-white/15 hover:bg-white/[0.03]'
+                }`}
+              >
+                <div
+                  className={`pointer-events-none absolute inset-y-0 left-0 opacity-15 transition-all duration-500 ${
+                    positive ? 'bg-[#00E59B]' : 'bg-rose-500'
+                  }`}
+                  style={{ width: `${barWidth}%` }}
+                />
+
+                <div className="relative z-10 min-w-0 pr-3">
+                  <div className="flex items-center gap-2">
+                    <span className="text-xs font-bold text-white">{stock.symbol.replace('.NS', '')}</span>
+                    <span className="rounded bg-white/[0.06] px-1.5 py-0.5 text-[10px] text-slate-300">
+                      {stock.sector}
+                    </span>
+                  </div>
+                  <div className="max-w-[180px] truncate text-[11px] text-slate-400">{stock.name}</div>
+                </div>
+
+                <div className="relative z-10 flex items-center gap-3">
+                  <span className="text-xs font-semibold text-slate-100 font-mono-num">
+                    ₹{stock.price.toLocaleString('en-IN', { minimumFractionDigits: 2 })}
+                  </span>
+                  <span
+                    className={`inline-flex items-center gap-0.5 rounded-full px-2 py-0.5 text-[11px] font-bold font-mono-num ${
+                      positive ? 'bg-[#00E59B]/15 text-[#00E59B]' : 'bg-rose-500/15 text-rose-400'
                     }`}
                   >
-                    <td className="py-3 pr-3">
-                      <div className="font-semibold text-white">{stock.symbol.replace('.NS', '')}</div>
-                      <div className="max-w-[160px] truncate text-xs text-slate-400">{stock.name}</div>
-                    </td>
-                    <td className="py-3 pr-3">
-                      <span className="rounded bg-slate-800 px-2 py-0.5 text-xs text-slate-300">
-                        {stock.sector}
-                      </span>
-                    </td>
-                    <td className="py-3 text-right font-medium text-slate-100 font-mono-num">
-                      ₹{stock.price.toLocaleString('en-IN', { minimumFractionDigits: 2 })}
-                    </td>
-                    <td className="py-3 text-right">
-                      <span
-                        className={`inline-flex items-center gap-0.5 rounded px-2 py-0.5 text-xs font-semibold font-mono-num ${
-                          positive
-                            ? 'bg-emerald-500/15 text-emerald-400'
-                            : 'bg-rose-500/15 text-rose-400'
-                        }`}
-                      >
-                        {positive ? (
-                          <ArrowUpRight className="h-3.5 w-3.5" />
-                        ) : (
-                          <ArrowDownRight className="h-3.5 w-3.5" />
-                        )}
-                        {positive ? '+' : ''}
-                        {stock.change_percent.toFixed(2)}%
-                      </span>
-                    </td>
-                  </tr>
-                )
-              })}
-            </tbody>
-          </table>
+                    {positive ? <ArrowUpRight className="h-3 w-3" /> : <ArrowDownRight className="h-3 w-3" />}
+                    {positive ? '+' : ''}
+                    {stock.change_percent.toFixed(2)}%
+                  </span>
+                </div>
+              </button>
+            )
+          })}
         </div>
       )}
     </div>

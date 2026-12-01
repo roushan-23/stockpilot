@@ -10,6 +10,7 @@ import {
   YAxis,
 } from 'recharts'
 import type { StockHistoryResponse, Timeframe } from '../types/market'
+import { AnimatedNumber } from './AnimatedNumber'
 
 interface MarketChartProps {
   history: StockHistoryResponse | null
@@ -27,32 +28,29 @@ export function MarketChart({ history, timeframe, onTimeframeChange, loading }: 
   const periodChange = lastClose - firstClose
   const periodChangePct = firstClose > 0 ? (periodChange / firstClose) * 100 : 0
   const isPositive = periodChange >= 0
+  const strokeColor = isPositive ? '#00E59B' : '#FF4D6D'
 
   return (
-    <div className="rounded-xl border border-slate-800/90 bg-[#111827] p-5">
-      <div className="flex flex-col gap-4 border-b border-slate-800/80 pb-4 sm:flex-row sm:items-center sm:justify-between">
+    <div className="atelier-panel rounded-2xl p-5">
+      <div className="flex flex-col gap-4 border-b border-white/[0.07] pb-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <div className="flex items-center gap-2.5">
-            <h2 className="text-base font-semibold text-white">
-              {history ? history.name : 'Market Trend'}
-            </h2>
-            <span className="rounded bg-slate-800 px-2 py-0.5 text-xs font-medium text-slate-300 font-mono-num">
+            <h2 className="text-base font-bold text-white">{history ? history.name : 'Market Trend'}</h2>
+            <span className="rounded-full border border-white/10 bg-white/[0.04] px-2.5 py-0.5 text-[11px] font-medium text-slate-300 font-mono-num">
               {history?.symbol ?? '—'}
             </span>
             {history?.is_demo_data && (
-              <span className="rounded bg-amber-500/15 px-2 py-0.5 text-[11px] font-semibold text-amber-300 ring-1 ring-amber-500/30">
+              <span className="rounded-full bg-amber-500/15 px-2 py-0.5 text-[10px] font-semibold text-amber-300 ring-1 ring-amber-500/30">
                 DEMO DATA
               </span>
             )}
           </div>
           {bars.length > 0 && (
             <div className="mt-1.5 flex items-baseline gap-3">
-              <span className="text-2xl font-bold text-white font-mono-num">
-                ₹{lastClose.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
-              </span>
+              <AnimatedNumber value={lastClose} prefix="₹" className="text-2xl font-bold text-white" />
               <span
                 className={`text-xs font-semibold font-mono-num ${
-                  isPositive ? 'text-emerald-400' : 'text-rose-400'
+                  isPositive ? 'text-[#00E59B]' : 'text-rose-400'
                 }`}
               >
                 {isPositive ? '+' : ''}
@@ -63,16 +61,14 @@ export function MarketChart({ history, timeframe, onTimeframeChange, loading }: 
           )}
         </div>
 
-        <div className="flex items-center gap-1 rounded-lg border border-slate-800 bg-[#0B1120] p-1">
+        <div className="flex items-center gap-1 rounded-full border border-white/10 bg-[#070B14] p-1">
           {TIMEFRAMES.map((tf) => (
             <button
               key={tf}
               type="button"
               onClick={() => onTimeframeChange(tf)}
-              className={`rounded-md px-3 py-1 text-xs font-semibold transition-colors ${
-                timeframe === tf
-                  ? 'bg-emerald-500 text-slate-950'
-                  : 'text-slate-400 hover:bg-slate-800 hover:text-white'
+              className={`rounded-full px-3 py-1 text-xs font-semibold transition-colors ${
+                timeframe === tf ? 'bg-[#00E59B] text-slate-950' : 'text-slate-400 hover:text-white'
               }`}
             >
               {tf}
@@ -83,7 +79,7 @@ export function MarketChart({ history, timeframe, onTimeframeChange, loading }: 
 
       {loading ? (
         <div className="mt-6 flex h-72 items-center justify-center">
-          <div className="h-8 w-8 animate-spin rounded-full border-2 border-emerald-500 border-t-transparent" />
+          <div className="h-8 w-8 animate-spin rounded-full border-2 border-[#00E59B] border-t-transparent" />
         </div>
       ) : bars.length === 0 ? (
         <div className="mt-6 flex h-72 items-center justify-center text-sm text-slate-400">
@@ -95,20 +91,12 @@ export function MarketChart({ history, timeframe, onTimeframeChange, loading }: 
             <ResponsiveContainer width="100%" height="100%">
               <AreaChart data={bars} margin={{ top: 8, right: 8, left: 0, bottom: 0 }}>
                 <defs>
-                  <linearGradient id="priceFill" x1="0" y1="0" x2="0" y2="1">
-                    <stop
-                      offset="5%"
-                      stopColor={isPositive ? '#10B981' : '#F43F5E'}
-                      stopOpacity={0.28}
-                    />
-                    <stop
-                      offset="95%"
-                      stopColor={isPositive ? '#10B981' : '#F43F5E'}
-                      stopOpacity={0}
-                    />
+                  <linearGradient id="atelierPriceFill" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="5%" stopColor={strokeColor} stopOpacity={0.32} />
+                    <stop offset="95%" stopColor={strokeColor} stopOpacity={0} />
                   </linearGradient>
                 </defs>
-                <CartesianGrid strokeDasharray="3 3" stroke="#1E293B" vertical={false} />
+                <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.05)" vertical={false} />
                 <XAxis
                   dataKey="date"
                   stroke="#64748B"
@@ -128,9 +116,9 @@ export function MarketChart({ history, timeframe, onTimeframeChange, loading }: 
                 />
                 <Tooltip
                   contentStyle={{
-                    backgroundColor: '#0F172A',
-                    borderColor: '#334155',
-                    borderRadius: '0.5rem',
+                    backgroundColor: '#0A0F1C',
+                    borderColor: 'rgba(255,255,255,0.12)',
+                    borderRadius: '0.75rem',
                     fontSize: '12px',
                     color: '#F1F5F9',
                   }}
@@ -142,22 +130,22 @@ export function MarketChart({ history, timeframe, onTimeframeChange, loading }: 
                 <Area
                   type="monotone"
                   dataKey="close"
-                  stroke={isPositive ? '#10B981' : '#F43F5E'}
-                  strokeWidth={2}
-                  fill="url(#priceFill)"
+                  stroke={strokeColor}
+                  strokeWidth={2.2}
+                  fill="url(#atelierPriceFill)"
                 />
               </AreaChart>
             </ResponsiveContainer>
           </div>
 
           <div>
-            <p className="mb-1.5 text-[11px] font-semibold tracking-wider text-slate-400 uppercase">
-              Trading Volume
+            <p className="mb-1.5 text-[10px] font-semibold tracking-widest text-slate-500 uppercase">
+              Volume Telemetry
             </p>
-            <div className="h-24 w-full">
+            <div className="h-20 w-full">
               <ResponsiveContainer width="100%" height="100%">
                 <BarChart data={bars} margin={{ top: 0, right: 8, left: 0, bottom: 0 }}>
-                  <CartesianGrid strokeDasharray="3 3" stroke="#1E293B" vertical={false} />
+                  <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.04)" vertical={false} />
                   <XAxis dataKey="date" hide />
                   <YAxis
                     stroke="#64748B"
@@ -171,15 +159,15 @@ export function MarketChart({ history, timeframe, onTimeframeChange, loading }: 
                   />
                   <Tooltip
                     contentStyle={{
-                      backgroundColor: '#0F172A',
-                      borderColor: '#334155',
-                      borderRadius: '0.5rem',
+                      backgroundColor: '#0A0F1C',
+                      borderColor: 'rgba(255,255,255,0.12)',
+                      borderRadius: '0.75rem',
                       fontSize: '12px',
                       color: '#F1F5F9',
                     }}
                     formatter={(value: number) => [Number(value).toLocaleString('en-IN'), 'Volume']}
                   />
-                  <Bar dataKey="volume" fill="#10B981" fillOpacity={0.55} radius={[2, 2, 0, 0]} />
+                  <Bar dataKey="volume" fill="#00E59B" fillOpacity={0.45} radius={[3, 3, 0, 0]} />
                 </BarChart>
               </ResponsiveContainer>
             </div>

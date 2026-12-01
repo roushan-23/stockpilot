@@ -2,7 +2,9 @@ import { LogIn, LogOut, Menu, Rocket, User as UserIcon } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { AuthModal } from './components/AuthModal'
 import { NAV_ITEMS, Sidebar } from './components/Sidebar'
+import { AIAnalyst } from './pages/AIAnalyst'
 import { MarketDashboard } from './pages/MarketDashboard'
+import { NewsSentiment } from './pages/NewsSentiment'
 import { StockPrediction } from './pages/StockPrediction'
 import { TechnicalSignals } from './pages/TechnicalSignals'
 import { getCurrentUser } from './services/api'
@@ -33,6 +35,8 @@ export default function App() {
     if (activeTab === 'dashboard') return <MarketDashboard />
     if (activeTab === 'prediction') return <StockPrediction />
     if (activeTab === 'signals') return <TechnicalSignals />
+    if (activeTab === 'analyst') return <AIAnalyst />
+    if (activeTab === 'sentiment') return <NewsSentiment />
 
     return (
       <div className="mx-auto mt-12 max-w-lg rounded-xl border border-slate-800 bg-[#111827] p-8 text-center">

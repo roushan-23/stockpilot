@@ -1,0 +1,207 @@
+import { AlertTriangle, ExternalLink, Newspaper, Search } from 'lucide-react'
+import { useCallback, useEffect, useState, type FormEvent } from 'react'
+import { getNewsSentiment } from '../services/api'
+import type { NewsSentimentResponse, SentimentLabel } from '../types/phase3'
+
+const QUICK_SYMBOLS = ['RELIANCE.NS', 'TCS.NS', 'HDFCBANK.NS', 'INFY.NS', 'ICICIBANK.NS', 'SBIN.NS']
+
+function sentimentBadge(label: SentimentLabel): string {
+  if (label === 'positive') return 'bg-emerald-500/15 text-emerald-400 ring-1 ring-emerald-500/30'
+  if (label === 'negative') return 'bg-rose-500/15 text-rose-400 ring-1 ring-rose-500/30'
+  return 'bg-slate-700/60 text-slate-300 ring-1 ring-slate-600'
+}
+
+export function NewsSentiment() {
+  const [symbolInput, setSymbolInput] = useState('RELIANCE.NS')
+  const [activeSymbol, setActiveSymbol] = useState('RELIANCE.NS')
+  const [data, setData] = useState<NewsSentimentResponse | null>(null)
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState<string | null>(null)
+
+  const loadNews = useCallback(async (sym: string) => {
+    setLoading(true)
+    setError(null)
+    try {
+      const res = await getNewsSentiment(sym)
+      setData(res)
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Failed to load financial news.')
+    } finally {
+      setLoading(false)
+    }
+  }, [])
+
+  useEffect(() => {
+    void loadNews(activeSymbol)
+  }, [activeSymbol, loadNews])
+
+  const handleSearch = (e: FormEvent) => {
+    e.preventDefault()
+    const trimmed = symbolInput.trim().toUpperCase()
+    if (!trimmed) return
+    const normalized = trimmed.includes('.') || trimmed.startsWith('^') ? trimmed : `${trimmed}.NS`
+    setSymbolInput(normalized)
+    setActiveSymbol(normalized)
+  }
+
+  return (
+    <div className="space-y-6">
+      <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
+        <div>
+          <h1 className="text-xl font-bold tracking-tight text-white">News Sentiment Analysis</h1>
+          <p className="text-sm text-slate-400">
+            Financial headlines classified into positive, neutral, and negative sentiment scores.
+          </p>
+        </div>
+
+        <form onSubmit={handleSearch} className="flex items-center gap-2">
+          <div className="relative">
+            <Search className="absolute top-2.5 left-3 h-4 w-4 text-slate-500" />
+            <input
+              type="text"
+              value={symbolInput}
+              onChange={(e) => setSymbolInput(e.target.value)}
+              placeholder="e.g. TCS.NS"
+              className="w-56 rounded-lg border border-slate-700 bg-[#111827] py-2 pr-3 pl-9 text-sm text-white placeholder-slate-500 focus:border-emerald-500 focus:outline-none"
+            />
+          </div>
+          <button
+            type="submit"
+            className="rounded-lg bg-emerald-500 px-4 py-2 text-sm font-semibold text-slate-950 hover:bg-emerald-400"
+          >
+            Analyze News
+          </button>
+        </form>
+      </div>
+
+      <div className="flex flex-wrap items-center gap-1.5 rounded-xl border border-slate-800/90 bg-[#111827] p-3">
+        {QUICK_SYMBOLS.map((sym) => (
+          <button
+            key={sym}
+            type="button"
+            onClick={() => {
+              setSymbolInput(sym)
+              setActiveSymbol(sym)
+            }}
+            className={`rounded-md px-2.5 py-1 text-xs font-semibold transition-colors ${
+              activeSymbol === sym
+                ? 'bg-emerald-500/20 text-emerald-400 ring-1 ring-emerald-500/40'
+                : 'bg-[#0B1120] text-slate-400 hover:text-white'
+            }`}
+          >
+            {sym.replace('.NS', '')}
+          </button>
+        ))}
+      </div>
+
+      {loading ? (
+        <div className="flex h-64 items-center justify-center rounded-xl border border-slate-800 bg-[#111827]">
+          <Newspaper className="h-7 w-7 animate-pulse text-emerald-400" />
+        </div>
+      ) : error ? (
+        <div className="rounded-xl border border-rose-500/30 bg-rose-500/10 p-6 text-center">
+          <AlertTriangle className="mx-auto h-7 w-7 text-rose-400" />
+          <p className="mt-2 text-sm text-rose-200">{error}</p>
+        </div>
+      ) : (
+        data && (
+          <>
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+              <div className="rounded-xl border border-slate-800 bg-[#111827] p-4">
+                <span className="text-xs text-slate-400">Overall Sentiment</span>
+                <div className="mt-2 flex items-center gap-2.5">
+                  <span
+                    className={`rounded-lg px-3 py-1 text-sm font-bold uppercase ${sentimentBadge(
+                      data.overall_sentiment,
+                    )}`}
+                  >
+                    {data.overall_sentiment}
+                  </span>
+                  <span className="text-sm font-semibold text-white font-mono-num">
+                    {data.average_score >= 0 ? '+' : ''}
+                    {data.average_score.toFixed(2)}
+                  </span>
+                </div>
+              </div>
+
+              <div className="rounded-xl border border-slate-800 bg-[#111827] p-4">
+                <span className="text-xs text-slate-400">Positive Articles</span>
+                <div className="mt-2 text-2xl font-bold text-emerald-400 font-mono-num">
+                  {data.positive_count}
+                </div>
+              </div>
+
+              <div className="rounded-xl border border-slate-800 bg-[#111827] p-4">
+                <span className="text-xs text-slate-400">Neutral Articles</span>
+                <div className="mt-2 text-2xl font-bold text-slate-200 font-mono-num">
+                  {data.neutral_count}
+                </div>
+              </div>
+
+              <div className="rounded-xl border border-slate-800 bg-[#111827] p-4">
+                <span className="text-xs text-slate-400">Negative Articles</span>
+                <div className="mt-2 text-2xl font-bold text-rose-400 font-mono-num">
+                  {data.negative_count}
+                </div>
+              </div>
+            </div>
+
+            <div className="rounded-xl border border-slate-800 bg-[#111827] p-5">
+              <div className="mb-4 flex items-center justify-between">
+                <h2 className="text-sm font-semibold text-white">
+                  {data.name} ({data.symbol}) — Headlines
+                </h2>
+                <span
+                  className={`rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${
+                    data.is_demo_data
+                      ? 'bg-amber-500/15 text-amber-300 ring-1 ring-amber-500/30'
+                      : 'bg-emerald-500/15 text-emerald-400 ring-1 ring-emerald-500/30'
+                  }`}
+                >
+                  {data.is_demo_data ? 'DEMO DATA' : data.data_source}
+                </span>
+              </div>
+
+              <div className="space-y-3">
+                {data.articles.map((article, idx) => (
+                  <div
+                    key={`${article.url}-${idx}`}
+                    className="rounded-lg border border-slate-800/80 bg-[#0B1120] p-4 transition-colors hover:border-slate-700"
+                  >
+                    <div className="flex flex-col justify-between gap-2 sm:flex-row sm:items-start">
+                      <a
+                        href={article.url}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="group flex items-start gap-1.5 text-sm font-semibold text-white hover:text-emerald-400"
+                      >
+                        <span>{article.title}</span>
+                        <ExternalLink className="mt-0.5 h-3.5 w-3.5 shrink-0 opacity-60 group-hover:opacity-100" />
+                      </a>
+                      <div className="flex shrink-0 items-center gap-2">
+                        <span
+                          className={`rounded px-2 py-0.5 text-[11px] font-bold uppercase ${sentimentBadge(
+                            article.sentiment,
+                          )}`}
+                        >
+                          {article.sentiment} ({article.score >= 0 ? '+' : ''}
+                          {article.score.toFixed(2)})
+                        </span>
+                      </div>
+                    </div>
+                    <p className="mt-2 text-xs leading-relaxed text-slate-400">{article.summary}</p>
+                    <div className="mt-2.5 flex items-center gap-3 text-[11px] text-slate-500">
+                      <span>{article.source}</span>
+                      <span>•</span>
+                      <span>{new Date(article.published_at).toLocaleString('en-IN')}</span>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </>
+        )
+      )}
+    </div>
+  )
+}

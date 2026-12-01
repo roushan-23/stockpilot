@@ -7,6 +7,7 @@ import type {
   UserProfile,
 } from '../types/analysis'
 import type { MarketOverviewResponse, StockHistoryResponse, Timeframe } from '../types/market'
+import type { AnalystChatResponse, NewsSentimentResponse } from '../types/phase3'
 
 const API_BASE = import.meta.env.VITE_API_BASE_URL ?? '/api/v1'
 
@@ -92,4 +93,16 @@ export function getStockPrediction(
 export function getTechnicalSignals(symbol: string): Promise<TechnicalAnalysisResponse> {
   const encoded = encodeURIComponent(symbol)
   return fetchJson<TechnicalAnalysisResponse>(`${API_BASE}/analysis/signals/${encoded}`)
+}
+
+export function getNewsSentiment(symbol: string): Promise<NewsSentimentResponse> {
+  const encoded = encodeURIComponent(symbol)
+  return fetchJson<NewsSentimentResponse>(`${API_BASE}/news/sentiment?symbol=${encoded}`)
+}
+
+export function askStockAnalyst(symbol: string, question: string): Promise<AnalystChatResponse> {
+  return fetchJson<AnalystChatResponse>(`${API_BASE}/analyst/chat`, {
+    method: 'POST',
+    body: JSON.stringify({ symbol, question }),
+  })
 }

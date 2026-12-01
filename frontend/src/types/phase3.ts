@@ -1,0 +1,34 @@
+export type SentimentLabel = 'positive' | 'negative' | 'neutral'
+
+export interface NewsSentimentItem {
+  title: string
+  source: string
+  url: string
+  published_at: string
+  summary: string
+  sentiment: SentimentLabel
+  score: number
+  is_demo_data: boolean
+}
+
+export interface NewsSentimentResponse {
+  symbol: string
+  name: string
+  overall_sentiment: SentimentLabel
+  average_score: number
+  positive_count: number
+  neutral_count: number
+  negative_count: number
+  is_demo_data: boolean
+  data_source: string
+  articles: NewsSentimentItem[]
+}
+
+export interface AnalystChatResponse {
+  symbol: string
+  name: string
+  answer: string
+  key_metrics: Record<string, string | number | boolean>
+  sentiment_summary: string | null
+  disclaimer: string
+}

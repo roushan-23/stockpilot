@@ -1,3 +1,4 @@
+import { motion } from 'framer-motion'
 import { Activity, AlertTriangle, Search } from 'lucide-react'
 import { useCallback, useEffect, useState, type FormEvent } from 'react'
 import { getTechnicalSignals } from '../services/api'
@@ -6,7 +7,7 @@ import type { TechnicalAnalysisResponse } from '../types/analysis'
 const QUICK_SYMBOLS = ['RELIANCE.NS', 'TCS.NS', 'HDFCBANK.NS', 'INFY.NS', 'ICICIBANK.NS', 'SBIN.NS']
 
 function signalBadgeClass(signal: 'BUY' | 'SELL' | 'HOLD'): string {
-  if (signal === 'BUY') return 'bg-emerald-500/15 text-emerald-400 ring-1 ring-emerald-500/40'
+  if (signal === 'BUY') return 'bg-[#00E59B]/15 text-[#00E59B] ring-1 ring-[#00E59B]/40'
   if (signal === 'SELL') return 'bg-rose-500/15 text-rose-400 ring-1 ring-rose-500/40'
   return 'bg-amber-500/15 text-amber-300 ring-1 ring-amber-500/40'
 }
@@ -46,35 +47,41 @@ export function TechnicalSignals() {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
+      <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
         <div>
-          <h1 className="text-xl font-bold tracking-tight text-white">Buy / Sell / Hold Analysis</h1>
-          <p className="text-sm text-slate-400">
-            Explainable technical signals powered by RSI(14), MACD, Moving Averages, and Volume.
+          <span className="text-[11px] font-semibold tracking-widest text-[#00E59B] uppercase">
+            Technical Consensus
+          </span>
+          <h1 className="mt-1 text-2xl font-bold tracking-tight text-white">
+            Buy / Sell / <span className="font-editorial font-normal italic text-[#00E59B]">Hold</span>
+          </h1>
+          <p className="text-xs text-slate-400">
+            Explainable signals powered by RSI(14), MACD, Moving Averages, and Volume.
           </p>
         </div>
 
         <form onSubmit={handleSearch} className="flex items-center gap-2">
           <div className="relative">
-            <Search className="absolute top-2.5 left-3 h-4 w-4 text-slate-500" />
+            <Search className="absolute top-2.5 left-3.5 h-4 w-4 text-slate-500" />
             <input
               type="text"
               value={symbolInput}
               onChange={(e) => setSymbolInput(e.target.value)}
               placeholder="e.g. TCS.NS"
-              className="w-56 rounded-lg border border-slate-700 bg-[#111827] py-2 pr-3 pl-9 text-sm text-white placeholder-slate-500 focus:border-emerald-500 focus:outline-none"
+              className="w-56 rounded-full border border-white/10 bg-[#0D1322] py-2 pr-3.5 pl-9 text-sm text-white placeholder-slate-500 focus:border-[#00E59B] focus:outline-none"
             />
           </div>
-          <button
+          <motion.button
             type="submit"
-            className="rounded-lg bg-emerald-500 px-4 py-2 text-sm font-semibold text-slate-950 hover:bg-emerald-400"
+            whileTap={{ scale: 0.96 }}
+            className="rounded-full bg-[#00E59B] px-5 py-2 text-sm font-bold text-slate-950 hover:bg-[#19f0aa]"
           >
             Analyze
-          </button>
+          </motion.button>
         </form>
       </div>
 
-      <div className="flex flex-wrap items-center gap-1.5 rounded-xl border border-slate-800/90 bg-[#111827] p-3">
+      <div className="atelier-panel flex flex-wrap items-center gap-1.5 rounded-2xl p-3">
         {QUICK_SYMBOLS.map((sym) => (
           <button
             key={sym}
@@ -83,10 +90,10 @@ export function TechnicalSignals() {
               setSymbolInput(sym)
               setActiveSymbol(sym)
             }}
-            className={`rounded-md px-2.5 py-1 text-xs font-semibold transition-colors ${
+            className={`rounded-full px-3 py-1 text-xs font-semibold transition-colors ${
               activeSymbol === sym
-                ? 'bg-emerald-500/20 text-emerald-400 ring-1 ring-emerald-500/40'
-                : 'bg-[#0B1120] text-slate-400 hover:text-white'
+                ? 'bg-[#00E59B]/20 text-[#00E59B] ring-1 ring-[#00E59B]/40'
+                : 'bg-white/[0.04] text-slate-400 hover:text-white'
             }`}
           >
             {sym.replace('.NS', '')}
@@ -95,11 +102,11 @@ export function TechnicalSignals() {
       </div>
 
       {loading ? (
-        <div className="flex h-64 items-center justify-center rounded-xl border border-slate-800 bg-[#111827]">
-          <Activity className="h-7 w-7 animate-pulse text-emerald-400" />
+        <div className="atelier-panel flex h-64 items-center justify-center rounded-2xl">
+          <Activity className="h-7 w-7 animate-pulse text-[#00E59B]" />
         </div>
       ) : error ? (
-        <div className="rounded-xl border border-rose-500/30 bg-rose-500/10 p-6 text-center">
+        <div className="atelier-panel rounded-2xl border-rose-500/30 p-6 text-center">
           <AlertTriangle className="mx-auto h-7 w-7 text-rose-400" />
           <p className="mt-2 text-sm text-rose-200">{error}</p>
         </div>
@@ -107,11 +114,11 @@ export function TechnicalSignals() {
         data && (
           <>
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
-              <div className="rounded-xl border border-slate-800 bg-[#111827] p-4">
+              <div className="atelier-panel rounded-2xl p-4">
                 <span className="text-xs text-slate-400">Overall Analytical Signal</span>
                 <div className="mt-2 flex items-center gap-2.5">
                   <span
-                    className={`rounded-lg px-3 py-1 text-base font-bold ${signalBadgeClass(
+                    className={`rounded-full px-3.5 py-1 text-sm font-bold ${signalBadgeClass(
                       data.overall_signal,
                     )}`}
                   >
@@ -123,7 +130,7 @@ export function TechnicalSignals() {
                 </div>
               </div>
 
-              <div className="rounded-xl border border-slate-800 bg-[#111827] p-4">
+              <div className="atelier-panel rounded-2xl p-4">
                 <span className="text-xs text-slate-400">RSI (14) &amp; MACD</span>
                 <div className="mt-2 text-lg font-bold text-white font-mono-num">
                   {data.rsi_14.toFixed(2)} <span className="text-xs text-slate-400">/ {data.macd}</span>
@@ -133,7 +140,7 @@ export function TechnicalSignals() {
                 </span>
               </div>
 
-              <div className="rounded-xl border border-slate-800 bg-[#111827] p-4">
+              <div className="atelier-panel rounded-2xl p-4">
                 <span className="text-xs text-slate-400">SMA-20 / SMA-50</span>
                 <div className="mt-2 text-lg font-bold text-white font-mono-num">
                   ₹{data.sma_20.toLocaleString('en-IN')} / ₹{data.sma_50.toLocaleString('en-IN')}
@@ -143,7 +150,7 @@ export function TechnicalSignals() {
                 </span>
               </div>
 
-              <div className="rounded-xl border border-slate-800 bg-[#111827] p-4">
+              <div className="atelier-panel rounded-2xl p-4">
                 <span className="text-xs text-slate-400">Volume vs 20D Avg</span>
                 <div className="mt-2 text-lg font-bold text-white font-mono-num">
                   {data.volume_ratio.toFixed(2)}x
@@ -154,35 +161,38 @@ export function TechnicalSignals() {
               </div>
             </div>
 
-            <div className="rounded-xl border border-slate-800 bg-[#111827] p-5">
-              <h2 className="mb-4 text-sm font-semibold text-white">Explainable Indicator Breakdown</h2>
+            <div className="atelier-panel rounded-2xl p-5">
+              <h2 className="mb-4 text-sm font-bold text-white">Explainable Indicator Breakdown</h2>
               <div className="space-y-3">
-                {data.indicators.map((ind) => (
-                  <div
+                {data.indicators.map((ind, idx) => (
+                  <motion.div
                     key={ind.indicator}
-                    className="flex flex-col justify-between gap-3 rounded-lg border border-slate-800/80 bg-[#0B1120] p-4 sm:flex-row sm:items-center"
+                    initial={{ opacity: 0, y: 10 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    transition={{ delay: idx * 0.05 }}
+                    className="flex flex-col justify-between gap-3 rounded-xl border border-white/[0.07] bg-[#070B14]/80 p-4 sm:flex-row sm:items-center"
                   >
                     <div>
                       <div className="flex items-center gap-2.5">
                         <span className="text-sm font-semibold text-white">{ind.indicator}</span>
-                        <span className="rounded bg-slate-800 px-2 py-0.5 text-xs text-slate-300 font-mono-num">
+                        <span className="rounded-full bg-white/[0.06] px-2.5 py-0.5 text-xs text-slate-300 font-mono-num">
                           {ind.value}
                         </span>
                       </div>
                       <p className="mt-1 text-xs text-slate-400">{ind.explanation}</p>
                     </div>
                     <span
-                      className={`shrink-0 self-start rounded-md px-2.5 py-1 text-xs font-bold sm:self-center ${signalBadgeClass(
+                      className={`shrink-0 self-start rounded-full px-3 py-1 text-xs font-bold sm:self-center ${signalBadgeClass(
                         ind.signal,
                       )}`}
                     >
                       {ind.signal}
                     </span>
-                  </div>
+                  </motion.div>
                 ))}
               </div>
 
-              <div className="mt-4 rounded-lg border border-amber-500/25 bg-amber-500/10 p-3 text-xs text-amber-200">
+              <div className="mt-4 rounded-xl border border-amber-500/25 bg-amber-500/10 p-3 text-xs text-amber-200">
                 {data.disclaimer}
               </div>
             </div>

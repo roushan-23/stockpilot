@@ -1,3 +1,4 @@
+import { motion } from 'framer-motion'
 import { AlertTriangle, Search, ShieldAlert } from 'lucide-react'
 import { useCallback, useEffect, useState, type FormEvent } from 'react'
 import {
@@ -9,13 +10,14 @@ import {
   XAxis,
   YAxis,
 } from 'recharts'
+import { AnimatedNumber } from '../components/AnimatedNumber'
 import { getRiskAnalysis } from '../services/api'
 import type { RiskAnalysisResponse } from '../types/phase5'
 
 const QUICK_SYMBOLS = ['RELIANCE.NS', 'TCS.NS', 'HDFCBANK.NS', 'INFY.NS', 'ICICIBANK.NS', 'SBIN.NS']
 
 function riskBadge(cat: 'Low' | 'Medium' | 'High'): string {
-  if (cat === 'Low') return 'bg-emerald-500/15 text-emerald-400 ring-1 ring-emerald-500/40'
+  if (cat === 'Low') return 'bg-[#00E59B]/15 text-[#00E59B] ring-1 ring-[#00E59B]/40'
   if (cat === 'High') return 'bg-rose-500/15 text-rose-400 ring-1 ring-rose-500/40'
   return 'bg-amber-500/15 text-amber-300 ring-1 ring-amber-500/40'
 }
@@ -55,35 +57,41 @@ export function RiskAnalysis() {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
+      <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
         <div>
-          <h1 className="text-xl font-bold tracking-tight text-white">Risk Analysis</h1>
-          <p className="text-sm text-slate-400">
+          <span className="text-[11px] font-semibold tracking-widest text-[#00E59B] uppercase">
+            Volatility &amp; Drawdown
+          </span>
+          <h1 className="mt-1 text-2xl font-bold tracking-tight text-white">
+            Risk <span className="font-editorial font-normal italic text-[#00E59B]">Analysis</span>
+          </h1>
+          <p className="text-xs text-slate-400">
             Volatility, maximum drawdown, 95% daily VaR, and transparent Low/Medium/High rules.
           </p>
         </div>
 
         <form onSubmit={handleSearch} className="flex items-center gap-2">
           <div className="relative">
-            <Search className="absolute top-2.5 left-3 h-4 w-4 text-slate-500" />
+            <Search className="absolute top-2.5 left-3.5 h-4 w-4 text-slate-500" />
             <input
               type="text"
               value={symbolInput}
               onChange={(e) => setSymbolInput(e.target.value)}
               placeholder="e.g. SBIN.NS"
-              className="w-56 rounded-lg border border-slate-700 bg-[#111827] py-2 pr-3 pl-9 text-sm text-white placeholder-slate-500 focus:border-emerald-500 focus:outline-none"
+              className="w-56 rounded-full border border-white/10 bg-[#0D1322] py-2 pr-3.5 pl-9 text-sm text-white placeholder-slate-500 focus:border-[#00E59B] focus:outline-none"
             />
           </div>
-          <button
+          <motion.button
             type="submit"
-            className="rounded-lg bg-emerald-500 px-4 py-2 text-sm font-semibold text-slate-950 hover:bg-emerald-400"
+            whileTap={{ scale: 0.96 }}
+            className="rounded-full bg-[#00E59B] px-5 py-2 text-sm font-bold text-slate-950 hover:bg-[#19f0aa]"
           >
             Assess Risk
-          </button>
+          </motion.button>
         </form>
       </div>
 
-      <div className="flex flex-wrap items-center gap-1.5 rounded-xl border border-slate-800/90 bg-[#111827] p-3">
+      <div className="atelier-panel flex flex-wrap items-center gap-1.5 rounded-2xl p-3">
         {QUICK_SYMBOLS.map((sym) => (
           <button
             key={sym}
@@ -92,10 +100,10 @@ export function RiskAnalysis() {
               setSymbolInput(sym)
               setActiveSymbol(sym)
             }}
-            className={`rounded-md px-2.5 py-1 text-xs font-semibold transition-colors ${
+            className={`rounded-full px-3 py-1 text-xs font-semibold transition-colors ${
               activeSymbol === sym
-                ? 'bg-emerald-500/20 text-emerald-400 ring-1 ring-emerald-500/40'
-                : 'bg-[#0B1120] text-slate-400 hover:text-white'
+                ? 'bg-[#00E59B]/20 text-[#00E59B] ring-1 ring-[#00E59B]/40'
+                : 'bg-white/[0.04] text-slate-400 hover:text-white'
             }`}
           >
             {sym.replace('.NS', '')}
@@ -104,11 +112,11 @@ export function RiskAnalysis() {
       </div>
 
       {loading ? (
-        <div className="flex h-64 items-center justify-center rounded-xl border border-slate-800 bg-[#111827]">
-          <ShieldAlert className="h-7 w-7 animate-pulse text-emerald-400" />
+        <div className="atelier-panel flex h-64 items-center justify-center rounded-2xl">
+          <ShieldAlert className="h-7 w-7 animate-pulse text-[#00E59B]" />
         </div>
       ) : error ? (
-        <div className="rounded-xl border border-rose-500/30 bg-rose-500/10 p-6 text-center">
+        <div className="atelier-panel rounded-2xl border-rose-500/30 p-6 text-center">
           <AlertTriangle className="mx-auto h-7 w-7 text-rose-400" />
           <p className="mt-2 text-sm text-rose-200">{error}</p>
         </div>
@@ -116,11 +124,11 @@ export function RiskAnalysis() {
         data && (
           <>
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
-              <div className="rounded-xl border border-slate-800 bg-[#111827] p-4">
+              <div className="atelier-panel rounded-2xl p-4">
                 <span className="text-xs text-slate-400">Risk Category</span>
                 <div className="mt-2">
                   <span
-                    className={`inline-block rounded-lg px-3 py-1 text-base font-bold ${riskBadge(
+                    className={`inline-block rounded-full px-3.5 py-1 text-sm font-bold ${riskBadge(
                       data.risk_category,
                     )}`}
                   >
@@ -129,43 +137,43 @@ export function RiskAnalysis() {
                 </div>
               </div>
 
-              <div className="rounded-xl border border-slate-800 bg-[#111827] p-4">
+              <div className="atelier-panel rounded-2xl p-4">
                 <span className="text-xs text-slate-400">Annualized Volatility</span>
-                <div className="mt-2 text-xl font-bold text-white font-mono-num">
-                  {data.annualized_volatility_percent.toFixed(2)}%
+                <div className="mt-2 text-xl font-bold text-white">
+                  <AnimatedNumber value={data.annualized_volatility_percent} suffix="%" />
                 </div>
               </div>
 
-              <div className="rounded-xl border border-slate-800 bg-[#111827] p-4">
+              <div className="atelier-panel rounded-2xl p-4">
                 <span className="text-xs text-slate-400">Maximum Drawdown (1Y)</span>
-                <div className="mt-2 text-xl font-bold text-rose-400 font-mono-num">
-                  {data.max_drawdown_percent.toFixed(2)}%
+                <div className="mt-2 text-xl font-bold text-rose-400">
+                  <AnimatedNumber value={data.max_drawdown_percent} suffix="%" />
                 </div>
               </div>
 
-              <div className="rounded-xl border border-slate-800 bg-[#111827] p-4">
+              <div className="atelier-panel rounded-2xl p-4">
                 <span className="text-xs text-slate-400">Daily 95% VaR</span>
-                <div className="mt-2 text-xl font-bold text-amber-300 font-mono-num">
-                  {data.var_95_daily_percent.toFixed(2)}%
+                <div className="mt-2 text-xl font-bold text-amber-300">
+                  <AnimatedNumber value={data.var_95_daily_percent} suffix="%" />
                 </div>
               </div>
             </div>
 
-            <div className="rounded-xl border border-slate-800 bg-[#111827] p-5">
-              <h2 className="mb-3 text-sm font-semibold text-white">
+            <div className="atelier-panel rounded-2xl p-5">
+              <h2 className="mb-3 text-sm font-bold text-white">
                 1-Year Historical Drawdown (%) — {data.name}
               </h2>
               <div className="h-64 w-full">
                 <ResponsiveContainer width="100%" height="100%">
                   <AreaChart data={data.drawdown_series}>
-                    <CartesianGrid strokeDasharray="3 3" stroke="#1E293B" vertical={false} />
+                    <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.05)" vertical={false} />
                     <XAxis dataKey="date" stroke="#64748B" fontSize={10} minTickGap={26} />
                     <YAxis stroke="#64748B" fontSize={10} width={52} tickFormatter={(v: number) => `${v}%`} />
                     <Tooltip
                       contentStyle={{
-                        backgroundColor: '#0F172A',
-                        borderColor: '#334155',
-                        borderRadius: '0.5rem',
+                        backgroundColor: '#0A0F1C',
+                        borderColor: 'rgba(255,255,255,0.12)',
+                        borderRadius: '0.75rem',
                         fontSize: '12px',
                       }}
                       formatter={(v: number) => [`${v}%`, 'Drawdown']}
@@ -173,8 +181,8 @@ export function RiskAnalysis() {
                     <Area
                       type="monotone"
                       dataKey="drawdown_percent"
-                      stroke="#F43F5E"
-                      fill="#F43F5E"
+                      stroke="#FF4D6D"
+                      fill="#FF4D6D"
                       fillOpacity={0.2}
                     />
                   </AreaChart>
@@ -182,19 +190,19 @@ export function RiskAnalysis() {
               </div>
             </div>
 
-            <div className="rounded-xl border border-slate-800 bg-[#111827] p-5">
-              <h2 className="mb-3 text-sm font-semibold text-white">Transparent Risk Classification Rules</h2>
+            <div className="atelier-panel rounded-2xl p-5">
+              <h2 className="mb-3 text-sm font-bold text-white">Transparent Risk Classification Rules</h2>
               <div className="space-y-2.5">
                 {data.rules_evaluated.map((r) => (
                   <div
                     key={r.rule}
-                    className="flex flex-col justify-between gap-2 rounded-lg border border-slate-800 bg-[#0B1120] px-4 py-3 sm:flex-row sm:items-center"
+                    className="flex flex-col justify-between gap-2 rounded-xl border border-white/[0.07] bg-[#070B14]/80 px-4 py-3 sm:flex-row sm:items-center"
                   >
                     <div>
                       <div className="text-sm font-semibold text-white">{r.rule}</div>
                       <div className="text-xs text-slate-400">Rule: {r.threshold}</div>
                     </div>
-                    <span className="rounded bg-slate-800 px-3 py-1 text-xs font-bold text-emerald-400 font-mono-num">
+                    <span className="rounded-full bg-white/[0.07] px-3 py-1 text-xs font-bold text-[#00E59B] font-mono-num">
                       {r.observed}
                     </span>
                   </div>

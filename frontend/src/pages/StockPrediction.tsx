@@ -1,3 +1,4 @@
+import { motion } from 'framer-motion'
 import { AlertTriangle, BrainCircuit, Info, Search } from 'lucide-react'
 import { useCallback, useEffect, useState, type FormEvent } from 'react'
 import {
@@ -10,6 +11,7 @@ import {
   XAxis,
   YAxis,
 } from 'recharts'
+import { AnimatedNumber } from '../components/AnimatedNumber'
 import { getStockPrediction } from '../services/api'
 import type { HorizonDays, ModelType, StockPredictionResponse } from '../types/analysis'
 
@@ -79,35 +81,41 @@ export function StockPrediction() {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
+      <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
         <div>
-          <h1 className="text-xl font-bold tracking-tight text-white">AI Stock Prediction</h1>
-          <p className="text-sm text-slate-400">
+          <span className="text-[11px] font-semibold tracking-widest text-[#00E59B] uppercase">
+            ML Forecast Engine
+          </span>
+          <h1 className="mt-1 text-2xl font-bold tracking-tight text-white">
+            AI Stock <span className="font-editorial font-normal italic text-[#00E59B]">Prediction</span>
+          </h1>
+          <p className="text-xs text-slate-400">
             Chronological ML forecasting (7 / 15 / 30 days) with out-of-sample evaluation.
           </p>
         </div>
 
         <form onSubmit={handleSearch} className="flex items-center gap-2">
           <div className="relative">
-            <Search className="absolute top-2.5 left-3 h-4 w-4 text-slate-500" />
+            <Search className="absolute top-2.5 left-3.5 h-4 w-4 text-slate-500" />
             <input
               type="text"
               value={symbolInput}
               onChange={(e) => setSymbolInput(e.target.value)}
               placeholder="e.g. RELIANCE.NS or TCS"
-              className="w-56 rounded-lg border border-slate-700 bg-[#111827] py-2 pr-3 pl-9 text-sm text-white placeholder-slate-500 focus:border-emerald-500 focus:outline-none"
+              className="w-56 rounded-full border border-white/10 bg-[#0D1322] py-2 pr-3.5 pl-9 text-sm text-white placeholder-slate-500 focus:border-[#00E59B] focus:outline-none"
             />
           </div>
-          <button
+          <motion.button
             type="submit"
-            className="rounded-lg bg-emerald-500 px-4 py-2 text-sm font-semibold text-slate-950 hover:bg-emerald-400"
+            whileTap={{ scale: 0.96 }}
+            className="rounded-full bg-[#00E59B] px-5 py-2 text-sm font-bold text-slate-950 hover:bg-[#19f0aa]"
           >
             Forecast
-          </button>
+          </motion.button>
         </form>
       </div>
 
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-800/90 bg-[#111827] p-4">
+      <div className="atelier-panel flex flex-wrap items-center justify-between gap-3 rounded-2xl p-4">
         <div className="flex flex-wrap items-center gap-1.5">
           {QUICK_SYMBOLS.map((sym) => (
             <button
@@ -117,10 +125,10 @@ export function StockPrediction() {
                 setSymbolInput(sym)
                 setActiveSymbol(sym)
               }}
-              className={`rounded-md px-2.5 py-1 text-xs font-semibold transition-colors ${
+              className={`rounded-full px-3 py-1 text-xs font-semibold transition-colors ${
                 activeSymbol === sym
-                  ? 'bg-emerald-500/20 text-emerald-400 ring-1 ring-emerald-500/40'
-                  : 'bg-[#0B1120] text-slate-400 hover:text-white'
+                  ? 'bg-[#00E59B]/20 text-[#00E59B] ring-1 ring-[#00E59B]/40'
+                  : 'bg-white/[0.04] text-slate-400 hover:text-white'
               }`}
             >
               {sym.replace('.NS', '')}
@@ -129,14 +137,14 @@ export function StockPrediction() {
         </div>
 
         <div className="flex flex-wrap items-center gap-3">
-          <div className="flex items-center gap-1 rounded-lg border border-slate-800 bg-[#0B1120] p-1">
+          <div className="flex items-center gap-1 rounded-full border border-white/10 bg-[#070B14] p-1">
             {MODELS.map((m) => (
               <button
                 key={m.id}
                 type="button"
                 onClick={() => setModel(m.id)}
-                className={`rounded-md px-2.5 py-1 text-xs font-semibold transition-colors ${
-                  model === m.id ? 'bg-emerald-500 text-slate-950' : 'text-slate-400 hover:text-white'
+                className={`rounded-full px-3 py-1 text-xs font-semibold transition-colors ${
+                  model === m.id ? 'bg-[#00E59B] text-slate-950' : 'text-slate-400 hover:text-white'
                 }`}
               >
                 {m.label}
@@ -144,14 +152,14 @@ export function StockPrediction() {
             ))}
           </div>
 
-          <div className="flex items-center gap-1 rounded-lg border border-slate-800 bg-[#0B1120] p-1">
+          <div className="flex items-center gap-1 rounded-full border border-white/10 bg-[#070B14] p-1">
             {HORIZONS.map((h) => (
               <button
                 key={h}
                 type="button"
                 onClick={() => setHorizon(h)}
-                className={`rounded-md px-2.5 py-1 text-xs font-semibold transition-colors ${
-                  horizon === h ? 'bg-emerald-500 text-slate-950' : 'text-slate-400 hover:text-white'
+                className={`rounded-full px-3 py-1 text-xs font-semibold transition-colors ${
+                  horizon === h ? 'bg-[#00E59B] text-slate-950' : 'text-slate-400 hover:text-white'
                 }`}
               >
                 {h}D
@@ -162,14 +170,14 @@ export function StockPrediction() {
       </div>
 
       {loading ? (
-        <div className="flex h-80 flex-col items-center justify-center rounded-xl border border-slate-800 bg-[#111827] p-8">
-          <BrainCircuit className="h-8 w-8 animate-pulse text-emerald-400" />
+        <div className="atelier-panel flex h-80 flex-col items-center justify-center rounded-2xl p-8">
+          <BrainCircuit className="h-8 w-8 animate-pulse text-[#00E59B]" />
           <p className="mt-3 text-sm font-medium text-slate-300">
             Training {MODELS.find((m) => m.id === model)?.label} on {activeSymbol} chronological split...
           </p>
         </div>
       ) : error ? (
-        <div className="rounded-xl border border-rose-500/30 bg-rose-500/10 p-6 text-center">
+        <div className="atelier-panel rounded-2xl border-rose-500/30 p-6 text-center">
           <AlertTriangle className="mx-auto h-7 w-7 text-rose-400" />
           <p className="mt-2 text-sm text-rose-200">{error}</p>
         </div>
@@ -177,22 +185,22 @@ export function StockPrediction() {
         data && (
           <>
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
-              <div className="rounded-xl border border-slate-800 bg-[#111827] p-4">
+              <div className="atelier-panel rounded-2xl p-4">
                 <span className="text-xs text-slate-400">Current Market Price</span>
-                <div className="mt-2 text-xl font-bold text-white font-mono-num">
-                  ₹{data.current_price.toLocaleString('en-IN', { minimumFractionDigits: 2 })}
+                <div className="mt-2 text-xl font-bold text-white">
+                  <AnimatedNumber value={data.current_price} prefix="₹" />
                 </div>
                 <span className="mt-1 block text-[11px] text-slate-400">{data.symbol}</span>
               </div>
 
-              <div className="rounded-xl border border-slate-800 bg-[#111827] p-4">
+              <div className="atelier-panel rounded-2xl p-4">
                 <span className="text-xs text-slate-400">{data.horizon_days}-Day Forecast Target</span>
-                <div className="mt-2 text-xl font-bold text-white font-mono-num">
-                  ₹{data.predicted_end_price.toLocaleString('en-IN', { minimumFractionDigits: 2 })}
+                <div className="mt-2 text-xl font-bold text-white">
+                  <AnimatedNumber value={data.predicted_end_price} prefix="₹" />
                 </div>
                 <span
                   className={`mt-1 block text-xs font-semibold font-mono-num ${
-                    isUp ? 'text-emerald-400' : 'text-rose-400'
+                    isUp ? 'text-[#00E59B]' : 'text-rose-400'
                   }`}
                 >
                   {isUp ? '+' : ''}
@@ -200,15 +208,15 @@ export function StockPrediction() {
                 </span>
               </div>
 
-              <div className="rounded-xl border border-slate-800 bg-[#111827] p-4">
+              <div className="atelier-panel rounded-2xl p-4">
                 <span className="text-xs text-slate-400">Model Confidence</span>
-                <div className="mt-2 text-xl font-bold text-emerald-400 font-mono-num">
-                  {data.confidence_score.toFixed(1)}%
+                <div className="mt-2 text-xl font-bold text-[#00E59B]">
+                  <AnimatedNumber value={data.confidence_score} decimals={1} suffix="%" />
                 </div>
                 <span className="mt-1 block text-[11px] text-slate-400">{data.model_label}</span>
               </div>
 
-              <div className="rounded-xl border border-slate-800 bg-[#111827] p-4">
+              <div className="atelier-panel rounded-2xl p-4">
                 <span className="text-xs text-slate-400">Test Split Metrics (MAE / RMSE / MAPE)</span>
                 <div className="mt-2 text-sm font-bold text-white font-mono-num">
                   ₹{data.metrics.mae} / ₹{data.metrics.rmse} / {data.metrics.mape}%
@@ -219,18 +227,22 @@ export function StockPrediction() {
               </div>
             </div>
 
-            <div className="rounded-xl border border-slate-800 bg-[#111827] p-5">
+            <motion.div
+              initial={{ opacity: 0, y: 12 }}
+              animate={{ opacity: 1, y: 0 }}
+              className="atelier-panel rounded-2xl p-5"
+            >
               <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
                 <div>
-                  <h2 className="text-base font-semibold text-white">
+                  <h2 className="text-base font-bold text-white">
                     Historical Prices vs. {data.horizon_days}-Day ML Forecast
                   </h2>
                   <p className="text-xs text-slate-400">
-                    Real market closes (solid emerald) are strictly separated from model projections (dashed amber).
+                    Real market closes (solid mint) are strictly separated from model projections (dashed amber).
                   </p>
                 </div>
                 {data.is_demo_data && (
-                  <span className="rounded bg-amber-500/15 px-2.5 py-1 text-xs font-semibold text-amber-300 ring-1 ring-amber-500/30">
+                  <span className="rounded-full bg-amber-500/15 px-2.5 py-1 text-xs font-semibold text-amber-300 ring-1 ring-amber-500/30">
                     DEMO DATA
                   </span>
                 )}
@@ -239,7 +251,7 @@ export function StockPrediction() {
               <div className="h-72 w-full">
                 <ResponsiveContainer width="100%" height="100%">
                   <LineChart data={combinedSeries} margin={{ top: 8, right: 12, left: 0, bottom: 0 }}>
-                    <CartesianGrid strokeDasharray="3 3" stroke="#1E293B" vertical={false} />
+                    <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.05)" vertical={false} />
                     <XAxis dataKey="date" stroke="#64748B" fontSize={11} minTickGap={26} />
                     <YAxis
                       domain={['auto', 'auto']}
@@ -250,9 +262,9 @@ export function StockPrediction() {
                     />
                     <Tooltip
                       contentStyle={{
-                        backgroundColor: '#0F172A',
-                        borderColor: '#334155',
-                        borderRadius: '0.5rem',
+                        backgroundColor: '#0A0F1C',
+                        borderColor: 'rgba(255,255,255,0.12)',
+                        borderRadius: '0.75rem',
                         fontSize: '12px',
                       }}
                     />
@@ -261,8 +273,8 @@ export function StockPrediction() {
                       type="monotone"
                       dataKey="historical"
                       name="Actual Close (INR)"
-                      stroke="#10B981"
-                      strokeWidth={2}
+                      stroke="#00E59B"
+                      strokeWidth={2.2}
                       dot={false}
                       connectNulls={false}
                     />
@@ -270,8 +282,8 @@ export function StockPrediction() {
                       type="monotone"
                       dataKey="forecast"
                       name="Predicted Price (INR)"
-                      stroke="#F59E0B"
-                      strokeWidth={2}
+                      stroke="#FFB020"
+                      strokeWidth={2.2}
                       strokeDasharray="5 5"
                       dot={false}
                       connectNulls={false}
@@ -299,49 +311,49 @@ export function StockPrediction() {
                   </LineChart>
                 </ResponsiveContainer>
               </div>
-            </div>
+            </motion.div>
 
             <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
-              <div className="rounded-xl border border-slate-800 bg-[#111827] p-5">
-                <h3 className="mb-3 text-sm font-semibold text-white">
+              <div className="atelier-panel rounded-2xl p-5">
+                <h3 className="mb-3 text-sm font-bold text-white">
                   Out-of-Sample Test Split: Actual vs. Predicted
                 </h3>
                 <div className="h-56 w-full">
                   <ResponsiveContainer width="100%" height="100%">
                     <LineChart data={data.test_comparison}>
-                      <CartesianGrid strokeDasharray="3 3" stroke="#1E293B" vertical={false} />
+                      <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.05)" vertical={false} />
                       <XAxis dataKey="date" stroke="#64748B" fontSize={10} minTickGap={20} />
                       <YAxis domain={['auto', 'auto']} stroke="#64748B" fontSize={10} width={60} />
                       <Tooltip
                         contentStyle={{
-                          backgroundColor: '#0F172A',
-                          borderColor: '#334155',
-                          borderRadius: '0.5rem',
+                          backgroundColor: '#0A0F1C',
+                          borderColor: 'rgba(255,255,255,0.12)',
+                          borderRadius: '0.75rem',
                           fontSize: '12px',
                         }}
                       />
                       <Legend />
-                      <Line type="monotone" dataKey="actual_price" name="Actual" stroke="#10B981" dot={false} />
+                      <Line type="monotone" dataKey="actual_price" name="Actual" stroke="#00E59B" dot={false} />
                       <Line type="monotone" dataKey="predicted_price" name="Predicted" stroke="#38BDF8" dot={false} />
                     </LineChart>
                   </ResponsiveContainer>
                 </div>
               </div>
 
-              <div className="rounded-xl border border-slate-800 bg-[#111827] p-5">
-                <div className="flex items-center gap-2 text-sm font-semibold text-white">
-                  <Info className="h-4 w-4 text-emerald-400" />
+              <div className="atelier-panel rounded-2xl p-5">
+                <div className="flex items-center gap-2 text-sm font-bold text-white">
+                  <Info className="h-4 w-4 text-[#00E59B]" />
                   Model Limitations &amp; Disclosure
                 </div>
                 <ul className="mt-3 space-y-2 text-xs leading-relaxed text-slate-300">
                   {data.limitations.map((lim, i) => (
                     <li key={i} className="flex gap-2">
-                      <span className="text-emerald-400">•</span>
+                      <span className="text-[#00E59B]">•</span>
                       <span>{lim}</span>
                     </li>
                   ))}
                 </ul>
-                <div className="mt-4 rounded-lg border border-amber-500/25 bg-amber-500/10 p-3 text-xs text-amber-200">
+                <div className="mt-4 rounded-xl border border-amber-500/25 bg-amber-500/10 p-3 text-xs text-amber-200">
                   {data.disclaimer}
                 </div>
               </div>

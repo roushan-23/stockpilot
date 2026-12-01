@@ -1,3 +1,4 @@
+import { motion } from 'framer-motion'
 import { Filter } from 'lucide-react'
 import { useCallback, useEffect, useState, type FormEvent } from 'react'
 import { runStockScreener } from '../services/api'
@@ -40,22 +41,27 @@ export function StockScreener() {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-xl font-bold tracking-tight text-white">Stock Screener</h1>
-        <p className="text-sm text-slate-400">
-          Filter NSE stocks by sector, price range, P/E ratio, and daily performance.
+        <span className="text-[11px] font-semibold tracking-widest text-[#00E59B] uppercase">
+          Equity Discovery
+        </span>
+        <h1 className="mt-1 text-2xl font-bold tracking-tight text-white">
+          Stock <span className="font-editorial font-normal italic text-[#00E59B]">Screener</span>
+        </h1>
+        <p className="text-xs text-slate-400">
+          Filter NIFTY 50 stocks by sector, price range, P/E ratio, and daily momentum.
         </p>
       </div>
 
       <form
         onSubmit={handleFilter}
-        className="grid grid-cols-1 gap-3 rounded-xl border border-slate-800 bg-[#111827] p-4 sm:grid-cols-2 lg:grid-cols-6"
+        className="atelier-panel grid grid-cols-1 gap-3 rounded-2xl p-4 sm:grid-cols-2 lg:grid-cols-6"
       >
         <div>
           <label className="mb-1 block text-[11px] text-slate-400">Sector</label>
           <select
             value={sector}
             onChange={(e) => setSector(e.target.value)}
-            className="w-full rounded-lg border border-slate-700 bg-[#0B1120] px-3 py-2 text-sm text-white"
+            className="w-full rounded-xl border border-white/10 bg-[#070B14] px-3 py-2 text-sm text-white focus:border-[#00E59B] focus:outline-none"
           >
             <option value="all">All Sectors</option>
             {(data?.sectors ?? ['Banking', 'Energy', 'FMCG', 'Financials', 'IT', 'Infrastructure', 'Telecom']).map(
@@ -76,7 +82,7 @@ export function StockScreener() {
             value={minPrice}
             onChange={(e) => setMinPrice(e.target.value)}
             placeholder="0"
-            className="w-full rounded-lg border border-slate-700 bg-[#0B1120] px-3 py-2 text-sm text-white"
+            className="w-full rounded-xl border border-white/10 bg-[#070B14] px-3 py-2 text-sm text-white focus:border-[#00E59B] focus:outline-none"
           />
         </div>
 
@@ -88,7 +94,7 @@ export function StockScreener() {
             value={maxPrice}
             onChange={(e) => setMaxPrice(e.target.value)}
             placeholder="10000"
-            className="w-full rounded-lg border border-slate-700 bg-[#0B1120] px-3 py-2 text-sm text-white"
+            className="w-full rounded-xl border border-white/10 bg-[#070B14] px-3 py-2 text-sm text-white focus:border-[#00E59B] focus:outline-none"
           />
         </div>
 
@@ -100,7 +106,7 @@ export function StockScreener() {
             value={maxPe}
             onChange={(e) => setMaxPe(e.target.value)}
             placeholder="e.g. 30"
-            className="w-full rounded-lg border border-slate-700 bg-[#0B1120] px-3 py-2 text-sm text-white"
+            className="w-full rounded-xl border border-white/10 bg-[#070B14] px-3 py-2 text-sm text-white focus:border-[#00E59B] focus:outline-none"
           />
         </div>
 
@@ -109,7 +115,7 @@ export function StockScreener() {
           <select
             value={performance}
             onChange={(e) => setPerformance(e.target.value)}
-            className="w-full rounded-lg border border-slate-700 bg-[#0B1120] px-3 py-2 text-sm text-white"
+            className="w-full rounded-xl border border-white/10 bg-[#070B14] px-3 py-2 text-sm text-white focus:border-[#00E59B] focus:outline-none"
           >
             <option value="all">All</option>
             <option value="gainers">Gainers Only</option>
@@ -118,21 +124,22 @@ export function StockScreener() {
         </div>
 
         <div className="flex items-end">
-          <button
+          <motion.button
             type="submit"
-            className="inline-flex w-full items-center justify-center gap-1.5 rounded-lg bg-emerald-500 px-4 py-2 text-sm font-semibold text-slate-950 hover:bg-emerald-400"
+            whileTap={{ scale: 0.96 }}
+            className="inline-flex w-full items-center justify-center gap-1.5 rounded-full bg-[#00E59B] px-4 py-2 text-sm font-bold text-slate-950 hover:bg-[#19f0aa]"
           >
             <Filter className="h-4 w-4" />
             Apply
-          </button>
+          </motion.button>
         </div>
       </form>
 
-      <div className="rounded-xl border border-slate-800 bg-[#111827] p-5">
+      <div className="atelier-panel rounded-2xl p-5">
         <div className="mb-3 flex items-center justify-between">
-          <h2 className="text-sm font-semibold text-white">Matching Companies ({data?.count ?? 0})</h2>
+          <h2 className="text-sm font-bold text-white">Matching Companies ({data?.count ?? 0})</h2>
           {data?.is_demo_data && (
-            <span className="rounded bg-amber-500/15 px-2 py-0.5 text-[11px] font-semibold text-amber-300">
+            <span className="rounded-full bg-amber-500/15 px-2.5 py-0.5 text-[11px] font-semibold text-amber-300">
               DEMO DATA
             </span>
           )}
@@ -146,7 +153,7 @@ export function StockScreener() {
           <div className="overflow-x-auto">
             <table className="w-full text-left text-sm">
               <thead>
-                <tr className="border-b border-slate-800 text-[11px] font-semibold text-slate-400 uppercase">
+                <tr className="border-b border-white/10 text-[11px] font-semibold text-slate-400 uppercase">
                   <th className="pb-2.5">Symbol</th>
                   <th className="pb-2.5">Sector</th>
                   <th className="pb-2.5 text-right">Price (₹)</th>
@@ -155,9 +162,9 @@ export function StockScreener() {
                   <th className="pb-2.5 text-right">P/E</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-800/60">
+              <tbody className="divide-y divide-white/[0.06]">
                 {data.stocks.map((s) => (
-                  <tr key={s.symbol} className="hover:bg-slate-800/40">
+                  <tr key={s.symbol} className="hover:bg-white/[0.03]">
                     <td className="py-3 pr-3">
                       <div className="font-semibold text-white">{s.symbol.replace('.NS', '')}</div>
                       <div className="text-xs text-slate-400">{s.name}</div>
@@ -166,7 +173,7 @@ export function StockScreener() {
                     <td className="py-3 text-right font-mono-num">₹{s.price.toFixed(2)}</td>
                     <td
                       className={`py-3 text-right font-semibold font-mono-num ${
-                        s.change_percent >= 0 ? 'text-emerald-400' : 'text-rose-400'
+                        s.change_percent >= 0 ? 'text-[#00E59B]' : 'text-rose-400'
                       }`}
                     >
                       {s.change_percent >= 0 ? '+' : ''}

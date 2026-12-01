@@ -1,5 +1,7 @@
+import { motion } from 'framer-motion'
 import { Gamepad2, Lock, Trophy } from 'lucide-react'
 import { useCallback, useEffect, useState, type FormEvent } from 'react'
+import { AnimatedNumber } from '../components/AnimatedNumber'
 import { getVirtualLeaderboard, getVirtualSummary, submitVirtualTrade } from '../services/api'
 import type { UserProfile } from '../types/analysis'
 import type { LeaderboardEntry, VirtualSummaryResponse } from '../types/phase4'
@@ -64,58 +66,64 @@ export function VirtualTrading({ user, onOpenAuth }: VirtualTradingProps) {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-xl font-bold tracking-tight text-white">Virtual Trading (Paper Simulator)</h1>
-        <p className="text-sm text-slate-400">
-          Practice NSE trading with ₹1,00,000 virtual capital and compete on the leaderboard.
+        <span className="text-[11px] font-semibold tracking-widest text-[#00E59B] uppercase">
+          Paper Execution Desk
+        </span>
+        <h1 className="mt-1 text-2xl font-bold tracking-tight text-white">
+          Virtual <span className="font-editorial font-normal italic text-[#00E59B]">Trading</span>
+        </h1>
+        <p className="text-xs text-slate-400">
+          Practice NSE execution with ₹1,00,000 virtual capital and compete on the leaderboard.
         </p>
       </div>
 
       {!user ? (
-        <div className="rounded-xl border border-slate-800 bg-[#111827] p-6 text-center">
-          <Lock className="mx-auto h-7 w-7 text-emerald-400" />
+        <div className="atelier-panel rounded-2xl p-8 text-center">
+          <Lock className="mx-auto h-7 w-7 text-[#00E59B]" />
           <h2 className="mt-3 text-base font-bold text-white">Sign in to Start Paper Trading</h2>
           <p className="mt-1 text-xs text-slate-400">
             New accounts receive ₹1,00,000 virtual starting capital automatically.
           </p>
-          <button
+          <motion.button
             type="button"
+            whileTap={{ scale: 0.96 }}
             onClick={onOpenAuth}
-            className="mt-4 rounded-lg bg-emerald-500 px-5 py-2 text-sm font-semibold text-slate-950 hover:bg-emerald-400"
+            className="mt-4 rounded-full bg-[#00E59B] px-6 py-2 text-sm font-bold text-slate-950 hover:bg-[#19f0aa]"
           >
             Sign In / Register
-          </button>
+          </motion.button>
         </div>
       ) : loading && !summary ? (
-        <div className="flex h-40 items-center justify-center rounded-xl border border-slate-800 bg-[#111827]">
-          <Gamepad2 className="h-7 w-7 animate-pulse text-emerald-400" />
+        <div className="atelier-panel flex h-40 items-center justify-center rounded-2xl">
+          <Gamepad2 className="h-7 w-7 animate-pulse text-[#00E59B]" />
         </div>
       ) : (
         summary && (
           <>
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
-              <div className="rounded-xl border border-slate-800 bg-[#111827] p-4">
+              <div className="atelier-panel rounded-2xl p-4">
                 <span className="text-xs text-slate-400">Virtual Cash Balance</span>
-                <div className="mt-2 text-xl font-bold text-white font-mono-num">
-                  ₹{summary.cash_balance.toLocaleString('en-IN', { minimumFractionDigits: 2 })}
+                <div className="mt-2 text-xl font-bold text-white">
+                  <AnimatedNumber value={summary.cash_balance} prefix="₹" />
                 </div>
               </div>
-              <div className="rounded-xl border border-slate-800 bg-[#111827] p-4">
+              <div className="atelier-panel rounded-2xl p-4">
                 <span className="text-xs text-slate-400">Holdings Value</span>
-                <div className="mt-2 text-xl font-bold text-white font-mono-num">
-                  ₹{summary.holdings_value.toLocaleString('en-IN', { minimumFractionDigits: 2 })}
+                <div className="mt-2 text-xl font-bold text-white">
+                  <AnimatedNumber value={summary.holdings_value} prefix="₹" />
                 </div>
               </div>
-              <div className="rounded-xl border border-slate-800 bg-[#111827] p-4">
+              <div className="atelier-panel rounded-2xl p-4">
                 <span className="text-xs text-slate-400">Total Virtual Equity</span>
-                <div className="mt-2 text-xl font-bold text-emerald-400 font-mono-num">
-                  ₹{summary.total_equity.toLocaleString('en-IN', { minimumFractionDigits: 2 })}
+                <div className="mt-2 text-xl font-bold text-[#00E59B]">
+                  <AnimatedNumber value={summary.total_equity} prefix="₹" />
                 </div>
               </div>
-              <div className="rounded-xl border border-slate-800 bg-[#111827] p-4">
+              <div className="atelier-panel rounded-2xl p-4">
                 <span className="text-xs text-slate-400">Net P&amp;L (vs ₹1,00,000)</span>
                 <div
                   className={`mt-2 text-xl font-bold font-mono-num ${
-                    isPositive ? 'text-emerald-400' : 'text-rose-400'
+                    isPositive ? 'text-[#00E59B]' : 'text-rose-400'
                   }`}
                 >
                   {isPositive ? '+' : ''}₹{summary.total_pnl.toFixed(2)} ({isPositive ? '+' : ''}
@@ -126,14 +134,14 @@ export function VirtualTrading({ user, onOpenAuth }: VirtualTradingProps) {
 
             <form
               onSubmit={handleTrade}
-              className="grid grid-cols-1 gap-3 rounded-xl border border-slate-800 bg-[#111827] p-4 sm:grid-cols-4"
+              className="atelier-panel grid grid-cols-1 gap-3 rounded-2xl p-4 sm:grid-cols-4"
             >
               <div>
                 <label className="mb-1 block text-[11px] font-medium text-slate-400">Symbol</label>
                 <select
                   value={symbol}
                   onChange={(e) => setSymbol(e.target.value)}
-                  className="w-full rounded-lg border border-slate-700 bg-[#0B1120] px-3 py-2 text-sm text-white focus:border-emerald-500 focus:outline-none"
+                  className="w-full rounded-xl border border-white/10 bg-[#070B14] px-3 py-2 text-sm text-white focus:border-[#00E59B] focus:outline-none"
                 >
                   {QUICK_SYMBOLS.map((s) => (
                     <option key={s} value={s}>
@@ -145,12 +153,12 @@ export function VirtualTrading({ user, onOpenAuth }: VirtualTradingProps) {
 
               <div>
                 <label className="mb-1 block text-[11px] font-medium text-slate-400">Side</label>
-                <div className="grid grid-cols-2 gap-1 rounded-lg border border-slate-700 bg-[#0B1120] p-1">
+                <div className="grid grid-cols-2 gap-1 rounded-full border border-white/10 bg-[#070B14] p-1">
                   <button
                     type="button"
                     onClick={() => setSide('BUY')}
-                    className={`rounded py-1 text-xs font-bold ${
-                      side === 'BUY' ? 'bg-emerald-500 text-slate-950' : 'text-slate-400'
+                    className={`rounded-full py-1 text-xs font-bold ${
+                      side === 'BUY' ? 'bg-[#00E59B] text-slate-950' : 'text-slate-400'
                     }`}
                   >
                     BUY
@@ -158,7 +166,7 @@ export function VirtualTrading({ user, onOpenAuth }: VirtualTradingProps) {
                   <button
                     type="button"
                     onClick={() => setSide('SELL')}
-                    className={`rounded py-1 text-xs font-bold ${
+                    className={`rounded-full py-1 text-xs font-bold ${
                       side === 'SELL' ? 'bg-rose-500 text-white' : 'text-slate-400'
                     }`}
                   >
@@ -175,34 +183,35 @@ export function VirtualTrading({ user, onOpenAuth }: VirtualTradingProps) {
                   step="1"
                   value={quantity}
                   onChange={(e) => setQuantity(e.target.value)}
-                  className="w-full rounded-lg border border-slate-700 bg-[#0B1120] px-3 py-2 text-sm text-white focus:border-emerald-500 focus:outline-none"
+                  className="w-full rounded-xl border border-white/10 bg-[#070B14] px-3 py-2 text-sm text-white focus:border-[#00E59B] focus:outline-none"
                 />
               </div>
 
               <div className="flex items-end">
-                <button
+                <motion.button
                   type="submit"
+                  whileTap={{ scale: 0.96 }}
                   disabled={submitting}
-                  className={`w-full rounded-lg px-4 py-2 text-sm font-semibold transition-colors disabled:opacity-50 ${
+                  className={`w-full rounded-full px-4 py-2 text-sm font-bold transition-colors disabled:opacity-50 ${
                     side === 'BUY'
-                      ? 'bg-emerald-500 text-slate-950 hover:bg-emerald-400'
+                      ? 'bg-[#00E59B] text-slate-950 hover:bg-[#19f0aa]'
                       : 'bg-rose-500 text-white hover:bg-rose-400'
                   }`}
                 >
                   {submitting ? 'Executing...' : `Place Virtual ${side}`}
-                </button>
+                </motion.button>
               </div>
             </form>
 
             {error && (
-              <div className="rounded-lg border border-rose-500/30 bg-rose-500/10 px-4 py-2.5 text-xs text-rose-300">
+              <div className="rounded-xl border border-rose-500/30 bg-rose-500/10 px-4 py-2.5 text-xs text-rose-300">
                 {error}
               </div>
             )}
 
             <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
-              <div className="rounded-xl border border-slate-800 bg-[#111827] p-5">
-                <h2 className="mb-3 text-sm font-semibold text-white">Virtual Positions</h2>
+              <div className="atelier-panel rounded-2xl p-5">
+                <h2 className="mb-3 text-sm font-bold text-white">Virtual Positions</h2>
                 {summary.holdings.length === 0 ? (
                   <p className="py-6 text-center text-xs text-slate-400">No open virtual positions yet.</p>
                 ) : (
@@ -210,7 +219,7 @@ export function VirtualTrading({ user, onOpenAuth }: VirtualTradingProps) {
                     {summary.holdings.map((h) => (
                       <div
                         key={h.symbol}
-                        className="flex items-center justify-between rounded-lg border border-slate-800 bg-[#0B1120] px-3.5 py-2.5 text-xs"
+                        className="flex items-center justify-between rounded-xl border border-white/[0.07] bg-[#070B14]/80 px-3.5 py-2.5 text-xs"
                       >
                         <div>
                           <span className="font-semibold text-white">{h.symbol.replace('.NS', '')}</span>
@@ -220,7 +229,7 @@ export function VirtualTrading({ user, onOpenAuth }: VirtualTradingProps) {
                         </div>
                         <div className="text-right font-mono-num">
                           <div className="font-semibold text-white">₹{h.current_value.toLocaleString('en-IN')}</div>
-                          <div className={h.pnl >= 0 ? 'text-emerald-400' : 'text-rose-400'}>
+                          <div className={h.pnl >= 0 ? 'text-[#00E59B]' : 'text-rose-400'}>
                             {h.pnl >= 0 ? '+' : ''}₹{h.pnl.toFixed(2)}
                           </div>
                         </div>
@@ -230,22 +239,22 @@ export function VirtualTrading({ user, onOpenAuth }: VirtualTradingProps) {
                 )}
               </div>
 
-              <div className="rounded-xl border border-slate-800 bg-[#111827] p-5">
-                <h2 className="mb-3 text-sm font-semibold text-white">Recent Virtual Orders</h2>
+              <div className="atelier-panel rounded-2xl p-5">
+                <h2 className="mb-3 text-sm font-bold text-white">Recent Virtual Orders</h2>
                 {summary.transactions.length === 0 ? (
                   <p className="py-6 text-center text-xs text-slate-400">No simulated trades executed yet.</p>
                 ) : (
-                  <div className="space-y-2 max-h-64 overflow-y-auto">
+                  <div className="max-h-64 space-y-2 overflow-y-auto">
                     {summary.transactions.map((t) => (
                       <div
                         key={t.id}
-                        className="flex items-center justify-between rounded-lg border border-slate-800 bg-[#0B1120] px-3.5 py-2 text-xs"
+                        className="flex items-center justify-between rounded-xl border border-white/[0.07] bg-[#070B14]/80 px-3.5 py-2 text-xs"
                       >
                         <div className="flex items-center gap-2">
                           <span
-                            className={`rounded px-1.5 py-0.5 text-[10px] font-bold ${
+                            className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${
                               t.side === 'BUY'
-                                ? 'bg-emerald-500/15 text-emerald-400'
+                                ? 'bg-[#00E59B]/15 text-[#00E59B]'
                                 : 'bg-rose-500/15 text-rose-400'
                             }`}
                           >
@@ -267,10 +276,10 @@ export function VirtualTrading({ user, onOpenAuth }: VirtualTradingProps) {
         )
       )}
 
-      <div className="rounded-xl border border-slate-800 bg-[#111827] p-5">
+      <div className="atelier-panel rounded-2xl p-5">
         <div className="mb-3 flex items-center gap-2">
           <Trophy className="h-4 w-4 text-amber-400" />
-          <h2 className="text-sm font-semibold text-white">Virtual Trading Leaderboard</h2>
+          <h2 className="text-sm font-bold text-white">Virtual Trading Leaderboard</h2>
         </div>
         {leaderboard.length === 0 ? (
           <p className="py-4 text-center text-xs text-slate-400">
@@ -280,14 +289,14 @@ export function VirtualTrading({ user, onOpenAuth }: VirtualTradingProps) {
           <div className="overflow-x-auto">
             <table className="w-full text-left text-xs">
               <thead>
-                <tr className="border-b border-slate-800 text-slate-400 uppercase">
+                <tr className="border-b border-white/10 text-slate-400 uppercase">
                   <th className="pb-2">Rank</th>
                   <th className="pb-2">Trader</th>
                   <th className="pb-2 text-right">Total Equity</th>
                   <th className="pb-2 text-right">Return</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-800/60">
+              <tbody className="divide-y divide-white/[0.06]">
                 {leaderboard.map((row) => (
                   <tr key={`${row.rank}-${row.full_name}`}>
                     <td className="py-2.5 font-bold text-amber-400">#{row.rank}</td>
@@ -297,7 +306,7 @@ export function VirtualTrading({ user, onOpenAuth }: VirtualTradingProps) {
                     </td>
                     <td
                       className={`py-2.5 text-right font-semibold font-mono-num ${
-                        row.return_percent >= 0 ? 'text-emerald-400' : 'text-rose-400'
+                        row.return_percent >= 0 ? 'text-[#00E59B]' : 'text-rose-400'
                       }`}
                     >
                       {row.return_percent >= 0 ? '+' : ''}

@@ -1,3 +1,4 @@
+import { motion } from 'framer-motion'
 import { Bot, Send, Sparkles, User as UserIcon } from 'lucide-react'
 import { useState, type FormEvent } from 'react'
 import { MarkdownMessage } from '../components/MarkdownMessage'
@@ -26,7 +27,7 @@ export function AIAnalyst() {
     {
       role: 'assistant',
       content:
-        'Hello! I am the StockPilot AI Stock Analyst. Select an NSE/BSE stock above and ask about its technical indicators (RSI, MACD, Moving Averages), recent price trend, or news sentiment.',
+        '### StockPilot Quant Briefing\nSelect an NSE/BSE ticker above and ask about its technical indicators (**RSI**, **MACD**, **Moving Averages**), price momentum, or recent news sentiment.',
     },
   ])
 
@@ -60,21 +61,23 @@ export function AIAnalyst() {
   }
 
   return (
-    <div className="flex h-[calc(100vh-8.5rem)] flex-col gap-4">
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+    <div className="flex h-[calc(100vh-14rem)] min-h-[500px] flex-col gap-4">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <h1 className="text-xl font-bold tracking-tight text-white">AI Stock Analyst</h1>
-          <p className="text-sm text-slate-400">
-            Conversational analysis grounded in live technicals and news sentiment.
-          </p>
+          <span className="text-[11px] font-semibold tracking-widest text-[#00E59B] uppercase">
+            Conversational Intelligence
+          </span>
+          <h1 className="mt-1 text-2xl font-bold tracking-tight text-white">
+            AI Stock <span className="font-editorial font-normal italic text-[#00E59B]">Analyst</span>
+          </h1>
         </div>
 
         <div className="flex items-center gap-2">
-          <span className="text-xs text-slate-400">Focus Symbol:</span>
+          <span className="text-xs text-slate-400">Focus Ticker:</span>
           <select
             value={symbol}
             onChange={(e) => setSymbol(e.target.value)}
-            className="rounded-lg border border-slate-700 bg-[#111827] px-3 py-1.5 text-sm font-semibold text-white focus:border-emerald-500 focus:outline-none"
+            className="rounded-full border border-white/10 bg-[#0D1322] px-4 py-1.5 text-sm font-semibold text-white focus:border-[#00E59B] focus:outline-none"
           >
             {SYMBOLS.map((sym) => (
               <option key={sym} value={sym}>
@@ -91,31 +94,33 @@ export function AIAnalyst() {
             key={sq}
             type="button"
             onClick={() => void sendQuestion(sq)}
-            className="inline-flex items-center gap-1.5 rounded-full border border-slate-800 bg-[#111827] px-3 py-1.5 text-xs text-slate-300 hover:border-emerald-500/40 hover:text-emerald-300"
+            className="inline-flex items-center gap-1.5 rounded-full border border-white/10 bg-[#0D1322] px-3.5 py-1.5 text-xs text-slate-300 transition-colors hover:border-[#00E59B]/40 hover:text-[#00E59B]"
           >
-            <Sparkles className="h-3 w-3 text-emerald-400" />
+            <Sparkles className="h-3 w-3 text-[#00E59B]" />
             {sq}
           </button>
         ))}
       </div>
 
-      <div className="flex-1 space-y-4 overflow-y-auto rounded-xl border border-slate-800 bg-[#111827] p-4">
+      <div className="atelier-panel flex-1 space-y-4 overflow-y-auto rounded-2xl p-5">
         {messages.map((msg, idx) => (
-          <div
+          <motion.div
             key={idx}
+            initial={{ opacity: 0, y: 8 }}
+            animate={{ opacity: 1, y: 0 }}
             className={`flex gap-3 ${msg.role === 'user' ? 'justify-end' : 'justify-start'}`}
           >
             {msg.role === 'assistant' && (
-              <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-emerald-500/15 text-emerald-400">
+              <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl border border-[#00E59B]/30 bg-[#00E59B]/10 text-[#00E59B]">
                 <Bot className="h-4 w-4" />
               </div>
             )}
 
             <div
-              className={`max-w-2xl rounded-xl px-4 py-3 text-xs leading-relaxed ${
+              className={`max-w-2xl rounded-2xl px-4 py-3 text-xs leading-relaxed ${
                 msg.role === 'user'
-                  ? 'bg-emerald-500 font-medium whitespace-pre-wrap text-slate-950'
-                  : 'border border-slate-800 bg-[#0B1120] text-slate-200'
+                  ? 'bg-[#00E59B] font-semibold whitespace-pre-wrap text-slate-950'
+                  : 'border border-white/[0.08] bg-[#070B14]/85 text-slate-200'
               }`}
             >
               {msg.role === 'assistant' ? (
@@ -124,24 +129,28 @@ export function AIAnalyst() {
                 msg.content
               )}
               {msg.meta?.disclaimer && (
-                <div className="mt-3 border-t border-slate-800 pt-2 text-[11px] text-amber-300">
+                <div className="mt-3 border-t border-white/10 pt-2 text-[11px] text-amber-300">
                   {msg.meta.disclaimer}
                 </div>
               )}
             </div>
 
             {msg.role === 'user' && (
-              <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-slate-800 text-slate-300">
+              <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl border border-white/10 bg-[#0D1322] text-slate-300">
                 <UserIcon className="h-4 w-4" />
               </div>
             )}
-          </div>
+          </motion.div>
         ))}
 
         {loading && (
-          <div className="flex items-center gap-2 text-xs text-slate-400">
-            <Bot className="h-4 w-4 animate-pulse text-emerald-400" />
-            Analyzing {symbol} indicators and news sentiment...
+          <div className="flex items-center gap-2.5 text-xs text-slate-300">
+            <div className="flex h-4 items-end gap-0.5">
+              <span className="ai-bar h-3 w-1 rounded-full bg-[#00E59B]" />
+              <span className="ai-bar h-4 w-1 rounded-full bg-[#00E59B]" style={{ animationDelay: '0.15s' }} />
+              <span className="ai-bar h-2.5 w-1 rounded-full bg-[#00E59B]" style={{ animationDelay: '0.3s' }} />
+            </div>
+            Synthesizing {symbol} technicals and news sentiment...
           </div>
         )}
       </div>
@@ -152,16 +161,17 @@ export function AIAnalyst() {
           value={question}
           onChange={(e) => setQuestion(e.target.value)}
           placeholder={`Ask about ${symbol} performance, RSI, MACD, or news...`}
-          className="flex-1 rounded-xl border border-slate-700 bg-[#111827] px-4 py-2.5 text-sm text-white placeholder-slate-500 focus:border-emerald-500 focus:outline-none"
+          className="flex-1 rounded-full border border-white/10 bg-[#0D1322] px-5 py-3 text-sm text-white placeholder-slate-500 focus:border-[#00E59B] focus:outline-none"
         />
-        <button
+        <motion.button
           type="submit"
+          whileTap={{ scale: 0.96 }}
           disabled={loading || !question.trim()}
-          className="inline-flex items-center gap-2 rounded-xl bg-emerald-500 px-5 py-2.5 text-sm font-semibold text-slate-950 hover:bg-emerald-400 disabled:opacity-50"
+          className="inline-flex items-center gap-2 rounded-full bg-[#00E59B] px-6 py-3 text-sm font-bold text-slate-950 hover:bg-[#19f0aa] disabled:opacity-50"
         >
           <Send className="h-4 w-4" />
           Ask
-        </button>
+        </motion.button>
       </form>
     </div>
   )

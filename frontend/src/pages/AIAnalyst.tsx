@@ -1,5 +1,6 @@
 import { Bot, Send, Sparkles, User as UserIcon } from 'lucide-react'
 import { useState, type FormEvent } from 'react'
+import { MarkdownMessage } from '../components/MarkdownMessage'
 import { askStockAnalyst } from '../services/api'
 import type { AnalystChatResponse } from '../types/phase3'
 
@@ -111,13 +112,17 @@ export function AIAnalyst() {
             )}
 
             <div
-              className={`max-w-2xl rounded-xl px-4 py-3 text-xs leading-relaxed whitespace-pre-wrap ${
+              className={`max-w-2xl rounded-xl px-4 py-3 text-xs leading-relaxed ${
                 msg.role === 'user'
-                  ? 'bg-emerald-500 text-slate-950 font-medium'
+                  ? 'bg-emerald-500 font-medium whitespace-pre-wrap text-slate-950'
                   : 'border border-slate-800 bg-[#0B1120] text-slate-200'
               }`}
             >
-              {msg.content}
+              {msg.role === 'assistant' ? (
+                <MarkdownMessage content={msg.content} />
+              ) : (
+                msg.content
+              )}
               {msg.meta?.disclaimer && (
                 <div className="mt-3 border-t border-slate-800 pt-2 text-[11px] text-amber-300">
                   {msg.meta.disclaimer}

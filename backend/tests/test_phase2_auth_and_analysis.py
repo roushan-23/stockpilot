@@ -78,3 +78,12 @@ def test_predict_random_forest_and_xgboost() -> None:
         assert data["metrics"]["rmse"] >= 0
         assert data["metrics"]["mape"] >= 0
         assert len(data["test_comparison"]) > 0
+
+
+def test_predict_lstm() -> None:
+    resp = client.get("/api/v1/analysis/predict/TCS.NS?model=lstm&horizon=7")
+    assert resp.status_code == 200
+    data = resp.json()
+    assert data["model"] == "lstm"
+    assert len(data["forecast"]) == 7
+    assert data["metrics"]["test_samples"] > 0

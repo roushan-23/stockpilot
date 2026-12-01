@@ -1,21 +1,45 @@
-import { LogIn, LogOut, Menu, Rocket, User as UserIcon } from 'lucide-react'
-import { useEffect, useState } from 'react'
+import { LogIn, LogOut, Menu, User as UserIcon } from 'lucide-react'
+import { Suspense, lazy, useEffect, useState } from 'react'
 import { AuthModal } from './components/AuthModal'
 import { NAV_ITEMS, Sidebar } from './components/Sidebar'
-import { AIAnalyst } from './pages/AIAnalyst'
-import { MarketDashboard } from './pages/MarketDashboard'
-import { MarketHeatmap } from './pages/MarketHeatmap'
-import { NewsSentiment } from './pages/NewsSentiment'
-import { PortfolioManager } from './pages/PortfolioManager'
-import { RiskAnalysis } from './pages/RiskAnalysis'
-import { StockComparison } from './pages/StockComparison'
-import { StockPrediction } from './pages/StockPrediction'
-import { StockScreener } from './pages/StockScreener'
-import { TechnicalSignals } from './pages/TechnicalSignals'
-import { VirtualTrading } from './pages/VirtualTrading'
-import { WatchlistAlerts } from './pages/WatchlistAlerts'
+import { DashboardSkeleton } from './components/Skeletons'
 import { getCurrentUser } from './services/api'
 import type { UserProfile } from './types/analysis'
+
+const MarketDashboard = lazy(() =>
+  import('./pages/MarketDashboard').then((m) => ({ default: m.MarketDashboard })),
+)
+const StockPrediction = lazy(() =>
+  import('./pages/StockPrediction').then((m) => ({ default: m.StockPrediction })),
+)
+const TechnicalSignals = lazy(() =>
+  import('./pages/TechnicalSignals').then((m) => ({ default: m.TechnicalSignals })),
+)
+const AIAnalyst = lazy(() => import('./pages/AIAnalyst').then((m) => ({ default: m.AIAnalyst })))
+const NewsSentiment = lazy(() =>
+  import('./pages/NewsSentiment').then((m) => ({ default: m.NewsSentiment })),
+)
+const PortfolioManager = lazy(() =>
+  import('./pages/PortfolioManager').then((m) => ({ default: m.PortfolioManager })),
+)
+const VirtualTrading = lazy(() =>
+  import('./pages/VirtualTrading').then((m) => ({ default: m.VirtualTrading })),
+)
+const StockComparison = lazy(() =>
+  import('./pages/StockComparison').then((m) => ({ default: m.StockComparison })),
+)
+const RiskAnalysis = lazy(() =>
+  import('./pages/RiskAnalysis').then((m) => ({ default: m.RiskAnalysis })),
+)
+const StockScreener = lazy(() =>
+  import('./pages/StockScreener').then((m) => ({ default: m.StockScreener })),
+)
+const WatchlistAlerts = lazy(() =>
+  import('./pages/WatchlistAlerts').then((m) => ({ default: m.WatchlistAlerts })),
+)
+const MarketHeatmap = lazy(() =>
+  import('./pages/MarketHeatmap').then((m) => ({ default: m.MarketHeatmap })),
+)
 
 export default function App() {
   const [activeTab, setActiveTab] = useState<string>('dashboard')
@@ -57,26 +81,7 @@ export default function App() {
       return <WatchlistAlerts user={user} onOpenAuth={() => setAuthOpen(true)} />
     }
     if (activeTab === 'heatmap') return <MarketHeatmap />
-
-    return (
-      <div className="mx-auto mt-12 max-w-lg rounded-xl border border-slate-800 bg-[#111827] p-8 text-center">
-        <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-xl bg-emerald-500/15 text-emerald-400">
-          <Rocket className="h-6 w-6" />
-        </div>
-        <h2 className="mt-4 text-lg font-bold text-white">{currentNav?.label}</h2>
-        <p className="mt-2 text-sm text-slate-400">
-          Scheduled for <span className="font-semibold text-emerald-400">Phase {currentNav?.phase}</span>.
-          Phases 1–2 cover the Market Dashboard, Authentication, AI Stock Prediction, and Technical Signals.
-        </p>
-        <button
-          type="button"
-          onClick={() => setActiveTab('dashboard')}
-          className="mt-6 rounded-lg bg-emerald-500 px-4 py-2 text-sm font-semibold text-slate-950 hover:bg-emerald-400"
-        >
-          Back to Market Dashboard
-        </button>
-      </div>
-    )
+    return <MarketDashboard />
   }
 
   return (
@@ -137,7 +142,9 @@ export default function App() {
           </div>
         </header>
 
-        <main className="flex-1 p-4 sm:p-6 lg:p-8">{renderContent()}</main>
+        <main className="flex-1 p-4 sm:p-6 lg:p-8">
+          <Suspense fallback={<DashboardSkeleton />}>{renderContent()}</Suspense>
+        </main>
       </div>
 
       <AuthModal

@@ -61,7 +61,7 @@ export function AIAnalyst() {
   }
 
   return (
-    <div className="flex h-[calc(100vh-14rem)] min-h-[500px] flex-col gap-4">
+    <div className="flex h-[calc(100vh-17rem)] min-h-[380px] flex-col gap-4">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
         <div>
           <span className="text-[11px] font-semibold tracking-widest text-[#00E59B] uppercase">

@@ -1,5 +1,7 @@
+import { motion } from 'framer-motion'
 import { ArrowDownRight, ArrowUpRight } from 'lucide-react'
 import type { IndexQuote } from '../types/market'
+import { AnimatedNumber } from './AnimatedNumber'
 
 interface IndexCardProps {
   index: IndexQuote
@@ -16,16 +18,27 @@ export function IndexCard({ index, selected, onSelect, delayMs = 0 }: IndexCardP
   const rangePct = range > 0 ? Math.min(100, Math.max(0, ((index.price - low) / range) * 100)) : 50
 
   return (
-    <button
+    <motion.button
       type="button"
       onClick={() => onSelect(index.symbol)}
-      style={{ animationDelay: `${delayMs}ms` }}
-      className={`fintech-card animate-fade-up w-full rounded-xl border p-4 text-left ${
+      initial={{ opacity: 0, y: 14 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ duration: 0.36, delay: delayMs / 1000, ease: [0.16, 1, 0.3, 1] }}
+      whileHover={{ y: -4, scale: 1.012 }}
+      whileTap={{ scale: 0.985 }}
+      className={`relative w-full overflow-hidden rounded-xl border p-4 text-left transition-colors ${
         selected
-          ? 'border-emerald-500/60 bg-[#131E32] shadow-lg shadow-emerald-500/10 ring-1 ring-emerald-500/30'
+          ? 'border-emerald-500/60 bg-[#131E32] shadow-lg shadow-emerald-500/10 ring-1 ring-emerald-500/35'
           : 'border-slate-800/90 bg-[#111827] hover:border-slate-700 hover:bg-[#131C2E]'
       }`}
     >
+      {selected && (
+        <motion.div
+          layoutId="selectedIndexGlow"
+          className="pointer-events-none absolute inset-x-0 top-0 h-0.5 bg-emerald-400"
+        />
+      )}
+
       <div className="flex items-center justify-between">
         <div>
           <span className="text-[11px] font-semibold tracking-wider text-slate-400 uppercase">
@@ -34,10 +47,8 @@ export function IndexCard({ index, selected, onSelect, delayMs = 0 }: IndexCardP
           <h3 className="text-sm font-semibold text-white">{index.name}</h3>
         </div>
         <span
-          className={`inline-flex items-center gap-0.5 rounded-md px-2 py-0.5 text-xs font-semibold font-mono-num transition-transform duration-200 ${
-            isPositive
-              ? 'bg-emerald-500/15 text-emerald-400'
-              : 'bg-rose-500/15 text-rose-400'
+          className={`inline-flex items-center gap-0.5 rounded-md px-2 py-0.5 text-xs font-semibold font-mono-num ${
+            isPositive ? 'bg-emerald-500/15 text-emerald-400' : 'bg-rose-500/15 text-rose-400'
           }`}
         >
           {isPositive ? <ArrowUpRight className="h-3.5 w-3.5" /> : <ArrowDownRight className="h-3.5 w-3.5" />}
@@ -47,14 +58,8 @@ export function IndexCard({ index, selected, onSelect, delayMs = 0 }: IndexCardP
       </div>
 
       <div className="mt-3 flex items-baseline justify-between">
-        <span className="text-xl font-bold text-white font-mono-num">
-          {index.price.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
-        </span>
-        <span
-          className={`text-xs font-medium font-mono-num ${
-            isPositive ? 'text-emerald-400' : 'text-rose-400'
-          }`}
-        >
+        <AnimatedNumber value={index.price} className="text-xl font-bold text-white" />
+        <span className={`text-xs font-medium font-mono-num ${isPositive ? 'text-emerald-400' : 'text-rose-400'}`}>
           {isPositive ? '+' : ''}
           {index.change.toFixed(2)}
         </span>
@@ -63,11 +68,11 @@ export function IndexCard({ index, selected, onSelect, delayMs = 0 }: IndexCardP
       {index.day_low !== null && index.day_high !== null && (
         <div className="mt-3 border-t border-slate-800/70 pt-2.5">
           <div className="h-1.5 w-full overflow-hidden rounded-full bg-slate-800">
-            <div
-              className={`h-full rounded-full transition-all duration-700 ${
-                isPositive ? 'bg-emerald-500' : 'bg-rose-500'
-              }`}
-              style={{ width: `${rangePct}%` }}
+            <motion.div
+              initial={{ width: 0 }}
+              animate={{ width: `${rangePct}%` }}
+              transition={{ type: 'spring', stiffness: 120, damping: 20, delay: 0.15 + delayMs / 1000 }}
+              className={`h-full rounded-full ${isPositive ? 'bg-emerald-500' : 'bg-rose-500'}`}
             />
           </div>
           <div className="mt-1.5 flex items-center justify-between text-[11px] text-slate-400 font-mono-num">
@@ -76,6 +81,6 @@ export function IndexCard({ index, selected, onSelect, delayMs = 0 }: IndexCardP
           </div>
         </div>
       )}
-    </button>
+    </motion.button>
   )
 }

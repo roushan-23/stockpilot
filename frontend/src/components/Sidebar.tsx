@@ -1,3 +1,4 @@
+import { AnimatePresence, motion } from 'framer-motion'
 import {
   Activity,
   BarChart3,
@@ -50,23 +51,33 @@ interface SidebarProps {
 export function Sidebar({ activeTab, onSelectTab, mobileOpen, onCloseMobile }: SidebarProps) {
   return (
     <>
-      {mobileOpen && (
-        <div
-          className="fixed inset-0 z-30 bg-black/60 backdrop-blur-xs lg:hidden"
-          onClick={onCloseMobile}
-        />
-      )}
+      <AnimatePresence>
+        {mobileOpen && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.2 }}
+            className="fixed inset-0 z-30 bg-black/60 backdrop-blur-xs lg:hidden"
+            onClick={onCloseMobile}
+          />
+        )}
+      </AnimatePresence>
 
       <aside
-        className={`fixed inset-y-0 left-0 z-40 flex w-64 flex-col border-r border-slate-800/80 bg-[#0F172A] transition-transform duration-200 lg:static lg:translate-x-0 ${
+        className={`fixed inset-y-0 left-0 z-40 flex w-64 flex-col border-r border-slate-800/80 bg-[#0F172A]/95 backdrop-blur-md transition-transform duration-200 lg:static lg:translate-x-0 ${
           mobileOpen ? 'translate-x-0' : '-translate-x-full'
         }`}
       >
         <div className="flex h-16 items-center justify-between border-b border-slate-800/80 px-5">
           <div className="flex items-center gap-2.5">
-            <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-emerald-500/15 text-emerald-400 ring-1 ring-emerald-500/30">
+            <motion.div
+              whileHover={{ rotate: 6, scale: 1.06 }}
+              transition={{ type: 'spring', stiffness: 400, damping: 20 }}
+              className="flex h-9 w-9 items-center justify-center rounded-lg bg-emerald-500/15 text-emerald-400 ring-1 ring-emerald-500/30"
+            >
               <BarChart3 className="h-5 w-5" />
-            </div>
+            </motion.div>
             <div>
               <span className="text-base font-bold tracking-tight text-white">StockPilot</span>
               <span className="block text-[11px] font-medium text-emerald-400">NSE / BSE Intel</span>
@@ -90,22 +101,32 @@ export function Sidebar({ activeTab, onSelectTab, mobileOpen, onCloseMobile }: S
             const Icon = item.icon
             const isActive = activeTab === item.id
             return (
-              <button
+              <motion.button
                 key={item.id}
                 type="button"
+                whileTap={{ scale: 0.98 }}
                 onClick={() => {
                   onSelectTab(item.id)
                   onCloseMobile()
                 }}
-                className={`group flex w-full items-center justify-between rounded-lg px-3 py-2 text-left text-sm font-medium transition-all duration-200 ${
+                className={`group relative flex w-full items-center justify-between rounded-lg px-3 py-2 text-left text-sm font-medium transition-colors ${
                   isActive
-                    ? 'translate-x-0.5 bg-emerald-500/15 text-emerald-400 shadow-sm shadow-emerald-500/10 ring-1 ring-emerald-500/30'
-                    : item.available
-                      ? 'text-slate-300 hover:translate-x-0.5 hover:bg-slate-800/70 hover:text-white'
-                      : 'text-slate-500 hover:bg-slate-800/40 hover:text-slate-300'
+                    ? 'text-emerald-400'
+                    : 'text-slate-300 hover:text-white'
                 }`}
               >
-                <span className="flex items-center gap-2.5 truncate">
+                {isActive && (
+                  <motion.span
+                    layoutId="activeSidebarPill"
+                    transition={{ type: 'spring', stiffness: 380, damping: 30 }}
+                    className="absolute inset-0 rounded-lg bg-emerald-500/15 shadow-sm shadow-emerald-500/10 ring-1 ring-emerald-500/35"
+                  />
+                )}
+                {!isActive && (
+                  <span className="absolute inset-0 rounded-lg bg-transparent transition-colors group-hover:bg-slate-800/60" />
+                )}
+
+                <span className="relative z-10 flex items-center gap-2.5 truncate">
                   <Icon
                     className={`h-4 w-4 shrink-0 transition-transform duration-200 group-hover:scale-110 ${
                       isActive ? 'text-emerald-400' : ''
@@ -113,14 +134,8 @@ export function Sidebar({ activeTab, onSelectTab, mobileOpen, onCloseMobile }: S
                   />
                   <span className="truncate">{item.label}</span>
                 </span>
-                {item.available ? (
-                  isActive && <ChevronRight className="h-4 w-4 shrink-0 text-emerald-400" />
-                ) : (
-                  <span className="rounded bg-slate-800 px-1.5 py-0.5 text-[10px] font-medium text-slate-400">
-                    P{item.phase}
-                  </span>
-                )}
-              </button>
+                {isActive && <ChevronRight className="relative z-10 h-4 w-4 shrink-0 text-emerald-400" />}
+              </motion.button>
             )
           })}
         </nav>

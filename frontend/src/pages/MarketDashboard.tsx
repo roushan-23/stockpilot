@@ -1,4 +1,5 @@
-import { AlertTriangle, RefreshCw } from 'lucide-react'
+import { motion } from 'framer-motion'
+import { AlertTriangle, Radio, RefreshCw } from 'lucide-react'
 import { useCallback, useEffect, useState } from 'react'
 import { IndexCard } from '../components/IndexCard'
 import { MarketChart } from '../components/MarketChart'
@@ -14,6 +15,7 @@ export function MarketDashboard() {
   const [history, setHistory] = useState<StockHistoryResponse | null>(null)
   const [loadingOverview, setLoadingOverview] = useState<boolean>(true)
   const [loadingChart, setLoadingChart] = useState<boolean>(true)
+  const [autoRefresh, setAutoRefresh] = useState<boolean>(true)
   const [error, setError] = useState<string | null>(null)
 
   const loadOverview = useCallback(async (refresh = false) => {
@@ -44,6 +46,14 @@ export function MarketDashboard() {
   useEffect(() => {
     void loadOverview(false)
   }, [loadOverview])
+
+  useEffect(() => {
+    if (!autoRefresh) return
+    const timer = window.setInterval(() => {
+      void loadOverview(true)
+    }, 30_000)
+    return () => window.clearInterval(timer)
+  }, [autoRefresh, loadOverview])
 
   useEffect(() => {
     void loadHistory(selectedSymbol, timeframe)
@@ -81,7 +91,7 @@ export function MarketDashboard() {
           </p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-3">
+        <div className="flex flex-wrap items-center gap-2.5">
           {overview && (
             <span
               className={`rounded-full px-3 py-1 text-xs font-semibold ${
@@ -93,15 +103,29 @@ export function MarketDashboard() {
               {overview.is_demo_data ? 'DEMO DATA' : `Source: ${overview.data_source}`}
             </span>
           )}
-          <button
+          <motion.button
             type="button"
+            whileTap={{ scale: 0.96 }}
+            onClick={() => setAutoRefresh((prev) => !prev)}
+            className={`inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-semibold transition-colors ${
+              autoRefresh
+                ? 'border-emerald-500/40 bg-emerald-500/10 text-emerald-300'
+                : 'border-slate-700 bg-[#111827] text-slate-400'
+            }`}
+          >
+            <Radio className={`h-3.5 w-3.5 ${autoRefresh ? 'animate-pulse text-emerald-400' : ''}`} />
+            {autoRefresh ? 'Live 30s' : 'Paused'}
+          </motion.button>
+          <motion.button
+            type="button"
+            whileTap={{ scale: 0.95 }}
             onClick={() => void loadOverview(true)}
             disabled={loadingOverview}
             className="inline-flex items-center gap-1.5 rounded-lg border border-slate-700 bg-[#111827] px-3 py-1.5 text-xs font-semibold text-slate-200 transition-colors hover:border-emerald-500/50 hover:text-white disabled:opacity-50"
           >
             <RefreshCw className={`h-3.5 w-3.5 ${loadingOverview ? 'animate-spin' : ''}`} />
             Refresh
-          </button>
+          </motion.button>
         </div>
       </div>
 
@@ -119,18 +143,24 @@ export function MarketDashboard() {
             ))}
           </div>
 
-          <div className="animate-fade-up" style={{ animationDelay: '180ms' }}>
+          <motion.div
+            initial={{ opacity: 0, y: 14 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.36, delay: 0.16, ease: [0.16, 1, 0.3, 1] }}
+          >
             <MarketChart
               history={history}
               timeframe={timeframe}
               onTimeframeChange={setTimeframe}
               loading={loadingChart}
             />
-          </div>
+          </motion.div>
 
-          <div
-            className="animate-fade-up grid grid-cols-1 gap-6 lg:grid-cols-2"
-            style={{ animationDelay: '260ms' }}
+          <motion.div
+            initial={{ opacity: 0, y: 14 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.36, delay: 0.24, ease: [0.16, 1, 0.3, 1] }}
+            className="grid grid-cols-1 gap-6 lg:grid-cols-2"
           >
             <MoversTable
               title="Top Gainers"
@@ -146,7 +176,7 @@ export function MarketDashboard() {
               onSelectSymbol={setSelectedSymbol}
               variant="losers"
             />
-          </div>
+          </motion.div>
         </>
       )}
     </div>

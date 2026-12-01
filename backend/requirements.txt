@@ -16,3 +16,5 @@ email-validator>=2.2.0
 scikit-learn>=1.6.0
 xgboost>=2.1.0
 tensorflow>=2.20.0
+psycopg2-binary>=2.9.10
+alembic>=1.14.0

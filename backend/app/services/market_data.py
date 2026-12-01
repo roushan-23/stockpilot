@@ -40,6 +40,24 @@ TRACKED_NSE_STOCKS = [
     {"symbol": "HINDUNILVR.NS", "name": "Hindustan Unilever Ltd", "sector": "FMCG", "demo_base": 2486.55},
     {"symbol": "BAJFINANCE.NS", "name": "Bajaj Finance Ltd", "sector": "Financials", "demo_base": 6890.00},
     {"symbol": "WIPRO.NS", "name": "Wipro Ltd", "sector": "IT", "demo_base": 568.40},
+    {"symbol": "KOTAKBANK.NS", "name": "Kotak Mahindra Bank Ltd", "sector": "Banking", "demo_base": 1765.00},
+    {"symbol": "AXISBANK.NS", "name": "Axis Bank Ltd", "sector": "Banking", "demo_base": 1152.40},
+    {"symbol": "HCLTECH.NS", "name": "HCL Technologies Ltd", "sector": "IT", "demo_base": 1842.10},
+    {"symbol": "TECHM.NS", "name": "Tech Mahindra Ltd", "sector": "IT", "demo_base": 1688.50},
+    {"symbol": "MARUTI.NS", "name": "Maruti Suzuki India Ltd", "sector": "Auto", "demo_base": 11420.00},
+    {"symbol": "M&M.NS", "name": "Mahindra & Mahindra Ltd", "sector": "Auto", "demo_base": 2985.00},
+    {"symbol": "TATAMOTORS.NS", "name": "Tata Motors Ltd", "sector": "Auto", "demo_base": 798.50},
+    {"symbol": "SUNPHARMA.NS", "name": "Sun Pharmaceutical Industries", "sector": "Pharma", "demo_base": 1812.30},
+    {"symbol": "CIPLA.NS", "name": "Cipla Ltd", "sector": "Pharma", "demo_base": 1524.60},
+    {"symbol": "DRREDDY.NS", "name": "Dr. Reddy's Laboratories", "sector": "Pharma", "demo_base": 1245.80},
+    {"symbol": "TATASTEEL.NS", "name": "Tata Steel Ltd", "sector": "Metals", "demo_base": 146.20},
+    {"symbol": "HINDALCO.NS", "name": "Hindalco Industries Ltd", "sector": "Metals", "demo_base": 648.90},
+    {"symbol": "JSWSTEEL.NS", "name": "JSW Steel Ltd", "sector": "Metals", "demo_base": 962.40},
+    {"symbol": "NTPC.NS", "name": "NTPC Ltd", "sector": "Energy", "demo_base": 368.75},
+    {"symbol": "POWERGRID.NS", "name": "Power Grid Corp of India", "sector": "Energy", "demo_base": 318.40},
+    {"symbol": "ONGC.NS", "name": "Oil & Natural Gas Corp", "sector": "Energy", "demo_base": 258.90},
+    {"symbol": "TITAN.NS", "name": "Titan Company Ltd", "sector": "Consumer", "demo_base": 3340.00},
+    {"symbol": "ASIANPAINT.NS", "name": "Asian Paints Ltd", "sector": "Consumer", "demo_base": 2480.00},
 ]
 
 TIMEFRAME_TO_PERIOD: Dict[str, str] = {
@@ -219,6 +237,52 @@ def _fetch_yf_quote(symbol: str) -> Optional[dict]:
         return None
 
 
+def _fetch_yf_quotes_batch(symbols: List[str]) -> Dict[str, dict]:
+    """Batch-fetch latest daily quotes for multiple symbols via yf.download."""
+    results: Dict[str, dict] = {}
+    if not symbols:
+        return results
+    try:
+        df = yf.download(
+            tickers=symbols,
+            period="5d",
+            interval="1d",
+            group_by="ticker",
+            threads=True,
+            progress=False,
+            auto_adjust=False,
+        )
+        if df is None or df.empty:
+            return results
+
+        for sym in symbols:
+            try:
+                sub = df[sym] if len(symbols) > 1 else df
+                sub = sub.dropna(subset=["Close"])
+                if sub.empty:
+                    continue
+                latest = sub.iloc[-1]
+                prev_close = float(sub.iloc[-2]["Close"]) if len(sub) >= 2 else float(latest["Open"])
+                close_price = _safe_float(latest["Close"])
+                prev_close = _safe_float(prev_close, close_price)
+                change = close_price - prev_close
+                change_pct = (change / prev_close * 100.0) if prev_close > 0 else 0.0
+                results[sym] = {
+                    "price": round(close_price, 2),
+                    "previous_close": round(prev_close, 2),
+                    "change": round(change, 2),
+                    "change_percent": round(change_pct, 2),
+                    "day_high": round(_safe_float(latest.get("High"), close_price), 2),
+                    "day_low": round(_safe_float(latest.get("Low"), close_price), 2),
+                    "volume": _safe_int(latest.get("Volume"), 0),
+                }
+            except Exception:
+                continue
+    except Exception as exc:
+        logger.warning("Batch yfinance download failed: %s", exc)
+    return results
+
+
 def get_market_overview(force_refresh: bool = False) -> MarketOverviewResponse:
     """Return NIFTY/SENSEX indices and top NSE gainers/losers with caching."""
     global _overview_cache
@@ -226,12 +290,15 @@ def get_market_overview(force_refresh: bool = False) -> MarketOverviewResponse:
     if not force_refresh and _overview_cache and (now - _overview_cache[0]) < CACHE_TTL_SECONDS:
         return _overview_cache[1]
 
+    all_symbols = [m["symbol"] for m in INDIAN_INDICES] + [m["symbol"] for m in TRACKED_NSE_STOCKS]
+    batch_quotes = _fetch_yf_quotes_batch(all_symbols)
+
     indices: List[IndexQuote] = []
     movers: List[StockMover] = []
     live_hits = 0
 
     for meta in INDIAN_INDICES:
-        quote = _fetch_yf_quote(meta["symbol"])
+        quote = batch_quotes.get(meta["symbol"]) or _fetch_yf_quote(meta["symbol"])
         if quote:
             live_hits += 1
             indices.append(
@@ -251,7 +318,7 @@ def get_market_overview(force_refresh: bool = False) -> MarketOverviewResponse:
             )
 
     for meta in TRACKED_NSE_STOCKS:
-        quote = _fetch_yf_quote(meta["symbol"])
+        quote = batch_quotes.get(meta["symbol"])
         if quote:
             live_hits += 1
             movers.append(

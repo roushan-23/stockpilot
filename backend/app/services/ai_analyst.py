@@ -1,5 +1,6 @@
 """Agentic AI Stock Analyst with multi-tool function calling (Gemini-capable + local quant router)."""
 
+from datetime import datetime, timezone
 import json
 import logging
 import re
@@ -255,7 +256,14 @@ def _execute_tool(
             "predicted_end_price": pred.predicted_end_price,
             "expected_change_percent": pred.expected_change_percent,
             "confidence_score": pred.confidence_score,
+            "mae": pred.metrics.mae,
+            "rmse": pred.metrics.rmse,
             "mape": pred.metrics.mape,
+            "historical_tail": [pt.model_dump() for pt in pred.historical_tail[-15:]],
+            "forecast": [fp.model_dump() for fp in pred.forecast],
+            "limitations": pred.limitations,
+            "is_demo_data": pred.is_demo_data,
+            "data_source": pred.data_source,
         }
         summary = f"{pred.model} {pred.horizon_days}D target ₹{pred.predicted_end_price:,.2f} ({pred.expected_change_percent:+.2f}%)"
 
@@ -279,6 +287,9 @@ def _execute_tool(
                 "negative": news.negative_count,
             },
             "top_headlines": [a.title for a in news.articles[:3]],
+            "articles": [a.model_dump() for a in news.articles[:4]],
+            "is_demo_data": news.is_demo_data,
+            "data_source": news.data_source,
         }
         summary = f"{news.overall_sentiment.upper()} ({news.average_score:+.2f}) across {len(news.articles)} articles"
 
@@ -301,6 +312,9 @@ def _execute_tool(
             "volatility_pct": risk.annualized_volatility_percent,
             "max_drawdown_pct": risk.max_drawdown_percent,
             "var_95_pct": risk.var_95_daily_percent,
+            "rules_evaluated": [r.model_dump() for r in risk.rules_evaluated],
+            "is_demo_data": risk.is_demo_data,
+            "data_source": risk.data_source,
         }
         summary = f"{risk.risk_category} Risk (Vol {risk.annualized_volatility_percent:.1f}%, MaxDD {risk.max_drawdown_percent:.1f}%)"
 
@@ -748,6 +762,9 @@ def answer_analyst_question(
             )
             key_metrics["news_sentiment"] = news_res["overall_sentiment"]
             key_metrics["news_score"] = news_res["average_score"]
+            key_metrics["news_report"] = news_res
+            key_metrics["technical_report"] = sig_res if sig_res else None
+            key_metrics["data_timestamp"] = datetime.now(timezone.utc).isoformat()
             counts = news_res["counts"]
             sentiment_summary = (
                 f"Overall news sentiment is **{news_res['overall_sentiment'].upper()}** "
@@ -789,6 +806,7 @@ def answer_analyst_question(
 
     short_sym = primary_symbol.replace(".NS", "")
     peer_sym = "TCS" if short_sym != "TCS" else "INFY"
+    key_metrics.setdefault("data_timestamp", datetime.now(timezone.utc).isoformat())
     follow_ups = [
         f"What is the risk & max drawdown for {short_sym}?",
         f"Compare {short_sym} with {peer_sym}",

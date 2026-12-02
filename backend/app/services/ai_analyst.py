@@ -518,6 +518,21 @@ def answer_analyst_question(
         ),
     }
 
+    # Detect Deep Research Workflow (e.g. "Analyze Infosys for the next 30 days", "research report", "full analysis")
+    is_research_workflow = any(
+        phrase in q_lower
+        for phrase in (
+            "analyze ",
+            "analyse ",
+            "research",
+            "full report",
+            "deep dive",
+            "next 30 days",
+            "next 15 days",
+            "next 7 days",
+        )
+    )
+
     # Explain requested financial indicator definitions if asked
     explained = [desc for key, desc in INDICATOR_GUIDE.items() if key in q_lower]
     if explained:
@@ -622,8 +637,10 @@ def answer_analyst_question(
                 detail=err,
             )
 
-    # Intent 4: ML Price Forecast
-    if any(w in q_lower for w in ("predict", "forecast", "target", "future", "days", "xgboost", "lstm", "random forest")):
+    # Intent 4: ML Price Forecast (also runs in Deep Research Workflow)
+    if is_research_workflow or any(
+        w in q_lower for w in ("predict", "forecast", "target", "future", "days", "xgboost", "lstm", "random forest")
+    ):
         mdl: ModelType = "xgboost" if "xgboost" in q_lower else "lstm" if "lstm" in q_lower else "random_forest"
         hor: HorizonDays = 30 if "30" in q_lower else 7 if "7" in q_lower else 15
         pred_res, rec, err, ms = _safe_execute_tool(
@@ -663,8 +680,8 @@ def answer_analyst_question(
                 detail=err,
             )
 
-    # Intent 5: Risk Analysis
-    if any(w in q_lower for w in ("risk", "volatility", "drawdown", "var", "safe")):
+    # Intent 5: Risk Analysis (also runs in Deep Research Workflow)
+    if is_research_workflow or any(w in q_lower for w in ("risk", "volatility", "drawdown", "var", "safe")):
         risk_ok = False
         risk_ms_total = 0
         risk_details: List[str] = []
@@ -696,8 +713,9 @@ def answer_analyst_question(
 
     # Default / Core Technical + News Sentiment Functions
     run_core = (
-        not tool_calls
-        or any(w in q_lower for w in ("rsi", "macd", "sma", "moving", "volume", "buy", "sell", "hold", "signal", "news", "sentiment", "summarize", "summary", "performance", "analyze"))
+        is_research_workflow
+        or not tool_calls
+        or any(w in q_lower for w in ("rsi", "macd", "sma", "moving", "volume", "buy", "sell", "hold", "signal", "news", "sentiment", "summarize", "summary", "performance", "analyze", "analyse"))
     )
     if run_core:
         sig_res, sig_rec, sig_err, sig_ms = _safe_execute_tool(
@@ -783,6 +801,25 @@ def answer_analyst_question(
                 duration_ms=news_ms,
                 detail=news_err,
             )
+
+    if is_research_workflow and sections:
+        fc = key_metrics.get("forecast")
+        sig = key_metrics.get("overall_signal")
+        ns = key_metrics.get("news_sentiment")
+        rk = key_metrics.get(f"risk_{primary_symbol}")
+        summary_bits = [f"**{primary_name} ({primary_symbol})**"]
+        if fc:
+            summary_bits.append(
+                f"{fc['horizon_days']}D ML projection ₹{fc['predicted_end_price']:,.2f} ({fc['expected_change_percent']:+.2f}%)"
+            )
+        if sig:
+            summary_bits.append(f"Technical consensus **{sig}**")
+        if ns:
+            summary_bits.append(f"News sentiment **{str(ns).upper()}**")
+        if rk:
+            summary_bits.append(f"Risk **{rk['risk_category']}**")
+        exec_summary = "### Executive Research Report\n" + " · ".join(summary_bits)
+        sections.insert(0, exec_summary)
 
     total_ms = int((time.perf_counter() - t_start) * 1000)
     stage_status["generate_response"] = ExecutionStepRecord(

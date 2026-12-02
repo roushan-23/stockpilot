@@ -83,3 +83,24 @@ def test_ai_conversational_memory_followup() -> None:
     data = resp.json()
     assert data["symbol"] == "INFY.NS"
     assert any(tc["function_name"] == "analyze_stock_risk" for tc in data["tool_calls"])
+
+
+def test_ai_deep_research_workflow_30d() -> None:
+    resp = client.post(
+        "/api/v1/analyst/chat",
+        json={
+            "symbol": "AUTO",
+            "question": "Analyze Infosys for the next 30 days.",
+        },
+    )
+    assert resp.status_code == 200
+    data = resp.json()
+    assert data["symbol"] == "INFY.NS"
+    assert "Executive Research Report" in data["answer"]
+    fn_names = {tc["function_name"] for tc in data["tool_calls"]}
+    assert {"predict_stock_price", "analyze_technical_signals", "get_news_sentiment", "analyze_stock_risk"}.issubset(
+        fn_names
+    )
+    statuses = {s["step_id"]: s["status"] for s in data["execution_timeline"]}
+    for stage in ("understand", "resolve_symbols", "fetch_market_data", "technical_analysis", "ml_models", "news_sentiment", "financial_risk", "generate_response"):
+        assert statuses[stage] == "success"

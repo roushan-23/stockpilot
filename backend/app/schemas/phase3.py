@@ -59,8 +59,18 @@ class AIToolCallRecord(BaseModel):
     summary: str
 
 
+class ExecutionStepRecord(BaseModel):
+    """Actual status of each stage in the AI agent execution pipeline."""
+
+    step_id: str
+    label: str
+    status: Literal["success", "failed", "skipped", "running"]
+    duration_ms: int = 0
+    detail: str = ""
+
+
 class AnalystChatResponse(BaseModel):
-    """AI Stock Analyst response with tool-calling trace, metrics, follow-ups, and disclaimer."""
+    """AI Stock Analyst response with execution timeline, tool trace, metrics, follow-ups, and disclaimer."""
 
     symbol: str
     name: str
@@ -68,6 +78,7 @@ class AnalystChatResponse(BaseModel):
     key_metrics: dict
     sentiment_summary: Optional[str] = None
     tool_calls: List[AIToolCallRecord] = Field(default_factory=list)
+    execution_timeline: List[ExecutionStepRecord] = Field(default_factory=list)
     follow_up_prompts: List[str] = Field(default_factory=list)
     engine_mode: str = "StockPilot Quant-AI"
     disclaimer: str

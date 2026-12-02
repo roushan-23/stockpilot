@@ -31,6 +31,14 @@ export interface AIToolCallRecord {
   summary: string
 }
 
+export interface ExecutionStepRecord {
+  step_id: string
+  label: string
+  status: 'success' | 'failed' | 'skipped' | 'running'
+  duration_ms: number
+  detail: string
+}
+
 export interface AnalystChatResponse {
   symbol: string
   name: string
@@ -38,6 +46,7 @@ export interface AnalystChatResponse {
   key_metrics: Record<string, unknown>
   sentiment_summary: string | null
   tool_calls: AIToolCallRecord[]
+  execution_timeline: ExecutionStepRecord[]
   follow_up_prompts: string[]
   engine_mode: string
   disclaimer: string

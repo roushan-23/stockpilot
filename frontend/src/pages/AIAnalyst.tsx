@@ -15,6 +15,7 @@ import {
 } from 'lucide-react'
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { AIInlineArtifacts } from '../components/AIInlineArtifacts'
+import { ExecutionTimeline, IN_FLIGHT_TIMELINE } from '../components/ExecutionTimeline'
 import { SmartPromptBar } from '../components/SmartPromptBar'
 import { StreamingMarkdown } from '../components/StreamingMarkdown'
 import { askStockAnalyst } from '../services/api'
@@ -230,44 +231,54 @@ export function AIAnalyst() {
                       : 'w-full border border-white/[0.08] bg-[#070B14]/90 text-slate-200'
                   }`}
                 >
-                  {msg.role === 'assistant' && msg.meta?.tool_calls && msg.meta.tool_calls.length > 0 && (
-                    <div className="mb-3.5 rounded-xl border border-white/[0.07] bg-[#0B111E] px-3 py-2">
-                      <button
-                        type="button"
-                        onClick={() => toggleTrace(msg.id)}
-                        className="flex w-full items-center justify-between text-[11px] font-semibold text-slate-300 hover:text-white"
-                      >
-                        <span className="inline-flex items-center gap-1.5 text-[#00E59B]">
-                          <Cpu className="h-3.5 w-3.5" />
-                          Executed {msg.meta.tool_calls.length} Quant Function(s) · {totalMs}ms
-                        </span>
-                        <ChevronDown
-                          className={`h-3.5 w-3.5 transition-transform ${traceOpen ? 'rotate-180' : ''}`}
-                        />
-                      </button>
-                      <AnimatePresence>
-                        {traceOpen && (
-                          <motion.div
-                            initial={{ opacity: 0, height: 0 }}
-                            animate={{ opacity: 1, height: 'auto' }}
-                            exit={{ opacity: 0, height: 0 }}
-                            className="mt-2 flex flex-wrap gap-1.5 overflow-hidden border-t border-white/[0.06] pt-2"
-                          >
-                            {msg.meta.tool_calls.map((tc, tIdx) => (
-                              <span
-                                key={`${tc.function_name}-${tIdx}`}
-                                className="inline-flex items-center gap-1.5 rounded-full border border-[#00E59B]/25 bg-[#00E59B]/10 px-2.5 py-0.5 text-[10px] font-mono-num text-[#00E59B]"
-                              >
-                                <span className="font-bold">{tc.function_name}()</span>
-                                <span className="text-slate-300">{tc.summary}</span>
-                                <span className="text-slate-500">{tc.duration_ms}ms</span>
-                              </span>
-                            ))}
-                          </motion.div>
-                        )}
-                      </AnimatePresence>
-                    </div>
-                  )}
+                  {msg.role === 'assistant' &&
+                    ((msg.meta?.execution_timeline && msg.meta.execution_timeline.length > 0) ||
+                      (msg.meta?.tool_calls && msg.meta.tool_calls.length > 0)) && (
+                      <div className="mb-3.5 rounded-xl border border-white/[0.07] bg-[#0B111E] px-3 py-2">
+                        <button
+                          type="button"
+                          onClick={() => toggleTrace(msg.id)}
+                          className="flex w-full items-center justify-between text-[11px] font-semibold text-slate-300 hover:text-white"
+                        >
+                          <span className="inline-flex items-center gap-1.5 text-[#00E59B]">
+                            <Cpu className="h-3.5 w-3.5" />
+                            Agent Execution Timeline ·{' '}
+                            {msg.meta?.tool_calls?.length ?? 0} tool(s) · {totalMs}ms
+                          </span>
+                          <ChevronDown
+                            className={`h-3.5 w-3.5 transition-transform ${traceOpen ? 'rotate-180' : ''}`}
+                          />
+                        </button>
+                        <AnimatePresence>
+                          {traceOpen && (
+                            <motion.div
+                              initial={{ opacity: 0, height: 0 }}
+                              animate={{ opacity: 1, height: 'auto' }}
+                              exit={{ opacity: 0, height: 0 }}
+                              className="mt-2.5 space-y-2 overflow-hidden border-t border-white/[0.06] pt-2.5"
+                            >
+                              {msg.meta?.execution_timeline && msg.meta.execution_timeline.length > 0 && (
+                                <ExecutionTimeline steps={msg.meta.execution_timeline} />
+                              )}
+                              {msg.meta?.tool_calls && msg.meta.tool_calls.length > 0 && (
+                                <div className="flex flex-wrap gap-1.5 pt-1">
+                                  {msg.meta.tool_calls.map((tc, tIdx) => (
+                                    <span
+                                      key={`${tc.function_name}-${tIdx}`}
+                                      className="inline-flex items-center gap-1.5 rounded-full border border-[#00E59B]/25 bg-[#00E59B]/10 px-2.5 py-0.5 text-[10px] font-mono-num text-[#00E59B]"
+                                    >
+                                      <span className="font-bold">{tc.function_name}()</span>
+                                      <span className="text-slate-300">{tc.summary}</span>
+                                      <span className="text-slate-500">{tc.duration_ms}ms</span>
+                                    </span>
+                                  ))}
+                                </div>
+                              )}
+                            </motion.div>
+                          )}
+                        </AnimatePresence>
+                      </div>
+                    )}
 
                   {msg.role === 'assistant' && msg.meta?.key_metrics && (
                     <AIInlineArtifacts metrics={msg.meta.key_metrics} />
@@ -337,17 +348,21 @@ export function AIAnalyst() {
         )}
 
         {loading && (
-          <div className="flex items-center gap-3 text-xs text-slate-300">
-            <div className="flex h-8 w-8 items-center justify-center rounded-xl border border-[#00E59B]/30 bg-[#00E59B]/10 text-[#00E59B]">
+          <motion.div
+            initial={{ opacity: 0, y: 8 }}
+            animate={{ opacity: 1, y: 0 }}
+            className="flex gap-3.5"
+          >
+            <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl border border-[#00E59B]/30 bg-[#00E59B]/10 text-[#00E59B]">
               <Bot className="h-4 w-4 animate-pulse" />
             </div>
-            <div className="flex h-4 items-end gap-0.5">
-              <span className="ai-bar h-3 w-1 rounded-full bg-[#00E59B]" />
-              <span className="ai-bar h-4 w-1 rounded-full bg-[#00E59B]" style={{ animationDelay: '0.15s' }} />
-              <span className="ai-bar h-2.5 w-1 rounded-full bg-[#00E59B]" style={{ animationDelay: '0.3s' }} />
+            <div className="w-full max-w-3xl rounded-2xl border border-white/[0.08] bg-[#070B14]/90 p-3.5">
+              <div className="mb-2.5 flex items-center gap-2 text-xs font-semibold text-[#00E59B]">
+                <span>Executing Quant &amp; ML Pipeline...</span>
+              </div>
+              <ExecutionTimeline steps={IN_FLIGHT_TIMELINE} />
             </div>
-            <span>Reasoning &amp; calling StockPilot quant models...</span>
-          </div>
+          </motion.div>
         )}
       </div>
 

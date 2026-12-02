@@ -58,6 +58,13 @@ def test_ai_function_calling_auto_resolution_and_multi_tools() -> None:
     assert "analyze_stock_risk" in fn_names
     assert data["key_metrics"]["forecast"]["horizon_days"] == 30
     assert len(data["follow_up_prompts"]) >= 2
+    assert len(data["execution_timeline"]) == 8
+    statuses = {step["step_id"]: step["status"] for step in data["execution_timeline"]}
+    assert statuses["understand"] == "success"
+    assert statuses["resolve_symbols"] == "success"
+    assert statuses["ml_models"] == "success"
+    assert statuses["financial_risk"] == "success"
+    assert statuses["generate_response"] == "success"
 
 
 def test_ai_conversational_memory_followup() -> None:

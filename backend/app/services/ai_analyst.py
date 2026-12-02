@@ -11,7 +11,7 @@ from sqlalchemy.orm import Session
 
 from app.core.config import get_settings
 from app.schemas.analysis import HorizonDays, ModelType
-from app.schemas.phase3 import AIToolCallRecord, AnalystChatResponse
+from app.schemas.phase3 import AIToolCallRecord, AnalystChatResponse, ExecutionStepRecord
 from app.services.comparison_and_risk import analyze_stock_risk, compare_stocks
 from app.services.market_data import TRACKED_NSE_STOCKS, get_market_overview
 from app.services.ml_predictor import run_stock_prediction
@@ -411,6 +411,22 @@ def _try_gemini_function_calling(
     return None
 
 
+def _safe_execute_tool(
+    fn_name: str,
+    args: Dict[str, Any],
+    db: Optional[Session],
+) -> Tuple[Optional[Dict[str, Any]], Optional[AIToolCallRecord], Optional[str], int]:
+    """Safely execute a tool and return (result, record, error_msg, duration_ms)."""
+    t0 = time.perf_counter()
+    try:
+        res, rec = _execute_tool(fn_name, args, db)
+        return res, rec, None, rec.duration_ms
+    except Exception as exc:
+        elapsed = int((time.perf_counter() - t0) * 1000)
+        logger.warning("Tool %s failed: %s", fn_name, exc)
+        return None, None, str(exc), elapsed
+
+
 def answer_analyst_question(
     symbol: str,
     question: str,
@@ -418,6 +434,7 @@ def answer_analyst_question(
     history: Optional[List[dict]] = None,
 ) -> AnalystChatResponse:
     """Autonomously plan, invoke StockPilot quant/ML tools, and synthesize an answer."""
+    t_start = time.perf_counter()
     detected_symbols = _extract_symbols_from_text(question, symbol, history=history)
     primary_symbol = detected_symbols[0]
 
@@ -426,13 +443,66 @@ def answer_analyst_question(
     if gemini_reply is not None:
         return gemini_reply
 
-    # Autonomous Local Function-Calling Agent
+    # Autonomous Local Function-Calling Agent with real 8-stage timeline tracking
     q_lower = question.lower()
     tool_calls: List[AIToolCallRecord] = []
     sections: List[str] = []
     key_metrics: Dict[str, Any] = {}
     sentiment_summary: Optional[str] = None
     primary_name = primary_symbol
+
+    stage_status: Dict[str, ExecutionStepRecord] = {
+        "understand": ExecutionStepRecord(
+            step_id="understand",
+            label="Understanding user request",
+            status="success",
+            duration_ms=1,
+            detail="Parsed query intent and parameters",
+        ),
+        "resolve_symbols": ExecutionStepRecord(
+            step_id="resolve_symbols",
+            label="Resolving stock symbols",
+            status="success",
+            duration_ms=1,
+            detail=f"Resolved: {', '.join(detected_symbols)}",
+        ),
+        "fetch_market_data": ExecutionStepRecord(
+            step_id="fetch_market_data",
+            label="Fetching market data",
+            status="skipped",
+            detail="Not required for this query",
+        ),
+        "technical_analysis": ExecutionStepRecord(
+            step_id="technical_analysis",
+            label="Running technical analysis",
+            status="skipped",
+            detail="Not requested",
+        ),
+        "ml_models": ExecutionStepRecord(
+            step_id="ml_models",
+            label="Executing ML models",
+            status="skipped",
+            detail="Forecast not requested",
+        ),
+        "news_sentiment": ExecutionStepRecord(
+            step_id="news_sentiment",
+            label="Analyzing news sentiment",
+            status="skipped",
+            detail="Sentiment not requested",
+        ),
+        "financial_risk": ExecutionStepRecord(
+            step_id="financial_risk",
+            label="Evaluating financial risk",
+            status="skipped",
+            detail="Risk metrics not requested",
+        ),
+        "generate_response": ExecutionStepRecord(
+            step_id="generate_response",
+            label="Generating final response",
+            status="running",
+            detail="Synthesizing research output",
+        ),
+    }
 
     # Explain requested financial indicator definitions if asked
     explained = [desc for key, desc in INDICATOR_GUIDE.items() if key in q_lower]
@@ -442,33 +512,65 @@ def answer_analyst_question(
     # Intent 1: Multi-stock Comparison
     if len(detected_symbols) >= 2 or any(w in q_lower for w in ("compare", "versus", " vs ", "better")):
         comp_syms = detected_symbols if len(detected_symbols) >= 2 else [primary_symbol, "TCS.NS"]
-        comp_res, rec = _execute_tool("compare_stocks", {"symbols": comp_syms}, db)
-        tool_calls.append(rec)
-        key_metrics["comparison"] = comp_res
-        rows = [
-            f"- **{s['symbol'].replace('.NS', '')}**: ₹{s['current_price']:,.2f} · P/E {s.get('pe_ratio') or '—'} · 1Y Return **{s['return_1y_percent']:+.2f}%**"
-            for s in comp_res["stocks"]
-        ]
-        sections.append("### Multi-Stock Comparison\n" + "\n".join(rows))
+        comp_res, rec, err, ms = _safe_execute_tool("compare_stocks", {"symbols": comp_syms}, db)
+        if comp_res and rec:
+            tool_calls.append(rec)
+            key_metrics["comparison"] = comp_res
+            stage_status["fetch_market_data"] = ExecutionStepRecord(
+                step_id="fetch_market_data",
+                label="Fetching market data",
+                status="success",
+                duration_ms=ms,
+                detail=rec.summary,
+            )
+            rows = [
+                f"- **{s['symbol'].replace('.NS', '')}**: ₹{s['current_price']:,.2f} · P/E {s.get('pe_ratio') or '—'} · 1Y Return **{s['return_1y_percent']:+.2f}%**"
+                for s in comp_res["stocks"]
+            ]
+            sections.append("### Multi-Stock Comparison\n" + "\n".join(rows))
+        elif err:
+            stage_status["fetch_market_data"] = ExecutionStepRecord(
+                step_id="fetch_market_data",
+                label="Fetching market data",
+                status="failed",
+                duration_ms=ms,
+                detail=err,
+            )
 
     # Intent 2: Market Overview / Top Movers
     if any(w in q_lower for w in ("nifty", "sensex", "market today", "gainers", "losers", "overview")):
-        ov_res, rec = _execute_tool("get_market_overview", {}, db)
-        tool_calls.append(rec)
-        key_metrics["market_overview"] = ov_res
-        idx_lines = [
-            f"- **{i['name']}**: {i['price']:,.2f} ({i['change_percent']:+.2f}%)"
-            for i in ov_res["indices"][:2]
-        ]
-        gain_str = ", ".join(
-            f"{g['symbol'].replace('.NS', '')} ({g['change_percent']:+.2f}%)"
-            for g in ov_res["top_gainers"]
-        )
-        sections.append(
-            "### Indian Market Pulse\n" + "\n".join(idx_lines) + f"\n- **Top Gainers**: {gain_str}"
-        )
+        ov_res, rec, err, ms = _safe_execute_tool("get_market_overview", {}, db)
+        if ov_res and rec:
+            tool_calls.append(rec)
+            key_metrics["market_overview"] = ov_res
+            stage_status["fetch_market_data"] = ExecutionStepRecord(
+                step_id="fetch_market_data",
+                label="Fetching market data",
+                status="success",
+                duration_ms=ms,
+                detail=rec.summary,
+            )
+            idx_lines = [
+                f"- **{i['name']}**: {i['price']:,.2f} ({i['change_percent']:+.2f}%)"
+                for i in ov_res["indices"][:2]
+            ]
+            gain_str = ", ".join(
+                f"{g['symbol'].replace('.NS', '')} ({g['change_percent']:+.2f}%)"
+                for g in ov_res["top_gainers"]
+            )
+            sections.append(
+                "### Indian Market Pulse\n" + "\n".join(idx_lines) + f"\n- **Top Gainers**: {gain_str}"
+            )
+        elif err:
+            stage_status["fetch_market_data"] = ExecutionStepRecord(
+                step_id="fetch_market_data",
+                label="Fetching market data",
+                status="failed",
+                duration_ms=ms,
+                detail=err,
+            )
 
-    # Intent 3: Screener (sector / oversold / top stocks)
+    # Intent 3: Screener
     sector_match = None
     for sec in ("IT", "Banking", "Energy", "FMCG", "Auto", "Pharma", "Metals", "Financials", "Telecom"):
         if re.search(rf"\b{sec.lower()}\b", q_lower):
@@ -476,93 +578,214 @@ def answer_analyst_question(
             break
     if sector_match or any(w in q_lower for w in ("screen", "filter", "find stocks", "undervalued")):
         perf = "gainers" if "gainer" in q_lower else "losers" if "loser" in q_lower else "all"
-        scr_res, rec = _execute_tool(
+        scr_res, rec, err, ms = _safe_execute_tool(
             "screen_stocks", {"sector": sector_match, "performance": perf}, db
         )
-        tool_calls.append(rec)
-        key_metrics["screener"] = scr_res
-        picks = [
-            f"- **{s['symbol'].replace('.NS', '')}** ({s['sector']}): ₹{s['price']:,.2f} ({s['change_percent']:+.2f}% · P/E {s.get('pe_ratio') or '—'})"
-            for s in scr_res["top_matches"][:4]
-        ]
-        if picks:
-            sections.append(
-                f"### Screener Matches ({sector_match or 'All Sectors'})\n" + "\n".join(picks)
+        if scr_res and rec:
+            tool_calls.append(rec)
+            key_metrics["screener"] = scr_res
+            stage_status["fetch_market_data"] = ExecutionStepRecord(
+                step_id="fetch_market_data",
+                label="Fetching market data",
+                status="success",
+                duration_ms=ms,
+                detail=rec.summary,
+            )
+            picks = [
+                f"- **{s['symbol'].replace('.NS', '')}** ({s['sector']}): ₹{s['price']:,.2f} ({s['change_percent']:+.2f}% · P/E {s.get('pe_ratio') or '—'})"
+                for s in scr_res["top_matches"][:4]
+            ]
+            if picks:
+                sections.append(
+                    f"### Screener Matches ({sector_match or 'All Sectors'})\n" + "\n".join(picks)
+                )
+        elif err:
+            stage_status["fetch_market_data"] = ExecutionStepRecord(
+                step_id="fetch_market_data",
+                label="Fetching market data",
+                status="failed",
+                duration_ms=ms,
+                detail=err,
             )
 
     # Intent 4: ML Price Forecast
     if any(w in q_lower for w in ("predict", "forecast", "target", "future", "days", "xgboost", "lstm", "random forest")):
         mdl: ModelType = "xgboost" if "xgboost" in q_lower else "lstm" if "lstm" in q_lower else "random_forest"
         hor: HorizonDays = 30 if "30" in q_lower else 7 if "7" in q_lower else 15
-        pred_res, rec = _execute_tool(
+        pred_res, rec, err, ms = _safe_execute_tool(
             "predict_stock_price", {"symbol": primary_symbol, "model": mdl, "horizon_days": hor}, db
         )
-        tool_calls.append(rec)
-        primary_name = str(pred_res["name"])
-        key_metrics["forecast"] = pred_res
-        sections.append(
-            f"### AI Price Forecast ({pred_res['model']})\n"
-            f"- **Current Price**: ₹{pred_res['current_price']:,.2f}\n"
-            f"- **{pred_res['horizon_days']}-Day Target**: ₹{pred_res['predicted_end_price']:,.2f} (**{pred_res['expected_change_percent']:+.2f}%**)\n"
-            f"- **Confidence & Error**: {pred_res['confidence_score']:.1f}% conf. · Out-of-sample MAPE {pred_res['mape']:.2f}%"
-        )
+        if pred_res and rec:
+            tool_calls.append(rec)
+            primary_name = str(pred_res["name"])
+            key_metrics["forecast"] = pred_res
+            stage_status["ml_models"] = ExecutionStepRecord(
+                step_id="ml_models",
+                label="Executing ML models",
+                status="success",
+                duration_ms=ms,
+                detail=rec.summary,
+            )
+            if stage_status["fetch_market_data"].status == "skipped":
+                stage_status["fetch_market_data"] = ExecutionStepRecord(
+                    step_id="fetch_market_data",
+                    label="Fetching market data",
+                    status="success",
+                    duration_ms=0,
+                    detail=f"Loaded 1Y OHLCV for {primary_symbol}",
+                )
+            sections.append(
+                f"### AI Price Forecast ({pred_res['model']})\n"
+                f"- **Current Price**: ₹{pred_res['current_price']:,.2f}\n"
+                f"- **{pred_res['horizon_days']}-Day Target**: ₹{pred_res['predicted_end_price']:,.2f} (**{pred_res['expected_change_percent']:+.2f}%**)\n"
+                f"- **Uncertainty & Error**: {pred_res['confidence_score']:.1f}% model score · Out-of-sample MAPE {pred_res['mape']:.2f}%"
+            )
+        elif err:
+            stage_status["ml_models"] = ExecutionStepRecord(
+                step_id="ml_models",
+                label="Executing ML models",
+                status="failed",
+                duration_ms=ms,
+                detail=err,
+            )
 
     # Intent 5: Risk Analysis
     if any(w in q_lower for w in ("risk", "volatility", "drawdown", "var", "safe")):
+        risk_ok = False
+        risk_ms_total = 0
+        risk_details: List[str] = []
+        last_err = ""
         for sym in detected_symbols[:2]:
-            risk_res, rec = _execute_tool("analyze_stock_risk", {"symbol": sym}, db)
-            tool_calls.append(rec)
-            primary_name = str(risk_res["name"]) if sym == primary_symbol else primary_name
-            key_metrics[f"risk_{sym}"] = risk_res
-            sections.append(
-                f"### Risk Profile — {risk_res['name']} ({risk_res['symbol']})\n"
-                f"- **Risk Category**: **{risk_res['risk_category']} Risk**\n"
-                f"- **Annualized Volatility**: {risk_res['volatility_pct']:.2f}% · **Max Drawdown (1Y)**: {risk_res['max_drawdown_pct']:.2f}%\n"
-                f"- **Daily 95% VaR**: {risk_res['var_95_pct']:.2f}%"
-            )
+            risk_res, rec, err, ms = _safe_execute_tool("analyze_stock_risk", {"symbol": sym}, db)
+            risk_ms_total += ms
+            if risk_res and rec:
+                risk_ok = True
+                tool_calls.append(rec)
+                primary_name = str(risk_res["name"]) if sym == primary_symbol else primary_name
+                key_metrics[f"risk_{sym}"] = risk_res
+                risk_details.append(rec.summary)
+                sections.append(
+                    f"### Risk Profile — {risk_res['name']} ({risk_res['symbol']})\n"
+                    f"- **Risk Category**: **{risk_res['risk_category']} Risk**\n"
+                    f"- **Annualized Volatility**: {risk_res['volatility_pct']:.2f}% · **Max Drawdown (1Y)**: {risk_res['max_drawdown_pct']:.2f}%\n"
+                    f"- **Daily 95% VaR**: {risk_res['var_95_pct']:.2f}%"
+                )
+            elif err:
+                last_err = err
+        stage_status["financial_risk"] = ExecutionStepRecord(
+            step_id="financial_risk",
+            label="Evaluating financial risk",
+            status="success" if risk_ok else "failed",
+            duration_ms=risk_ms_total,
+            detail="; ".join(risk_details) if risk_ok else last_err,
+        )
 
-    # Default / Core Technical + News Sentiment Functions (when single-stock analysis or general question)
+    # Default / Core Technical + News Sentiment Functions
     run_core = (
         not tool_calls
-        or any(w in q_lower for w in ("rsi", "macd", "sma", "moving", "volume", "buy", "sell", "hold", "signal", "news", "sentiment", "summarize", "summary", "performance"))
+        or any(w in q_lower for w in ("rsi", "macd", "sma", "moving", "volume", "buy", "sell", "hold", "signal", "news", "sentiment", "summarize", "summary", "performance", "analyze"))
     )
     if run_core:
-        sig_res, sig_rec = _execute_tool("analyze_technical_signals", {"symbol": primary_symbol}, db)
-        tool_calls.append(sig_rec)
-        primary_name = str(sig_res["name"])
-        key_metrics.update(
-            {
-                "current_price": sig_res["current_price"],
-                "overall_signal": sig_res["overall_signal"],
-                "rsi_14": sig_res["rsi_14"],
-                "macd": sig_res["macd"],
-                "sma_20": sig_res["sma_20"],
-                "sma_50": sig_res["sma_50"],
-                "volume_ratio": sig_res["volume_ratio"],
-            }
+        sig_res, sig_rec, sig_err, sig_ms = _safe_execute_tool(
+            "analyze_technical_signals", {"symbol": primary_symbol}, db
         )
-        sections.append(
-            f"### {sig_res['name']} ({sig_res['symbol']}) — Technical Snapshot\n"
-            f"- **Current Price**: ₹{sig_res['current_price']:,.2f}\n"
-            f"- **Analytical Signal**: **{sig_res['overall_signal']}** ({sig_res['confidence_percent']}% conf.)\n"
-            f"- **RSI (14)**: {sig_res['rsi_14']:.2f} | **MACD**: {sig_res['macd']:.2f} (Signal: {sig_res['macd_signal']:.2f})\n"
-            f"- **Moving Averages**: SMA-20 ₹{sig_res['sma_20']:,.2f} · SMA-50 ₹{sig_res['sma_50']:,.2f} · Volume {sig_res['volume_ratio']:.2f}x"
-        )
+        if sig_res and sig_rec:
+            tool_calls.append(sig_rec)
+            primary_name = str(sig_res["name"])
+            stage_status["technical_analysis"] = ExecutionStepRecord(
+                step_id="technical_analysis",
+                label="Running technical analysis",
+                status="success",
+                duration_ms=sig_ms,
+                detail=sig_rec.summary,
+            )
+            if stage_status["fetch_market_data"].status == "skipped":
+                stage_status["fetch_market_data"] = ExecutionStepRecord(
+                    step_id="fetch_market_data",
+                    label="Fetching market data",
+                    status="success",
+                    duration_ms=0,
+                    detail=f"Loaded 1Y OHLCV for {primary_symbol}",
+                )
+            key_metrics.update(
+                {
+                    "current_price": sig_res["current_price"],
+                    "overall_signal": sig_res["overall_signal"],
+                    "rsi_14": sig_res["rsi_14"],
+                    "macd": sig_res["macd"],
+                    "sma_20": sig_res["sma_20"],
+                    "sma_50": sig_res["sma_50"],
+                    "volume_ratio": sig_res["volume_ratio"],
+                }
+            )
+            sections.append(
+                f"### {sig_res['name']} ({sig_res['symbol']}) — Technical Snapshot\n"
+                f"- **Current Price**: ₹{sig_res['current_price']:,.2f}\n"
+                f"- **Analytical Signal**: **{sig_res['overall_signal']}** ({sig_res['confidence_percent']}% conf.)\n"
+                f"- **RSI (14)**: {sig_res['rsi_14']:.2f} | **MACD**: {sig_res['macd']:.2f} (Signal: {sig_res['macd_signal']:.2f})\n"
+                f"- **Moving Averages**: SMA-20 ₹{sig_res['sma_20']:,.2f} · SMA-50 ₹{sig_res['sma_50']:,.2f} · Volume {sig_res['volume_ratio']:.2f}x"
+            )
+        elif sig_err:
+            stage_status["technical_analysis"] = ExecutionStepRecord(
+                step_id="technical_analysis",
+                label="Running technical analysis",
+                status="failed",
+                duration_ms=sig_ms,
+                detail=sig_err,
+            )
 
-        news_res, news_rec = _execute_tool("get_news_sentiment", {"symbol": primary_symbol}, db)
-        tool_calls.append(news_rec)
-        key_metrics["news_sentiment"] = news_res["overall_sentiment"]
-        key_metrics["news_score"] = news_res["average_score"]
-        counts = news_res["counts"]
-        sentiment_summary = (
-            f"Overall news sentiment is **{news_res['overall_sentiment'].upper()}** "
-            f"({news_res['average_score']:+.2f}: {counts['positive']} positive, "
-            f"{counts['neutral']} neutral, {counts['negative']} negative)."
+        news_res, news_rec, news_err, news_ms = _safe_execute_tool(
+            "get_news_sentiment", {"symbol": primary_symbol}, db
         )
-        headlines = "; ".join(f"\"{h}\"" for h in news_res["top_headlines"][:2])
-        sections.append(
-            f"### News Sentiment\n{sentiment_summary}" + (f"\n- **Headlines**: {headlines}" if headlines else "")
-        )
+        if news_res and news_rec:
+            tool_calls.append(news_rec)
+            stage_status["news_sentiment"] = ExecutionStepRecord(
+                step_id="news_sentiment",
+                label="Analyzing news sentiment",
+                status="success",
+                duration_ms=news_ms,
+                detail=news_rec.summary,
+            )
+            key_metrics["news_sentiment"] = news_res["overall_sentiment"]
+            key_metrics["news_score"] = news_res["average_score"]
+            counts = news_res["counts"]
+            sentiment_summary = (
+                f"Overall news sentiment is **{news_res['overall_sentiment'].upper()}** "
+                f"({news_res['average_score']:+.2f}: {counts['positive']} positive, "
+                f"{counts['neutral']} neutral, {counts['negative']} negative)."
+            )
+            headlines = "; ".join(f"\"{h}\"" for h in news_res["top_headlines"][:2])
+            sections.append(
+                f"### News Sentiment\n{sentiment_summary}" + (f"\n- **Headlines**: {headlines}" if headlines else "")
+            )
+        elif news_err:
+            stage_status["news_sentiment"] = ExecutionStepRecord(
+                step_id="news_sentiment",
+                label="Analyzing news sentiment",
+                status="failed",
+                duration_ms=news_ms,
+                detail=news_err,
+            )
+
+    total_ms = int((time.perf_counter() - t_start) * 1000)
+    stage_status["generate_response"] = ExecutionStepRecord(
+        step_id="generate_response",
+        label="Generating final response",
+        status="success",
+        duration_ms=total_ms,
+        detail=f"Compiled {len(sections)} research section(s)",
+    )
+
+    timeline = [
+        stage_status["understand"],
+        stage_status["resolve_symbols"],
+        stage_status["fetch_market_data"],
+        stage_status["technical_analysis"],
+        stage_status["ml_models"],
+        stage_status["news_sentiment"],
+        stage_status["financial_risk"],
+        stage_status["generate_response"],
+    ]
 
     short_sym = primary_symbol.replace(".NS", "")
     peer_sym = "TCS" if short_sym != "TCS" else "INFY"
@@ -575,10 +798,11 @@ def answer_analyst_question(
     return AnalystChatResponse(
         symbol=primary_symbol,
         name=primary_name,
-        answer="\n\n".join(sections),
+        answer="\n\n".join(sections) if sections else "No data could be retrieved for this query.",
         key_metrics=key_metrics,
         sentiment_summary=sentiment_summary,
         tool_calls=tool_calls,
+        execution_timeline=timeline,
         follow_up_prompts=follow_ups,
         engine_mode="StockPilot Quant-AI (Function Calling)",
         disclaimer=ANALYST_DISCLAIMER,

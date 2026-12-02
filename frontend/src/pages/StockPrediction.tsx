@@ -83,11 +83,11 @@ export function StockPrediction() {
     <div className="space-y-6">
       <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
         <div>
-          <span className="text-[11px] font-semibold tracking-widest text-[#00E59B] uppercase">
+          <span className="text-[11px] font-semibold tracking-widest text-[#38BDF8] uppercase">
             ML Forecast Engine
           </span>
           <h1 className="mt-1 text-2xl font-bold tracking-tight text-white">
-            AI Stock <span className="font-editorial font-normal italic text-[#00E59B]">Prediction</span>
+            AI Stock <span className="font-editorial font-normal italic text-[#38BDF8]">Prediction</span>
           </h1>
           <p className="text-xs text-slate-400">
             Chronological ML forecasting (7 / 15 / 30 days) with out-of-sample evaluation.
@@ -102,13 +102,13 @@ export function StockPrediction() {
               value={symbolInput}
               onChange={(e) => setSymbolInput(e.target.value)}
               placeholder="e.g. RELIANCE.NS or TCS"
-              className="w-56 rounded-full border border-white/10 bg-[#0D1322] py-2 pr-3.5 pl-9 text-sm text-white placeholder-slate-500 focus:border-[#00E59B] focus:outline-none"
+              className="w-56 rounded-full border border-white/10 bg-[#0D1322] py-2 pr-3.5 pl-9 text-sm text-white placeholder-slate-500 focus:border-[#38BDF8] focus:outline-none"
             />
           </div>
           <motion.button
             type="submit"
             whileTap={{ scale: 0.96 }}
-            className="rounded-full bg-[#00E59B] px-5 py-2 text-sm font-bold text-slate-950 hover:bg-[#19f0aa]"
+            className="rounded-full bg-[#38BDF8] px-5 py-2 text-sm font-bold text-slate-950 hover:bg-[#7DD3FC]"
           >
             Forecast
           </motion.button>
@@ -127,7 +127,7 @@ export function StockPrediction() {
               }}
               className={`rounded-full px-3 py-1 text-xs font-semibold transition-colors ${
                 activeSymbol === sym
-                  ? 'bg-[#00E59B]/20 text-[#00E59B] ring-1 ring-[#00E59B]/40'
+                  ? 'bg-[#38BDF8]/20 text-[#38BDF8] ring-1 ring-[#38BDF8]/40'
                   : 'bg-white/[0.04] text-slate-400 hover:text-white'
               }`}
             >
@@ -144,7 +144,7 @@ export function StockPrediction() {
                 type="button"
                 onClick={() => setModel(m.id)}
                 className={`rounded-full px-3 py-1 text-xs font-semibold transition-colors ${
-                  model === m.id ? 'bg-[#00E59B] text-slate-950' : 'text-slate-400 hover:text-white'
+                  model === m.id ? 'bg-[#38BDF8] text-slate-950' : 'text-slate-400 hover:text-white'
                 }`}
               >
                 {m.label}
@@ -159,7 +159,7 @@ export function StockPrediction() {
                 type="button"
                 onClick={() => setHorizon(h)}
                 className={`rounded-full px-3 py-1 text-xs font-semibold transition-colors ${
-                  horizon === h ? 'bg-[#00E59B] text-slate-950' : 'text-slate-400 hover:text-white'
+                  horizon === h ? 'bg-[#38BDF8] text-slate-950' : 'text-slate-400 hover:text-white'
                 }`}
               >
                 {h}D
@@ -171,7 +171,7 @@ export function StockPrediction() {
 
       {loading ? (
         <div className="atelier-panel flex h-80 flex-col items-center justify-center rounded-2xl p-8">
-          <BrainCircuit className="h-8 w-8 animate-pulse text-[#00E59B]" />
+          <BrainCircuit className="h-8 w-8 animate-pulse text-[#38BDF8]" />
           <p className="mt-3 text-sm font-medium text-slate-300">
             Training {MODELS.find((m) => m.id === model)?.label} on {activeSymbol} chronological split...
           </p>
@@ -200,7 +200,7 @@ export function StockPrediction() {
                 </div>
                 <span
                   className={`mt-1 block text-xs font-semibold font-mono-num ${
-                    isUp ? 'text-[#00E59B]' : 'text-rose-400'
+                    isUp ? 'text-[#38BDF8]' : 'text-rose-400'
                   }`}
                 >
                   {isUp ? '+' : ''}
@@ -210,7 +210,7 @@ export function StockPrediction() {
 
               <div className="atelier-panel rounded-2xl p-4">
                 <span className="text-xs text-slate-400">Model Confidence</span>
-                <div className="mt-2 text-xl font-bold text-[#00E59B]">
+                <div className="mt-2 text-xl font-bold text-[#38BDF8]">
                   <AnimatedNumber value={data.confidence_score} decimals={1} suffix="%" />
                 </div>
                 <span className="mt-1 block text-[11px] text-slate-400">{data.model_label}</span>
@@ -273,7 +273,7 @@ export function StockPrediction() {
                       type="monotone"
                       dataKey="historical"
                       name="Actual Close (INR)"
-                      stroke="#00E59B"
+                      stroke="#38BDF8"
                       strokeWidth={2.2}
                       dot={false}
                       connectNulls={false}
@@ -333,7 +333,7 @@ export function StockPrediction() {
                         }}
                       />
                       <Legend />
-                      <Line type="monotone" dataKey="actual_price" name="Actual" stroke="#00E59B" dot={false} />
+                      <Line type="monotone" dataKey="actual_price" name="Actual" stroke="#38BDF8" dot={false} />
                       <Line type="monotone" dataKey="predicted_price" name="Predicted" stroke="#38BDF8" dot={false} />
                     </LineChart>
                   </ResponsiveContainer>
@@ -342,13 +342,13 @@ export function StockPrediction() {
 
               <div className="atelier-panel rounded-2xl p-5">
                 <div className="flex items-center gap-2 text-sm font-bold text-white">
-                  <Info className="h-4 w-4 text-[#00E59B]" />
+                  <Info className="h-4 w-4 text-[#38BDF8]" />
                   Model Limitations &amp; Disclosure
                 </div>
                 <ul className="mt-3 space-y-2 text-xs leading-relaxed text-slate-300">
                   {data.limitations.map((lim, i) => (
                     <li key={i} className="flex gap-2">
-                      <span className="text-[#00E59B]">•</span>
+                      <span className="text-[#38BDF8]">•</span>
                       <span>{lim}</span>
                     </li>
                   ))}

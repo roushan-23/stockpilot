@@ -14,14 +14,14 @@ export const IN_FLIGHT_TIMELINE: ExecutionStepRecord[] = [
 ]
 
 function StatusIcon({ status }: { status: ExecutionStepRecord['status'] }) {
-  if (status === 'success') return <CheckCircle2 className="h-3.5 w-3.5 shrink-0 text-[#00E59B]" />
+  if (status === 'success') return <CheckCircle2 className="h-3.5 w-3.5 shrink-0 text-[#38BDF8]" />
   if (status === 'failed') return <AlertCircle className="h-3.5 w-3.5 shrink-0 text-rose-400" />
-  if (status === 'running') return <Loader2 className="h-3.5 w-3.5 shrink-0 animate-spin text-[#00E59B]" />
+  if (status === 'running') return <Loader2 className="h-3.5 w-3.5 shrink-0 animate-spin text-[#38BDF8]" />
   return <MinusCircle className="h-3.5 w-3.5 shrink-0 text-slate-600" />
 }
 
 function statusPill(status: ExecutionStepRecord['status']): string {
-  if (status === 'success') return 'bg-[#00E59B]/15 text-[#00E59B]'
+  if (status === 'success') return 'bg-[#38BDF8]/15 text-[#38BDF8]'
   if (status === 'failed') return 'bg-rose-500/15 text-rose-400'
   if (status === 'running') return 'bg-sky-500/15 text-sky-300'
   return 'bg-white/[0.04] text-slate-500'

@@ -15,7 +15,7 @@ import { compareStocks } from '../services/api'
 import type { StockComparisonResponse } from '../types/phase5'
 
 const ALL_SYMBOLS = ['RELIANCE.NS', 'TCS.NS', 'HDFCBANK.NS', 'INFY.NS', 'ICICIBANK.NS', 'SBIN.NS']
-const LINE_COLORS = ['#00E59B', '#38BDF8', '#FFB020', '#A855F7', '#FF4D6D']
+const LINE_COLORS = ['#38BDF8', '#38BDF8', '#FFB020', '#A855F7', '#FF4D6D']
 
 export function StockComparison() {
   const [selected, setSelected] = useState<string[]>(['RELIANCE.NS', 'TCS.NS', 'HDFCBANK.NS'])
@@ -59,11 +59,11 @@ export function StockComparison() {
   return (
     <div className="space-y-6">
       <div>
-        <span className="text-[11px] font-semibold tracking-widest text-[#00E59B] uppercase">
+        <span className="text-[11px] font-semibold tracking-widest text-[#38BDF8] uppercase">
           Quant Lab
         </span>
         <h1 className="mt-1 text-2xl font-bold tracking-tight text-white">
-          Stock <span className="font-editorial font-normal italic text-[#00E59B]">Comparison</span>
+          Stock <span className="font-editorial font-normal italic text-[#38BDF8]">Comparison</span>
         </h1>
         <p className="text-xs text-slate-400">
           Compare 2 to 5 NSE stocks on Market Cap, P/E Ratio, Revenue, Net Profit, and 1Y normalized alpha.
@@ -82,7 +82,7 @@ export function StockComparison() {
               onClick={() => toggleSymbol(sym)}
               className={`rounded-full px-3.5 py-1.5 text-xs font-semibold transition-colors ${
                 active
-                  ? 'bg-[#00E59B] text-slate-950'
+                  ? 'bg-[#38BDF8] text-slate-950'
                   : 'border border-white/10 bg-[#070B14] text-slate-300 hover:border-white/25'
               }`}
             >
@@ -94,7 +94,7 @@ export function StockComparison() {
 
       {loading ? (
         <div className="atelier-panel flex h-72 items-center justify-center rounded-2xl">
-          <GitCompare className="h-7 w-7 animate-pulse text-[#00E59B]" />
+          <GitCompare className="h-7 w-7 animate-pulse text-[#38BDF8]" />
         </div>
       ) : error ? (
         <div className="atelier-panel rounded-2xl border-rose-500/30 p-6 text-center">
@@ -191,7 +191,7 @@ export function StockComparison() {
                           </td>
                           <td
                             className={`py-3 text-right font-semibold font-mono-num ${
-                              pos ? 'text-[#00E59B]' : 'text-rose-400'
+                              pos ? 'text-[#38BDF8]' : 'text-rose-400'
                             }`}
                           >
                             {pos ? '+' : ''}

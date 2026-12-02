@@ -77,7 +77,7 @@ export function MarketDashboard({ onNavigate }: MarketDashboardProps) {
         <button
           type="button"
           onClick={() => void loadOverview(true)}
-          className="mt-4 inline-flex items-center gap-2 rounded-full bg-[#00E59B] px-5 py-2 text-sm font-semibold text-slate-950"
+          className="mt-4 inline-flex items-center gap-2 rounded-full bg-[#38BDF8] px-5 py-2 text-sm font-semibold text-slate-950"
         >
           <RefreshCw className="h-4 w-4" />
           Retry Connection
@@ -98,21 +98,21 @@ export function MarketDashboard({ onNavigate }: MarketDashboardProps) {
       {/* Editorial Cockpit Header */}
       <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
         <div>
-          <span className="text-[11px] font-semibold tracking-widest text-[#00E59B] uppercase">
+          <span className="text-[11px] font-semibold tracking-widest text-[#38BDF8] uppercase">
             Live Market Telemetry
           </span>
-          <h1 className="mt-1 text-2xl font-bold tracking-tight text-white sm:text-3xl">
-            Indian Equity <span className="font-editorial font-normal italic text-[#00E59B]">Pulse</span>
+          <h1 className="mt-1 font-display text-2xl font-bold tracking-tight text-white sm:text-3xl">
+            Alpha Equity <span className="text-[#38BDF8]">Overview</span>
           </h1>
         </div>
 
         <div className="flex flex-wrap items-center gap-2.5">
           {overview && (
             <span
-              className={`rounded-full px-3 py-1 text-xs font-semibold ${
+              className={`rounded-lg px-3 py-1.5 text-xs font-semibold ${
                 overview.is_demo_data
                   ? 'bg-amber-500/15 text-amber-300 ring-1 ring-amber-500/30'
-                  : 'bg-[#00E59B]/10 text-[#00E59B] ring-1 ring-[#00E59B]/30'
+                  : 'bg-[#38BDF8]/10 text-[#38BDF8] ring-1 ring-[#38BDF8]/30'
               }`}
             >
               {overview.is_demo_data ? 'DEMO DATA' : `Feed: ${overview.data_source}`}
@@ -120,15 +120,15 @@ export function MarketDashboard({ onNavigate }: MarketDashboardProps) {
           )}
           <motion.button
             type="button"
-            whileTap={{ scale: 0.96 }}
+            whileTap={{ scale: 0.97 }}
             onClick={() => setAutoRefresh((prev) => !prev)}
-            className={`inline-flex items-center gap-1.5 rounded-full border px-3.5 py-1.5 text-xs font-semibold transition-colors ${
+            className={`inline-flex items-center gap-1.5 rounded-lg border px-3.5 py-1.5 text-xs font-semibold transition-colors ${
               autoRefresh
-                ? 'border-[#00E59B]/40 bg-[#00E59B]/10 text-[#00E59B]'
+                ? 'border-[#38BDF8]/40 bg-[#38BDF8]/10 text-[#38BDF8]'
                 : 'border-white/10 bg-[#0D1322] text-slate-400'
             }`}
           >
-            <Radio className={`h-3.5 w-3.5 ${autoRefresh ? 'animate-pulse text-[#00E59B]' : ''}`} />
+            <Radio className={`h-3.5 w-3.5 ${autoRefresh ? 'animate-pulse text-[#38BDF8]' : ''}`} />
             {autoRefresh ? 'Live 30s' : 'Paused'}
           </motion.button>
           <motion.button
@@ -136,7 +136,7 @@ export function MarketDashboard({ onNavigate }: MarketDashboardProps) {
             whileTap={{ scale: 0.95 }}
             onClick={() => void loadOverview(true)}
             disabled={loadingOverview}
-            className="inline-flex items-center gap-1.5 rounded-full border border-white/10 bg-[#0D1322] px-3.5 py-1.5 text-xs font-semibold text-slate-200 transition-colors hover:border-[#00E59B]/40 hover:text-white disabled:opacity-50"
+            className="inline-flex items-center gap-1.5 rounded-full border border-white/10 bg-[#0D1322] px-3.5 py-1.5 text-xs font-semibold text-slate-200 transition-colors hover:border-[#38BDF8]/40 hover:text-white disabled:opacity-50"
           >
             <RefreshCw className={`h-3.5 w-3.5 ${loadingOverview ? 'animate-spin' : ''}`} />
             Sync
@@ -193,7 +193,7 @@ export function MarketDashboard({ onNavigate }: MarketDashboardProps) {
                     <button
                       type="button"
                       onClick={() => onNavigate('heatmap')}
-                      className="inline-flex items-center gap-1 rounded-full border border-white/10 px-2.5 py-1 text-[11px] font-semibold text-[#00E59B] hover:border-[#00E59B]/40"
+                      className="inline-flex items-center gap-1 rounded-full border border-white/10 px-2.5 py-1 text-[11px] font-semibold text-[#38BDF8] hover:border-[#38BDF8]/40"
                     >
                       <Flame className="h-3 w-3" />
                       Heatmap
@@ -218,7 +218,7 @@ export function MarketDashboard({ onNavigate }: MarketDashboardProps) {
                         cy="50"
                         r="44"
                         fill="none"
-                        stroke="#00E59B"
+                        stroke="#38BDF8"
                         strokeWidth="8"
                         strokeLinecap="round"
                         strokeDasharray={circumference}
@@ -243,7 +243,7 @@ export function MarketDashboard({ onNavigate }: MarketDashboardProps) {
                   <div className="space-y-3 text-xs">
                     <div>
                       <div className="text-slate-400">Gainers</div>
-                      <div className="text-lg font-bold text-[#00E59B] font-mono-num">
+                      <div className="text-lg font-bold text-[#38BDF8] font-mono-num">
                         ▲ {advancers}
                       </div>
                     </div>
@@ -272,7 +272,7 @@ export function MarketDashboard({ onNavigate }: MarketDashboardProps) {
                       whileHover={{ x: 2 }}
                       whileTap={{ scale: 0.95 }}
                       onClick={() => onNavigate('prediction')}
-                      className="flex h-8 w-8 items-center justify-center rounded-full bg-[#00E59B] text-slate-950"
+                      className="flex h-8 w-8 items-center justify-center rounded-full bg-[#38BDF8] text-slate-950"
                       aria-label="Go to AI Stock Prediction"
                     >
                       <ArrowRight className="h-4 w-4" />

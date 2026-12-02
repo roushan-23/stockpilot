@@ -101,7 +101,7 @@ export default function App() {
     <MotionConfig reducedMotion="user">
       <div className="quant-grid-bg flex min-h-screen flex-col text-slate-100">
         {/* Editorial Masthead */}
-        <header className="sticky top-0 z-30 flex h-16 items-center justify-between border-b border-white/[0.07] bg-[#06090F]/85 px-4 backdrop-blur-xl sm:px-8">
+        <header className="sticky top-0 z-30 flex h-16 items-center justify-between border-b border-white/[0.07] bg-[#050A14]/85 px-4 backdrop-blur-xl sm:px-8">
           <div className="flex items-center gap-4">
             <button
               type="button"
@@ -111,19 +111,21 @@ export default function App() {
               <motion.div
                 whileHover={{ rotate: 8, scale: 1.06 }}
                 transition={{ type: 'spring', stiffness: 420, damping: 20 }}
-                className="flex h-9 w-9 items-center justify-center rounded-xl border border-[#00E59B]/35 bg-[#00E59B]/10 text-[#00E59B]"
+                className="flex h-9 w-9 items-center justify-center rounded-xl border border-[#38BDF8]/35 bg-[#38BDF8]/10 text-[#38BDF8]"
               >
                 <BarChart3 className="h-5 w-5" />
               </motion.div>
               <div>
-                <div className="flex items-baseline gap-1.5">
+                <div className="flex items-center gap-1.5">
                   <span className="font-display text-base font-bold tracking-tight text-white">
                     StockPilot
                   </span>
-                  <span className="font-editorial text-sm italic text-[#00E59B]">Atelier</span>
+                  <span className="rounded bg-[#38BDF8]/15 px-1.5 py-0.5 text-[9px] font-bold tracking-wider text-[#38BDF8] uppercase">
+                    PRO
+                  </span>
                 </div>
                 <span className="block text-[10px] font-medium tracking-widest text-slate-500 uppercase">
-                  Indian Quant Intelligence
+                  Alpha Equity Terminal
                 </span>
               </div>
             </button>
@@ -132,34 +134,34 @@ export default function App() {
           <div className="flex items-center gap-2.5">
             <motion.button
               type="button"
-              whileHover={{ scale: 1.02 }}
+              whileHover={{ scale: 1.01 }}
               whileTap={{ scale: 0.98 }}
               onClick={() => setPaletteOpen(true)}
-              className="hidden items-center gap-2.5 rounded-full border border-white/10 bg-[#0D1322] px-3.5 py-1.5 text-xs text-slate-300 transition-colors hover:border-[#00E59B]/40 hover:text-white md:inline-flex"
+              className="hidden items-center gap-2.5 rounded-lg border border-white/10 bg-[#0B1324] px-3 py-1.5 text-xs text-slate-300 transition-colors hover:border-[#38BDF8]/40 hover:text-white md:inline-flex"
             >
-              <Command className="h-3.5 w-3.5 text-[#00E59B]" />
+              <Command className="h-3.5 w-3.5 text-[#38BDF8]" />
               <span>Quick Jump</span>
               <kbd className="rounded bg-white/10 px-1.5 py-0.5 text-[10px] font-mono-num text-slate-300">
                 Ctrl K
               </kbd>
             </motion.button>
 
-            <span className="hidden items-center gap-1.5 rounded-full border border-white/10 bg-[#0D1322] px-3 py-1.5 text-[11px] font-semibold text-[#00E59B] sm:inline-flex">
-              <span className="animate-live-dot h-1.5 w-1.5 rounded-full bg-[#00E59B]" />
+            <span className="hidden items-center gap-1.5 rounded-lg border border-white/10 bg-[#0B1324] px-2.5 py-1.5 text-[11px] font-semibold text-[#38BDF8] sm:inline-flex">
+              <span className="animate-live-dot h-1.5 w-1.5 rounded-full bg-[#38BDF8]" />
               NSE · BSE
             </span>
 
             {user ? (
               <div className="flex items-center gap-2">
-                <span className="inline-flex items-center gap-1.5 rounded-full border border-white/10 bg-[#0D1322] px-3 py-1.5 text-xs text-slate-200">
-                  <UserIcon className="h-3.5 w-3.5 text-[#00E59B]" />
+                <span className="inline-flex items-center gap-1.5 rounded-lg border border-white/10 bg-[#0B1324] px-3 py-1.5 text-xs text-slate-200">
+                  <UserIcon className="h-3.5 w-3.5 text-[#38BDF8]" />
                   <span className="max-w-[110px] truncate font-medium">{user.full_name}</span>
                 </span>
                 <motion.button
                   type="button"
-                  whileTap={{ scale: 0.95 }}
+                  whileTap={{ scale: 0.97 }}
                   onClick={handleLogout}
-                  className="inline-flex items-center gap-1 rounded-full border border-white/10 bg-[#0D1322] px-3 py-1.5 text-xs text-slate-300 hover:border-rose-500/40 hover:text-rose-300"
+                  className="inline-flex items-center gap-1 rounded-lg border border-white/10 bg-[#0B1324] px-3 py-1.5 text-xs text-slate-300 hover:border-rose-500/40 hover:text-rose-300"
                 >
                   <LogOut className="h-3.5 w-3.5" />
                   <span className="hidden sm:inline">Logout</span>
@@ -168,10 +170,9 @@ export default function App() {
             ) : (
               <motion.button
                 type="button"
-                whileHover={{ scale: 1.03 }}
-                whileTap={{ scale: 0.96 }}
+                whileTap={{ scale: 0.97 }}
                 onClick={() => setAuthOpen(true)}
-                className="inline-flex items-center gap-1.5 rounded-full bg-[#00E59B] px-4 py-1.5 text-xs font-bold text-slate-950 shadow-md shadow-[#00E59B]/20 hover:bg-[#19f0aa]"
+                className="inline-flex items-center gap-1.5 rounded-lg bg-[#38BDF8] px-3.5 py-1.5 text-xs font-bold text-slate-950 transition-colors hover:bg-[#7DD3FC]"
               >
                 <LogIn className="h-3.5 w-3.5" />
                 Sign In

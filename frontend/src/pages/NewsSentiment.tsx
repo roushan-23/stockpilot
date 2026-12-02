@@ -8,7 +8,7 @@ import type { NewsSentimentResponse, SentimentLabel } from '../types/phase3'
 const QUICK_SYMBOLS = ['RELIANCE.NS', 'TCS.NS', 'HDFCBANK.NS', 'INFY.NS', 'ICICIBANK.NS', 'SBIN.NS']
 
 function sentimentBadge(label: SentimentLabel): string {
-  if (label === 'positive') return 'bg-[#00E59B]/15 text-[#00E59B] ring-1 ring-[#00E59B]/35'
+  if (label === 'positive') return 'bg-[#38BDF8]/15 text-[#38BDF8] ring-1 ring-[#38BDF8]/35'
   if (label === 'negative') return 'bg-rose-500/15 text-rose-400 ring-1 ring-rose-500/35'
   return 'bg-white/[0.08] text-slate-300 ring-1 ring-white/15'
 }
@@ -50,11 +50,11 @@ export function NewsSentiment() {
     <div className="space-y-6">
       <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
         <div>
-          <span className="text-[11px] font-semibold tracking-widest text-[#00E59B] uppercase">
+          <span className="text-[11px] font-semibold tracking-widest text-[#38BDF8] uppercase">
             Media Telemetry
           </span>
           <h1 className="mt-1 text-2xl font-bold tracking-tight text-white">
-            News <span className="font-editorial font-normal italic text-[#00E59B]">Sentiment</span>
+            News <span className="font-editorial font-normal italic text-[#38BDF8]">Sentiment</span>
           </h1>
           <p className="text-xs text-slate-400">
             Financial headlines classified into positive, neutral, and negative polarity scores.
@@ -69,13 +69,13 @@ export function NewsSentiment() {
               value={symbolInput}
               onChange={(e) => setSymbolInput(e.target.value)}
               placeholder="e.g. TCS.NS"
-              className="w-56 rounded-full border border-white/10 bg-[#0D1322] py-2 pr-3.5 pl-9 text-sm text-white placeholder-slate-500 focus:border-[#00E59B] focus:outline-none"
+              className="w-56 rounded-full border border-white/10 bg-[#0D1322] py-2 pr-3.5 pl-9 text-sm text-white placeholder-slate-500 focus:border-[#38BDF8] focus:outline-none"
             />
           </div>
           <motion.button
             type="submit"
             whileTap={{ scale: 0.96 }}
-            className="rounded-full bg-[#00E59B] px-5 py-2 text-sm font-bold text-slate-950 hover:bg-[#19f0aa]"
+            className="rounded-full bg-[#38BDF8] px-5 py-2 text-sm font-bold text-slate-950 hover:bg-[#7DD3FC]"
           >
             Analyze News
           </motion.button>
@@ -93,7 +93,7 @@ export function NewsSentiment() {
             }}
             className={`rounded-full px-3 py-1 text-xs font-semibold transition-colors ${
               activeSymbol === sym
-                ? 'bg-[#00E59B]/20 text-[#00E59B] ring-1 ring-[#00E59B]/40'
+                ? 'bg-[#38BDF8]/20 text-[#38BDF8] ring-1 ring-[#38BDF8]/40'
                 : 'bg-white/[0.04] text-slate-400 hover:text-white'
             }`}
           >
@@ -104,7 +104,7 @@ export function NewsSentiment() {
 
       {loading ? (
         <div className="atelier-panel flex h-64 items-center justify-center rounded-2xl">
-          <Newspaper className="h-7 w-7 animate-pulse text-[#00E59B]" />
+          <Newspaper className="h-7 w-7 animate-pulse text-[#38BDF8]" />
         </div>
       ) : error ? (
         <div className="atelier-panel rounded-2xl border-rose-500/30 p-6 text-center">
@@ -134,7 +134,7 @@ export function NewsSentiment() {
 
               <div className="atelier-panel rounded-2xl p-4">
                 <span className="text-xs text-slate-400">Positive Articles</span>
-                <div className="mt-2 text-2xl font-bold text-[#00E59B]">
+                <div className="mt-2 text-2xl font-bold text-[#38BDF8]">
                   <AnimatedNumber value={data.positive_count} decimals={0} />
                 </div>
               </div>
@@ -163,7 +163,7 @@ export function NewsSentiment() {
                   className={`rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${
                     data.is_demo_data
                       ? 'bg-amber-500/15 text-amber-300 ring-1 ring-amber-500/30'
-                      : 'bg-[#00E59B]/15 text-[#00E59B] ring-1 ring-[#00E59B]/30'
+                      : 'bg-[#38BDF8]/15 text-[#38BDF8] ring-1 ring-[#38BDF8]/30'
                   }`}
                 >
                   {data.is_demo_data ? 'DEMO DATA' : data.data_source}
@@ -184,7 +184,7 @@ export function NewsSentiment() {
                         href={article.url}
                         target="_blank"
                         rel="noreferrer"
-                        className="group flex items-start gap-1.5 text-sm font-semibold text-white hover:text-[#00E59B]"
+                        className="group flex items-start gap-1.5 text-sm font-semibold text-white hover:text-[#38BDF8]"
                       >
                         <span>{article.title}</span>
                         <ExternalLink className="mt-0.5 h-3.5 w-3.5 shrink-0 opacity-60 group-hover:opacity-100" />

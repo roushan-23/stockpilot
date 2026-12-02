@@ -18,7 +18,7 @@ export interface TechnicalCardData {
 export function TechnicalAnalysisCard({ data }: { data: TechnicalCardData }) {
   const badgeClass =
     data.overall_signal === 'BUY'
-      ? 'bg-[#00E59B]/15 text-[#00E59B] ring-1 ring-[#00E59B]/40'
+      ? 'bg-[#38BDF8]/15 text-[#38BDF8] ring-1 ring-[#38BDF8]/40'
       : data.overall_signal === 'SELL'
         ? 'bg-rose-500/15 text-rose-400 ring-1 ring-rose-500/40'
         : 'bg-amber-500/15 text-amber-300 ring-1 ring-amber-500/40'
@@ -44,21 +44,21 @@ export function TechnicalAnalysisCard({ data }: { data: TechnicalCardData }) {
       </div>
 
       <div className="mt-2.5 grid grid-cols-2 gap-2 text-[11px] sm:grid-cols-4">
-        <div className="rounded-lg bg-[#06090F] p-2">
+        <div className="rounded-lg bg-[#050A14] p-2">
           <div className="text-[10px] text-slate-400">RSI (14)</div>
           <div className="font-bold text-white font-mono-num">{data.rsi_14.toFixed(2)}</div>
         </div>
-        <div className="rounded-lg bg-[#06090F] p-2">
+        <div className="rounded-lg bg-[#050A14] p-2">
           <div className="text-[10px] text-slate-400">MACD</div>
           <div className="font-bold text-white font-mono-num">{data.macd.toFixed(2)}</div>
         </div>
-        <div className="rounded-lg bg-[#06090F] p-2">
+        <div className="rounded-lg bg-[#050A14] p-2">
           <div className="text-[10px] text-slate-400">SMA 20 / 50</div>
           <div className="font-bold text-white font-mono-num">
             {data.sma_20.toFixed(0)} / {data.sma_50.toFixed(0)}
           </div>
         </div>
-        <div className="rounded-lg bg-[#06090F] p-2">
+        <div className="rounded-lg bg-[#050A14] p-2">
           <div className="text-[10px] text-slate-400">Volume Ratio</div>
           <div className="font-bold text-white font-mono-num">{data.volume_ratio.toFixed(2)}x</div>
         </div>

@@ -41,11 +41,11 @@ export function StockScreener() {
   return (
     <div className="space-y-6">
       <div>
-        <span className="text-[11px] font-semibold tracking-widest text-[#00E59B] uppercase">
+        <span className="text-[11px] font-semibold tracking-widest text-[#38BDF8] uppercase">
           Equity Discovery
         </span>
         <h1 className="mt-1 text-2xl font-bold tracking-tight text-white">
-          Stock <span className="font-editorial font-normal italic text-[#00E59B]">Screener</span>
+          Stock <span className="font-editorial font-normal italic text-[#38BDF8]">Screener</span>
         </h1>
         <p className="text-xs text-slate-400">
           Filter NIFTY 50 stocks by sector, price range, P/E ratio, and daily momentum.
@@ -61,7 +61,7 @@ export function StockScreener() {
           <select
             value={sector}
             onChange={(e) => setSector(e.target.value)}
-            className="w-full rounded-xl border border-white/10 bg-[#070B14] px-3 py-2 text-sm text-white focus:border-[#00E59B] focus:outline-none"
+            className="w-full rounded-xl border border-white/10 bg-[#070B14] px-3 py-2 text-sm text-white focus:border-[#38BDF8] focus:outline-none"
           >
             <option value="all">All Sectors</option>
             {(data?.sectors ?? ['Banking', 'Energy', 'FMCG', 'Financials', 'IT', 'Infrastructure', 'Telecom']).map(
@@ -82,7 +82,7 @@ export function StockScreener() {
             value={minPrice}
             onChange={(e) => setMinPrice(e.target.value)}
             placeholder="0"
-            className="w-full rounded-xl border border-white/10 bg-[#070B14] px-3 py-2 text-sm text-white focus:border-[#00E59B] focus:outline-none"
+            className="w-full rounded-xl border border-white/10 bg-[#070B14] px-3 py-2 text-sm text-white focus:border-[#38BDF8] focus:outline-none"
           />
         </div>
 
@@ -94,7 +94,7 @@ export function StockScreener() {
             value={maxPrice}
             onChange={(e) => setMaxPrice(e.target.value)}
             placeholder="10000"
-            className="w-full rounded-xl border border-white/10 bg-[#070B14] px-3 py-2 text-sm text-white focus:border-[#00E59B] focus:outline-none"
+            className="w-full rounded-xl border border-white/10 bg-[#070B14] px-3 py-2 text-sm text-white focus:border-[#38BDF8] focus:outline-none"
           />
         </div>
 
@@ -106,7 +106,7 @@ export function StockScreener() {
             value={maxPe}
             onChange={(e) => setMaxPe(e.target.value)}
             placeholder="e.g. 30"
-            className="w-full rounded-xl border border-white/10 bg-[#070B14] px-3 py-2 text-sm text-white focus:border-[#00E59B] focus:outline-none"
+            className="w-full rounded-xl border border-white/10 bg-[#070B14] px-3 py-2 text-sm text-white focus:border-[#38BDF8] focus:outline-none"
           />
         </div>
 
@@ -115,7 +115,7 @@ export function StockScreener() {
           <select
             value={performance}
             onChange={(e) => setPerformance(e.target.value)}
-            className="w-full rounded-xl border border-white/10 bg-[#070B14] px-3 py-2 text-sm text-white focus:border-[#00E59B] focus:outline-none"
+            className="w-full rounded-xl border border-white/10 bg-[#070B14] px-3 py-2 text-sm text-white focus:border-[#38BDF8] focus:outline-none"
           >
             <option value="all">All</option>
             <option value="gainers">Gainers Only</option>
@@ -127,7 +127,7 @@ export function StockScreener() {
           <motion.button
             type="submit"
             whileTap={{ scale: 0.96 }}
-            className="inline-flex w-full items-center justify-center gap-1.5 rounded-full bg-[#00E59B] px-4 py-2 text-sm font-bold text-slate-950 hover:bg-[#19f0aa]"
+            className="inline-flex w-full items-center justify-center gap-1.5 rounded-full bg-[#38BDF8] px-4 py-2 text-sm font-bold text-slate-950 hover:bg-[#7DD3FC]"
           >
             <Filter className="h-4 w-4" />
             Apply
@@ -173,7 +173,7 @@ export function StockScreener() {
                     <td className="py-3 text-right font-mono-num">₹{s.price.toFixed(2)}</td>
                     <td
                       className={`py-3 text-right font-semibold font-mono-num ${
-                        s.change_percent >= 0 ? 'text-[#00E59B]' : 'text-rose-400'
+                        s.change_percent >= 0 ? 'text-[#38BDF8]' : 'text-rose-400'
                       }`}
                     >
                       {s.change_percent >= 0 ? '+' : ''}

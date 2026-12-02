@@ -1,5 +1,5 @@
 import { motion } from 'framer-motion'
-import { Activity, BarChart3, Bot, Briefcase, Sparkles, TrendingUp } from 'lucide-react'
+import { Activity, BarChart3, Bot, Briefcase, Terminal, TrendingUp } from 'lucide-react'
 import { useState, type ComponentType } from 'react'
 
 export type PromptCategory =
@@ -109,14 +109,14 @@ export function SmartPromptBar({ onSelectPrompt, compact = false }: SmartPromptB
               type="button"
               onClick={() => setActiveCat(cat.id)}
               className={`relative inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-[11px] font-semibold transition-colors ${
-                active ? 'text-slate-950' : 'border border-white/10 bg-[#0D1322] text-slate-300 hover:text-white'
+                active ? 'text-slate-950' : 'border border-white/10 bg-[#16171E] text-slate-300 hover:text-white'
               }`}
             >
               {active && (
                 <motion.span
                   layoutId="smartPromptCategoryPill"
                   transition={{ type: 'spring', stiffness: 420, damping: 32 }}
-                  className="absolute inset-0 rounded-full bg-[#38BDF8]"
+                  className="absolute inset-0 rounded-full bg-[#F59E0B]"
                 />
               )}
               <Icon className="relative z-10 h-3 w-3" />
@@ -137,10 +137,10 @@ export function SmartPromptBar({ onSelectPrompt, compact = false }: SmartPromptB
               whileHover={{ y: -2, scale: 1.01 }}
               whileTap={{ scale: 0.98 }}
               onClick={() => onSelectPrompt(item.query)}
-              className="rounded-xl border border-white/[0.08] bg-[#070B14]/85 p-3.5 text-left transition-colors hover:border-[#38BDF8]/40 hover:bg-[#0B1220]"
+              className="rounded-xl border border-white/[0.08] bg-[#0D0E12]/85 p-3.5 text-left transition-colors hover:border-[#F59E0B]/40 hover:bg-[#0B1220]"
             >
-              <div className="flex items-center gap-1.5 text-xs font-bold text-[#38BDF8]">
-                <Sparkles className="h-3 w-3 shrink-0" />
+              <div className="flex items-center gap-1.5 text-xs font-bold text-[#F59E0B]">
+                <Terminal className="h-3 w-3 shrink-0" />
                 <span>{item.title}</span>
               </div>
               <div className="mt-1 text-xs leading-relaxed text-slate-300">{item.query}</div>

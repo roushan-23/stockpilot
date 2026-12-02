@@ -20,7 +20,7 @@ export function SpatialSubRibbon({ activeTab, onSelectTab }: SpatialDockProps) {
         <p className="text-xs text-slate-400">{currentModule.tagline}</p>
       </div>
 
-      <div className="flex flex-wrap items-center gap-1 rounded-xl border border-white/[0.08] bg-[#0A1120] p-1">
+      <div className="flex flex-wrap items-center gap-1 rounded-xl border border-white/[0.08] bg-[#111217] p-1">
         {hubModules.map((mod) => {
           const Icon = mod.icon
           const active = mod.id === activeTab
@@ -37,7 +37,7 @@ export function SpatialSubRibbon({ activeTab, onSelectTab }: SpatialDockProps) {
                 <motion.span
                   layoutId="subRibbonActivePill"
                   transition={{ type: 'spring', stiffness: 420, damping: 32 }}
-                  className="absolute inset-0 rounded-lg bg-[#38BDF8]"
+                  className="absolute inset-0 rounded-lg bg-[#F59E0B]"
                 />
               )}
               <Icon className="relative z-10 h-3.5 w-3.5" />
@@ -66,7 +66,7 @@ export function SpatialBottomDock({ activeTab, onSelectTab }: SpatialDockProps) 
         animate={{ y: 0, opacity: 1 }}
         transition={{ type: 'spring', stiffness: 320, damping: 28 }}
         aria-label="Spatial hub navigation"
-        className="pointer-events-auto flex items-center gap-1 rounded-xl border border-white/10 bg-[#0A1120]/95 p-1.5 shadow-xl shadow-black/60 backdrop-blur-xl"
+        className="pointer-events-auto flex items-center gap-1 rounded-xl border border-white/10 bg-[#111217]/95 p-1.5 shadow-xl shadow-black/60 backdrop-blur-xl"
       >
         {HUBS.map((hub) => {
           const Icon = hub.icon
@@ -77,14 +77,14 @@ export function SpatialBottomDock({ activeTab, onSelectTab }: SpatialDockProps) 
               type="button"
               onClick={() => switchHub(hub.id)}
               className={`relative flex items-center gap-2 rounded-lg px-3.5 py-2 text-xs font-semibold transition-colors ${
-                active ? 'text-[#38BDF8]' : 'text-slate-400 hover:text-white'
+                active ? 'text-[#F59E0B]' : 'text-slate-400 hover:text-white'
               }`}
             >
               {active && (
                 <motion.span
                   layoutId="bottomDockActiveHub"
                   transition={{ type: 'spring', stiffness: 420, damping: 30 }}
-                  className="absolute inset-0 rounded-lg bg-[#38BDF8]/12 ring-1 ring-[#38BDF8]/35"
+                  className="absolute inset-0 rounded-lg bg-[#F59E0B]/12 ring-1 ring-[#F59E0B]/35"
                 />
               )}
               <Icon className="relative z-10 h-4 w-4" />

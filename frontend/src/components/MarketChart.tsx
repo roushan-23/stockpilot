@@ -28,7 +28,7 @@ export function MarketChart({ history, timeframe, onTimeframeChange, loading }: 
   const periodChange = lastClose - firstClose
   const periodChangePct = firstClose > 0 ? (periodChange / firstClose) * 100 : 0
   const isPositive = periodChange >= 0
-  const strokeColor = isPositive ? '#38BDF8' : '#FF4D6D'
+  const strokeColor = isPositive ? '#F59E0B' : '#FF4D6D'
 
   return (
     <div className="atelier-panel rounded-2xl p-5">
@@ -50,7 +50,7 @@ export function MarketChart({ history, timeframe, onTimeframeChange, loading }: 
               <AnimatedNumber value={lastClose} prefix="₹" className="text-2xl font-bold text-white" />
               <span
                 className={`text-xs font-semibold font-mono-num ${
-                  isPositive ? 'text-[#38BDF8]' : 'text-rose-400'
+                  isPositive ? 'text-[#F59E0B]' : 'text-rose-400'
                 }`}
               >
                 {isPositive ? '+' : ''}
@@ -61,14 +61,14 @@ export function MarketChart({ history, timeframe, onTimeframeChange, loading }: 
           )}
         </div>
 
-        <div className="flex items-center gap-1 rounded-full border border-white/10 bg-[#070B14] p-1">
+        <div className="flex items-center gap-1 rounded-full border border-white/10 bg-[#0D0E12] p-1">
           {TIMEFRAMES.map((tf) => (
             <button
               key={tf}
               type="button"
               onClick={() => onTimeframeChange(tf)}
               className={`rounded-full px-3 py-1 text-xs font-semibold transition-colors ${
-                timeframe === tf ? 'bg-[#38BDF8] text-slate-950' : 'text-slate-400 hover:text-white'
+                timeframe === tf ? 'bg-[#F59E0B] text-slate-950' : 'text-slate-400 hover:text-white'
               }`}
             >
               {tf}
@@ -79,7 +79,7 @@ export function MarketChart({ history, timeframe, onTimeframeChange, loading }: 
 
       {loading ? (
         <div className="mt-6 flex h-72 items-center justify-center">
-          <div className="h-8 w-8 animate-spin rounded-full border-2 border-[#38BDF8] border-t-transparent" />
+          <div className="h-8 w-8 animate-spin rounded-full border-2 border-[#F59E0B] border-t-transparent" />
         </div>
       ) : bars.length === 0 ? (
         <div className="mt-6 flex h-72 items-center justify-center text-sm text-slate-400">
@@ -167,7 +167,7 @@ export function MarketChart({ history, timeframe, onTimeframeChange, loading }: 
                     }}
                     formatter={(value: number) => [Number(value).toLocaleString('en-IN'), 'Volume']}
                   />
-                  <Bar dataKey="volume" fill="#38BDF8" fillOpacity={0.45} radius={[3, 3, 0, 0]} />
+                  <Bar dataKey="volume" fill="#F59E0B" fillOpacity={0.45} radius={[3, 3, 0, 0]} />
                 </BarChart>
               </ResponsiveContainer>
             </div>

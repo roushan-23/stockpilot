@@ -36,11 +36,11 @@ export function MarketHeatmap({ onNavigate }: MarketHeatmapProps) {
     <div className="space-y-6">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <span className="text-[11px] font-semibold tracking-widest text-[#38BDF8] uppercase">
+          <span className="text-[11px] font-semibold tracking-widest text-[#F59E0B] uppercase">
             Sector Matrix
           </span>
           <h1 className="mt-1 text-2xl font-bold tracking-tight text-white">
-            Market <span className="font-editorial font-normal italic text-[#38BDF8]">Heatmap</span>
+            Market <span className="font-editorial font-normal italic text-[#F59E0B]">Heatmap</span>
           </h1>
           <p className="text-xs text-slate-400">
             Interactive NIFTY 50 sector momentum — click any tile for live spotlight telemetry.

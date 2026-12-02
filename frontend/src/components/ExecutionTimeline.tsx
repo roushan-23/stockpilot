@@ -14,14 +14,14 @@ export const IN_FLIGHT_TIMELINE: ExecutionStepRecord[] = [
 ]
 
 function StatusIcon({ status }: { status: ExecutionStepRecord['status'] }) {
-  if (status === 'success') return <CheckCircle2 className="h-3.5 w-3.5 shrink-0 text-[#38BDF8]" />
+  if (status === 'success') return <CheckCircle2 className="h-3.5 w-3.5 shrink-0 text-[#F59E0B]" />
   if (status === 'failed') return <AlertCircle className="h-3.5 w-3.5 shrink-0 text-rose-400" />
-  if (status === 'running') return <Loader2 className="h-3.5 w-3.5 shrink-0 animate-spin text-[#38BDF8]" />
+  if (status === 'running') return <Loader2 className="h-3.5 w-3.5 shrink-0 animate-spin text-[#F59E0B]" />
   return <MinusCircle className="h-3.5 w-3.5 shrink-0 text-slate-600" />
 }
 
 function statusPill(status: ExecutionStepRecord['status']): string {
-  if (status === 'success') return 'bg-[#38BDF8]/15 text-[#38BDF8]'
+  if (status === 'success') return 'bg-[#F59E0B]/15 text-[#F59E0B]'
   if (status === 'failed') return 'bg-rose-500/15 text-rose-400'
   if (status === 'running') return 'bg-sky-500/15 text-sky-300'
   return 'bg-white/[0.04] text-slate-500'
@@ -36,7 +36,7 @@ export function ExecutionTimeline({ steps }: { steps: ExecutionStepRecord[] }) {
           initial={{ opacity: 0, x: -6 }}
           animate={{ opacity: 1, x: 0 }}
           transition={{ duration: 0.18, delay: idx * 0.03 }}
-          className="flex items-center justify-between gap-3 rounded-lg border border-white/[0.05] bg-[#070B14]/70 px-2.5 py-1.5 text-[11px]"
+          className="flex items-center justify-between gap-3 rounded-lg border border-white/[0.05] bg-[#0D0E12]/70 px-2.5 py-1.5 text-[11px]"
         >
           <div className="flex min-w-0 items-center gap-2">
             <StatusIcon status={step.status} />

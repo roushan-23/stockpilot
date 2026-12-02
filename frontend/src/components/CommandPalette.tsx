@@ -51,7 +51,7 @@ export function CommandPalette({ open, onClose, onSelectTab }: CommandPalettePro
             className="atelier-panel w-full max-w-xl overflow-hidden rounded-2xl"
           >
             <div className="flex items-center gap-3 border-b border-white/10 px-4 py-3.5">
-              <Search className="h-4 w-4 text-[#38BDF8]" />
+              <Search className="h-4 w-4 text-[#F59E0B]" />
               <input
                 type="text"
                 autoFocus
@@ -84,20 +84,20 @@ export function CommandPalette({ open, onClose, onSelectTab }: CommandPalettePro
                         setQuery('')
                         onClose()
                       }}
-                      className="group flex w-full items-center justify-between rounded-xl px-3 py-2.5 text-left transition-colors hover:bg-[#38BDF8]/10"
+                      className="group flex w-full items-center justify-between rounded-xl px-3 py-2.5 text-left transition-colors hover:bg-[#F59E0B]/10"
                     >
                       <div className="flex items-center gap-3">
-                        <div className="flex h-8 w-8 items-center justify-center rounded-lg border border-white/10 bg-[#0D1526] text-[#38BDF8]">
+                        <div className="flex h-8 w-8 items-center justify-center rounded-lg border border-white/10 bg-[#0D1526] text-[#F59E0B]">
                           <Icon className="h-4 w-4" />
                         </div>
                         <div>
-                          <div className="text-sm font-semibold text-white group-hover:text-[#38BDF8]">
+                          <div className="text-sm font-semibold text-white group-hover:text-[#F59E0B]">
                             {mod.label}
                           </div>
                           <div className="text-xs text-slate-400">{mod.tagline}</div>
                         </div>
                       </div>
-                      <ArrowRight className="h-4 w-4 text-slate-600 transition-transform group-hover:translate-x-0.5 group-hover:text-[#38BDF8]" />
+                      <ArrowRight className="h-4 w-4 text-slate-600 transition-transform group-hover:translate-x-0.5 group-hover:text-[#F59E0B]" />
                     </button>
                   )
                 })

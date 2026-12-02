@@ -17,7 +17,7 @@ import type { RiskAnalysisResponse } from '../types/phase5'
 const QUICK_SYMBOLS = ['RELIANCE.NS', 'TCS.NS', 'HDFCBANK.NS', 'INFY.NS', 'ICICIBANK.NS', 'SBIN.NS']
 
 function riskBadge(cat: 'Low' | 'Medium' | 'High'): string {
-  if (cat === 'Low') return 'bg-[#38BDF8]/15 text-[#38BDF8] ring-1 ring-[#38BDF8]/40'
+  if (cat === 'Low') return 'bg-[#F59E0B]/15 text-[#F59E0B] ring-1 ring-[#F59E0B]/40'
   if (cat === 'High') return 'bg-rose-500/15 text-rose-400 ring-1 ring-rose-500/40'
   return 'bg-amber-500/15 text-amber-300 ring-1 ring-amber-500/40'
 }
@@ -59,11 +59,11 @@ export function RiskAnalysis() {
     <div className="space-y-6">
       <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
         <div>
-          <span className="text-[11px] font-semibold tracking-widest text-[#38BDF8] uppercase">
+          <span className="text-[11px] font-semibold tracking-widest text-[#F59E0B] uppercase">
             Volatility &amp; Drawdown
           </span>
           <h1 className="mt-1 text-2xl font-bold tracking-tight text-white">
-            Risk <span className="font-editorial font-normal italic text-[#38BDF8]">Analysis</span>
+            Risk <span className="font-editorial font-normal italic text-[#F59E0B]">Analysis</span>
           </h1>
           <p className="text-xs text-slate-400">
             Volatility, maximum drawdown, 95% daily VaR, and transparent Low/Medium/High rules.
@@ -78,13 +78,13 @@ export function RiskAnalysis() {
               value={symbolInput}
               onChange={(e) => setSymbolInput(e.target.value)}
               placeholder="e.g. SBIN.NS"
-              className="w-56 rounded-full border border-white/10 bg-[#0D1322] py-2 pr-3.5 pl-9 text-sm text-white placeholder-slate-500 focus:border-[#38BDF8] focus:outline-none"
+              className="w-56 rounded-full border border-white/10 bg-[#16171E] py-2 pr-3.5 pl-9 text-sm text-white placeholder-slate-500 focus:border-[#F59E0B] focus:outline-none"
             />
           </div>
           <motion.button
             type="submit"
             whileTap={{ scale: 0.96 }}
-            className="rounded-full bg-[#38BDF8] px-5 py-2 text-sm font-bold text-slate-950 hover:bg-[#7DD3FC]"
+            className="rounded-full bg-[#F59E0B] px-5 py-2 text-sm font-bold text-slate-950 hover:bg-[#FBBF24]"
           >
             Assess Risk
           </motion.button>
@@ -102,7 +102,7 @@ export function RiskAnalysis() {
             }}
             className={`rounded-full px-3 py-1 text-xs font-semibold transition-colors ${
               activeSymbol === sym
-                ? 'bg-[#38BDF8]/20 text-[#38BDF8] ring-1 ring-[#38BDF8]/40'
+                ? 'bg-[#F59E0B]/20 text-[#F59E0B] ring-1 ring-[#F59E0B]/40'
                 : 'bg-white/[0.04] text-slate-400 hover:text-white'
             }`}
           >
@@ -113,7 +113,7 @@ export function RiskAnalysis() {
 
       {loading ? (
         <div className="atelier-panel flex h-64 items-center justify-center rounded-2xl">
-          <ShieldAlert className="h-7 w-7 animate-pulse text-[#38BDF8]" />
+          <ShieldAlert className="h-7 w-7 animate-pulse text-[#F59E0B]" />
         </div>
       ) : error ? (
         <div className="atelier-panel rounded-2xl border-rose-500/30 p-6 text-center">
@@ -196,13 +196,13 @@ export function RiskAnalysis() {
                 {data.rules_evaluated.map((r) => (
                   <div
                     key={r.rule}
-                    className="flex flex-col justify-between gap-2 rounded-xl border border-white/[0.07] bg-[#070B14]/80 px-4 py-3 sm:flex-row sm:items-center"
+                    className="flex flex-col justify-between gap-2 rounded-xl border border-white/[0.07] bg-[#0D0E12]/80 px-4 py-3 sm:flex-row sm:items-center"
                   >
                     <div>
                       <div className="text-sm font-semibold text-white">{r.rule}</div>
                       <div className="text-xs text-slate-400">Rule: {r.threshold}</div>
                     </div>
-                    <span className="rounded-full bg-white/[0.07] px-3 py-1 text-xs font-bold text-[#38BDF8] font-mono-num">
+                    <span className="rounded-full bg-white/[0.07] px-3 py-1 text-xs font-bold text-[#F59E0B] font-mono-num">
                       {r.observed}
                     </span>
                   </div>

@@ -1,17 +1,20 @@
 import { AnimatePresence, motion } from 'framer-motion'
 import {
   Bot,
+  Brain,
   Check,
   ChevronDown,
   Copy,
   Cpu,
   Download,
+  History,
   RotateCcw,
   Send,
   ShieldCheck,
   Sparkles,
   Trash2,
   User as UserIcon,
+  X,
 } from 'lucide-react'
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { AIInlineArtifacts } from '../components/AIInlineArtifacts'
@@ -29,10 +32,36 @@ interface ChatMessage {
   meta?: AnalystChatResponse
 }
 
+interface ResearchSession {
+  id: string
+  title: string
+  updatedAt: string
+  activeSymbol: string | null
+  messages: ChatMessage[]
+}
+
+const STORAGE_KEY = 'stockpilot_ai_sessions_v1'
+
+function loadStoredSessions(): ResearchSession[] {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY)
+    if (!raw) return []
+    const parsed = JSON.parse(raw) as ResearchSession[]
+    return Array.isArray(parsed) ? parsed.slice(0, 15) : []
+  } catch {
+    return []
+  }
+}
+
 export function AIAnalyst() {
+  const [sessions, setSessions] = useState<ResearchSession[]>(() => loadStoredSessions())
+  const [activeSessionId, setActiveSessionId] = useState<string>(() => `sess-${Date.now()}`)
+  const [messages, setMessages] = useState<ChatMessage[]>([])
+  const [contextSymbol, setContextSymbol] = useState<string | null>(null)
+  const [memoryEnabled, setMemoryEnabled] = useState<boolean>(true)
+  const [historyOpen, setHistoryOpen] = useState<boolean>(false)
   const [question, setQuestion] = useState('')
   const [loading, setLoading] = useState(false)
-  const [messages, setMessages] = useState<ChatMessage[]>([])
   const [openTraceIds, setOpenTraceIds] = useState<Record<string, boolean>>({})
   const [copiedId, setCopiedId] = useState<string | null>(null)
   const scrollRef = useRef<HTMLDivElement | null>(null)
@@ -40,6 +69,31 @@ export function AIAnalyst() {
   useEffect(() => {
     scrollRef.current?.scrollTo({ top: scrollRef.current.scrollHeight, behavior: 'smooth' })
   }, [messages, loading])
+
+  // Persist active conversation to localStorage whenever messages update
+  useEffect(() => {
+    if (messages.length === 0) return
+    const firstUser = messages.find((m) => m.role === 'user')?.content ?? 'Research Session'
+    const title = firstUser.length > 48 ? `${firstUser.slice(0, 48)}…` : firstUser
+
+    setSessions((prev) => {
+      const updatedSession: ResearchSession = {
+        id: activeSessionId,
+        title,
+        updatedAt: new Date().toISOString(),
+        activeSymbol: contextSymbol,
+        messages,
+      }
+      const others = prev.filter((s) => s.id !== activeSessionId)
+      const next = [updatedSession, ...others].slice(0, 15)
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(next))
+      } catch {
+        // Ignore storage quota errors
+      }
+      return next
+    })
+  }, [messages, activeSessionId, contextSymbol])
 
   const sendQuestion = async (qText: string) => {
     const trimmed = qText.trim()
@@ -52,15 +106,21 @@ export function AIAnalyst() {
       content: trimmed,
       timestamp: nowStr,
     }
-    const historyPayload = messages.slice(-6).map((m) => ({ role: m.role, content: m.content }))
+    const historyPayload = memoryEnabled
+      ? messages.slice(-6).map((m) => ({ role: m.role, content: m.content }))
+      : []
+    const symbolArg = memoryEnabled && contextSymbol ? contextSymbol : 'AUTO'
 
     setMessages((prev) => [...prev, userMsg])
     setQuestion('')
     setLoading(true)
 
     try {
-      const res = await askStockAnalyst('AUTO', trimmed, historyPayload)
+      const res = await askStockAnalyst(symbolArg, trimmed, historyPayload)
       const msgId = `a-${Date.now()}`
+      if (res.symbol) {
+        setContextSymbol(res.symbol)
+      }
       setMessages((prev) => [
         ...prev,
         {
@@ -90,6 +150,35 @@ export function AIAnalyst() {
   const handleSubmit = (e: FormEvent) => {
     e.preventDefault()
     void sendQuestion(question)
+  }
+
+  const handleNewSession = () => {
+    setActiveSessionId(`sess-${Date.now()}`)
+    setMessages([])
+    setContextSymbol(null)
+    setHistoryOpen(false)
+  }
+
+  const handleLoadSession = (sess: ResearchSession) => {
+    setActiveSessionId(sess.id)
+    setMessages(sess.messages)
+    setContextSymbol(sess.activeSymbol)
+    setHistoryOpen(false)
+  }
+
+  const handleDeleteSession = (sessId: string) => {
+    setSessions((prev) => {
+      const next = prev.filter((s) => s.id !== sessId)
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(next))
+      } catch {
+        // Ignore
+      }
+      return next
+    })
+    if (sessId === activeSessionId) {
+      handleNewSession()
+    }
   }
 
   const handleCopy = (id: string, text: string) => {
@@ -151,38 +240,135 @@ export function AIAnalyst() {
           </div>
         </div>
 
-        {messages.length > 0 && (
-          <div className="flex items-center gap-2">
-            <motion.button
-              type="button"
-              whileTap={{ scale: 0.95 }}
-              onClick={handleExportReport}
-              className="inline-flex items-center gap-1.5 rounded-full border border-white/10 bg-[#0D1322] px-3 py-1.5 text-xs font-semibold text-slate-300 hover:border-[#00E59B]/40 hover:text-[#00E59B]"
-            >
-              <Download className="h-3.5 w-3.5" />
-              Export
-            </motion.button>
-            <motion.button
-              type="button"
-              whileTap={{ scale: 0.95 }}
-              onClick={() => setMessages([])}
-              className="inline-flex items-center gap-1.5 rounded-full border border-white/10 bg-[#0D1322] px-3 py-1.5 text-xs font-semibold text-slate-300 hover:border-rose-500/40 hover:text-rose-300"
-            >
-              <Trash2 className="h-3.5 w-3.5" />
-              Clear
-            </motion.button>
-            <motion.button
-              type="button"
-              whileTap={{ scale: 0.95 }}
-              onClick={() => setMessages([])}
-              className="inline-flex items-center gap-1.5 rounded-full bg-[#00E59B]/15 px-3 py-1.5 text-xs font-semibold text-[#00E59B] ring-1 ring-[#00E59B]/35 hover:bg-[#00E59B]/25"
-            >
-              <RotateCcw className="h-3.5 w-3.5" />
-              New Session
-            </motion.button>
-          </div>
-        )}
+        <div className="flex flex-wrap items-center gap-2">
+          {/* Context & Memory Controls */}
+          <motion.button
+            type="button"
+            whileTap={{ scale: 0.95 }}
+            onClick={() => setMemoryEnabled((prev) => !prev)}
+            className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-semibold transition-colors ${
+              memoryEnabled
+                ? 'border-[#00E59B]/40 bg-[#00E59B]/10 text-[#00E59B]'
+                : 'border-white/10 bg-[#0D1322] text-slate-400'
+            }`}
+            title="Toggle multi-turn conversational memory"
+          >
+            <Brain className="h-3.5 w-3.5" />
+            Memory: {memoryEnabled ? 'On' : 'Off'}
+          </motion.button>
+
+          {memoryEnabled && contextSymbol && (
+            <span className="inline-flex items-center gap-1 rounded-full border border-white/10 bg-[#0D1322] px-2.5 py-1 text-[11px] font-mono-num text-slate-200">
+              {contextSymbol}
+              <button
+                type="button"
+                onClick={() => setContextSymbol(null)}
+                className="rounded-full p-0.5 text-slate-400 hover:text-white"
+                aria-label="Clear active symbol context"
+              >
+                <X className="h-3 w-3" />
+              </button>
+            </span>
+          )}
+
+          <motion.button
+            type="button"
+            whileTap={{ scale: 0.95 }}
+            onClick={() => setHistoryOpen((prev) => !prev)}
+            className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-semibold transition-colors ${
+              historyOpen
+                ? 'border-[#00E59B]/40 bg-[#00E59B]/10 text-[#00E59B]'
+                : 'border-white/10 bg-[#0D1322] text-slate-300 hover:text-white'
+            }`}
+          >
+            <History className="h-3.5 w-3.5" />
+            History ({sessions.length})
+          </motion.button>
+
+          {messages.length > 0 && (
+            <>
+              <motion.button
+                type="button"
+                whileTap={{ scale: 0.95 }}
+                onClick={handleExportReport}
+                className="inline-flex items-center gap-1.5 rounded-full border border-white/10 bg-[#0D1322] px-3 py-1.5 text-xs font-semibold text-slate-300 hover:border-[#00E59B]/40 hover:text-[#00E59B]"
+              >
+                <Download className="h-3.5 w-3.5" />
+                Export
+              </motion.button>
+              <motion.button
+                type="button"
+                whileTap={{ scale: 0.95 }}
+                onClick={handleNewSession}
+                className="inline-flex items-center gap-1.5 rounded-full bg-[#00E59B]/15 px-3 py-1.5 text-xs font-semibold text-[#00E59B] ring-1 ring-[#00E59B]/35 hover:bg-[#00E59B]/25"
+              >
+                <RotateCcw className="h-3.5 w-3.5" />
+                New Session
+              </motion.button>
+            </>
+          )}
+        </div>
       </div>
+
+      {/* Collapsible Conversation History Drawer */}
+      <AnimatePresence>
+        {historyOpen && (
+          <motion.div
+            initial={{ opacity: 0, height: 0 }}
+            animate={{ opacity: 1, height: 'auto' }}
+            exit={{ opacity: 0, height: 0 }}
+            className="atelier-panel overflow-hidden rounded-2xl p-4"
+          >
+            <div className="mb-2.5 flex items-center justify-between">
+              <span className="text-xs font-bold text-white">Saved Research Sessions</span>
+              <button
+                type="button"
+                onClick={() => setHistoryOpen(false)}
+                className="rounded p-1 text-slate-400 hover:text-white"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+            {sessions.length === 0 ? (
+              <p className="py-3 text-center text-xs text-slate-400">
+                No saved research sessions yet. Ask a question to start one.
+              </p>
+            ) : (
+              <div className="grid max-h-44 grid-cols-1 gap-2 overflow-y-auto sm:grid-cols-2">
+                {sessions.map((sess) => (
+                  <div
+                    key={sess.id}
+                    className={`flex items-center justify-between gap-2 rounded-xl border px-3 py-2 text-xs ${
+                      sess.id === activeSessionId
+                        ? 'border-[#00E59B]/40 bg-[#00E59B]/10'
+                        : 'border-white/[0.07] bg-[#070B14]/80 hover:border-white/20'
+                    }`}
+                  >
+                    <button
+                      type="button"
+                      onClick={() => handleLoadSession(sess)}
+                      className="min-w-0 flex-1 text-left"
+                    >
+                      <div className="truncate font-semibold text-white">{sess.title}</div>
+                      <div className="text-[10px] text-slate-400">
+                        {sess.messages.length} msgs · {new Date(sess.updatedAt).toLocaleDateString('en-IN')}
+                      </div>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => handleDeleteSession(sess.id)}
+                      className="rounded p-1 text-slate-400 hover:bg-rose-500/15 hover:text-rose-400"
+                      aria-label="Delete session"
+                    >
+                      <Trash2 className="h-3.5 w-3.5" />
+                    </button>
+                  </div>
+                ))}
+              </div>
+            )}
+          </motion.div>
+        )}
+      </AnimatePresence>
 
       {/* Main Conversation Canvas */}
       <div ref={scrollRef} className="atelier-panel flex-1 space-y-6 overflow-y-auto rounded-2xl p-5 sm:p-6">
@@ -242,8 +428,7 @@ export function AIAnalyst() {
                         >
                           <span className="inline-flex items-center gap-1.5 text-[#00E59B]">
                             <Cpu className="h-3.5 w-3.5" />
-                            Agent Execution Timeline ·{' '}
-                            {msg.meta?.tool_calls?.length ?? 0} tool(s) · {totalMs}ms
+                            Agent Execution Timeline · {msg.meta?.tool_calls?.length ?? 0} tool(s) · {totalMs}ms
                           </span>
                           <ChevronDown
                             className={`h-3.5 w-3.5 transition-transform ${traceOpen ? 'rotate-180' : ''}`}

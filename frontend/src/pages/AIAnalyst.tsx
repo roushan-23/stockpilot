@@ -216,7 +216,7 @@ export function AIAnalyst() {
   const lastAssistantId = [...messages].reverse().find((m) => m.role === 'assistant')?.id
 
   return (
-    <div className="mx-auto flex h-[calc(100vh-16.5rem)] min-h-[440px] max-w-5xl flex-col gap-3.5">
+    <div className="mx-auto flex h-[calc(100vh-21rem)] min-h-[360px] max-w-5xl flex-col gap-3.5 lg:h-[calc(100vh-18rem)]">
       {/* AI Research Workspace Header */}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-3">

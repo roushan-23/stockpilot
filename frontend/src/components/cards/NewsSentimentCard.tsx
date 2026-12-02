@@ -25,7 +25,7 @@ export function NewsSentimentCard({ data }: { data: NewsCardData }) {
     <motion.div
       initial={{ opacity: 0, y: 8 }}
       animate={{ opacity: 1, y: 0 }}
-      className="rounded-xl border border-white/10 bg-[#0A1322] p-3.5 sm:col-span-2"
+      className="rounded-xl border border-white/10 bg-[#0A1322] p-3.5 lg:col-span-2"
     >
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2">

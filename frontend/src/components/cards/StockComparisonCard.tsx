@@ -17,7 +17,7 @@ export function StockComparisonCard({ stocks }: { stocks: ComparisonStockRow[] }
     <motion.div
       initial={{ opacity: 0, y: 8 }}
       animate={{ opacity: 1, y: 0 }}
-      className="rounded-xl border border-white/10 bg-[#0A1322] p-3.5 sm:col-span-2"
+      className="rounded-xl border border-white/10 bg-[#0A1322] p-3.5 lg:col-span-2"
     >
       <div className="mb-2 text-[10px] font-semibold tracking-wider text-[#00E59B] uppercase">
         Multi-Company Comparison Matrix

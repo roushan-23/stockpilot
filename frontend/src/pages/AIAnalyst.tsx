@@ -5,13 +5,17 @@ import {
   ChevronDown,
   Copy,
   Cpu,
+  Download,
   RotateCcw,
   Send,
+  ShieldCheck,
   Sparkles,
+  Trash2,
   User as UserIcon,
 } from 'lucide-react'
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { AIInlineArtifacts } from '../components/AIInlineArtifacts'
+import { SmartPromptBar } from '../components/SmartPromptBar'
 import { StreamingMarkdown } from '../components/StreamingMarkdown'
 import { askStockAnalyst } from '../services/api'
 import type { AnalystChatResponse } from '../types/phase3'
@@ -20,27 +24,9 @@ interface ChatMessage {
   id: string
   role: 'user' | 'assistant'
   content: string
+  timestamp: string
   meta?: AnalystChatResponse
 }
-
-const HERO_PROMPTS = [
-  {
-    title: '30D XGBoost Forecast + Sentiment',
-    prompt: 'Forecast Infosys for 30 days using XGBoost and check news sentiment.',
-  },
-  {
-    title: 'Multi-Stock Comparison & Risk',
-    prompt: 'Compare Reliance and TCS and assess their risk profiles.',
-  },
-  {
-    title: 'Sector Screener + NIFTY Pulse',
-    prompt: 'Screen IT sector stocks and show NIFTY 50 pulse today.',
-  },
-  {
-    title: 'Technical Consensus Check',
-    prompt: 'What is the RSI, MACD, and buy/sell signal for HDFC Bank?',
-  },
-]
 
 export function AIAnalyst() {
   const [question, setQuestion] = useState('')
@@ -58,7 +44,13 @@ export function AIAnalyst() {
     const trimmed = qText.trim()
     if (!trimmed || loading) return
 
-    const userMsg: ChatMessage = { id: `u-${Date.now()}`, role: 'user', content: trimmed }
+    const nowStr = new Date().toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' })
+    const userMsg: ChatMessage = {
+      id: `u-${Date.now()}`,
+      role: 'user',
+      content: trimmed,
+      timestamp: nowStr,
+    }
     const historyPayload = messages.slice(-6).map((m) => ({ role: m.role, content: m.content }))
 
     setMessages((prev) => [...prev, userMsg])
@@ -68,7 +60,16 @@ export function AIAnalyst() {
     try {
       const res = await askStockAnalyst('AUTO', trimmed, historyPayload)
       const msgId = `a-${Date.now()}`
-      setMessages((prev) => [...prev, { id: msgId, role: 'assistant', content: res.answer, meta: res }])
+      setMessages((prev) => [
+        ...prev,
+        {
+          id: msgId,
+          role: 'assistant',
+          content: res.answer,
+          timestamp: new Date().toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' }),
+          meta: res,
+        },
+      ])
       setOpenTraceIds((prev) => ({ ...prev, [msgId]: true }))
     } catch (err) {
       setMessages((prev) => [
@@ -77,6 +78,7 @@ export function AIAnalyst() {
           id: `e-${Date.now()}`,
           role: 'assistant',
           content: err instanceof Error ? err.message : 'Unable to execute AI function calls right now.',
+          timestamp: new Date().toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' }),
         },
       ])
     } finally {
@@ -95,6 +97,28 @@ export function AIAnalyst() {
     window.setTimeout(() => setCopiedId(null), 1500)
   }
 
+  const handleExportReport = () => {
+    if (messages.length === 0) return
+    const lines = [
+      '# StockPilot Quant-AI Research Report',
+      `Generated: ${new Date().toLocaleString('en-IN')}`,
+      '',
+      ...messages.map((m) => {
+        const header = m.role === 'user' ? `## Query (${m.timestamp})` : `## AI Analysis (${m.timestamp})`
+        return `${header}\n\n${m.content}\n`
+      }),
+      '---',
+      '*Educational research summary. Not personalized or guaranteed investment advice.*',
+    ]
+    const blob = new Blob([lines.join('\n')], { type: 'text/markdown;charset=utf-8' })
+    const url = URL.createObjectURL(blob)
+    const a = document.createElement('a')
+    a.href = url
+    a.download = `stockpilot-research-${new Date().toISOString().slice(0, 10)}.md`
+    a.click()
+    URL.revokeObjectURL(url)
+  }
+
   const toggleTrace = (id: string) => {
     setOpenTraceIds((prev) => ({ ...prev, [id]: !prev[id] }))
   }
@@ -102,46 +126,70 @@ export function AIAnalyst() {
   const lastAssistantId = [...messages].reverse().find((m) => m.role === 'assistant')?.id
 
   return (
-    <div className="mx-auto flex h-[calc(100vh-16.5rem)] min-h-[420px] max-w-4xl flex-col gap-3">
-      {/* Minimal AI Model Header */}
-      <div className="flex items-center justify-between">
-        <div className="flex items-center gap-2.5">
-          <div className="flex h-8 w-8 items-center justify-center rounded-xl border border-[#00E59B]/35 bg-[#00E59B]/10 text-[#00E59B]">
+    <div className="mx-auto flex h-[calc(100vh-16.5rem)] min-h-[440px] max-w-5xl flex-col gap-3.5">
+      {/* AI Research Workspace Header */}
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex items-center gap-3">
+          <div className="flex h-9 w-9 items-center justify-center rounded-xl border border-[#00E59B]/35 bg-[#00E59B]/10 text-[#00E59B]">
             <Sparkles className="h-4 w-4" />
           </div>
           <div>
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2">
               <span className="text-sm font-bold text-white">StockPilot Quant-AI</span>
-              <span className="rounded-full border border-[#00E59B]/30 bg-[#00E59B]/10 px-2 py-0.5 text-[10px] font-semibold text-[#00E59B]">
-                Function Calling · 7 Tools
+              <span className="rounded-full border border-[#00E59B]/30 bg-[#00E59B]/10 px-2.5 py-0.5 text-[10px] font-semibold text-[#00E59B]">
+                Financial Research Assistant
+              </span>
+              <span className="hidden items-center gap-1 rounded-full border border-white/10 bg-[#0D1322] px-2.5 py-0.5 text-[10px] text-slate-300 sm:inline-flex">
+                <ShieldCheck className="h-3 w-3 text-[#00E59B]" />
+                Non-Advice · Grounded Telemetry
               </span>
             </div>
             <p className="text-[11px] text-slate-400">
-              Conversational memory, live NSE/BSE telemetry &amp; ML execution
+              Multi-tool NSE/BSE analysis, ML forecasting &amp; risk intelligence
             </p>
           </div>
         </div>
 
         {messages.length > 0 && (
-          <motion.button
-            type="button"
-            whileTap={{ scale: 0.95 }}
-            onClick={() => setMessages([])}
-            className="inline-flex items-center gap-1.5 rounded-full border border-white/10 bg-[#0D1322] px-3 py-1.5 text-xs font-semibold text-slate-300 hover:border-[#00E59B]/40 hover:text-white"
-          >
-            <RotateCcw className="h-3.5 w-3.5" />
-            New Chat
-          </motion.button>
+          <div className="flex items-center gap-2">
+            <motion.button
+              type="button"
+              whileTap={{ scale: 0.95 }}
+              onClick={handleExportReport}
+              className="inline-flex items-center gap-1.5 rounded-full border border-white/10 bg-[#0D1322] px-3 py-1.5 text-xs font-semibold text-slate-300 hover:border-[#00E59B]/40 hover:text-[#00E59B]"
+            >
+              <Download className="h-3.5 w-3.5" />
+              Export
+            </motion.button>
+            <motion.button
+              type="button"
+              whileTap={{ scale: 0.95 }}
+              onClick={() => setMessages([])}
+              className="inline-flex items-center gap-1.5 rounded-full border border-white/10 bg-[#0D1322] px-3 py-1.5 text-xs font-semibold text-slate-300 hover:border-rose-500/40 hover:text-rose-300"
+            >
+              <Trash2 className="h-3.5 w-3.5" />
+              Clear
+            </motion.button>
+            <motion.button
+              type="button"
+              whileTap={{ scale: 0.95 }}
+              onClick={() => setMessages([])}
+              className="inline-flex items-center gap-1.5 rounded-full bg-[#00E59B]/15 px-3 py-1.5 text-xs font-semibold text-[#00E59B] ring-1 ring-[#00E59B]/35 hover:bg-[#00E59B]/25"
+            >
+              <RotateCcw className="h-3.5 w-3.5" />
+              New Session
+            </motion.button>
+          </div>
         )}
       </div>
 
       {/* Main Conversation Canvas */}
-      <div ref={scrollRef} className="atelier-panel flex-1 space-y-5 overflow-y-auto rounded-2xl p-5">
+      <div ref={scrollRef} className="atelier-panel flex-1 space-y-6 overflow-y-auto rounded-2xl p-5 sm:p-6">
         {messages.length === 0 ? (
           <div className="flex h-full flex-col items-center justify-center py-4 text-center">
             <motion.div
-              animate={{ scale: [1, 1.05, 1] }}
-              transition={{ duration: 3.2, repeat: Infinity, ease: 'easeInOut' }}
+              animate={{ scale: [1, 1.04, 1] }}
+              transition={{ duration: 3.4, repeat: Infinity, ease: 'easeInOut' }}
               className="flex h-14 w-14 items-center justify-center rounded-2xl border border-[#00E59B]/40 bg-[#00E59B]/12 text-[#00E59B] shadow-lg shadow-[#00E59B]/15"
             >
               <Bot className="h-7 w-7" />
@@ -149,28 +197,11 @@ export function AIAnalyst() {
             <h2 className="mt-4 text-2xl font-bold text-white">
               Ask <span className="font-editorial font-normal italic text-[#00E59B]">StockPilot AI</span>
             </h2>
-            <p className="mt-1.5 max-w-md text-xs leading-relaxed text-slate-400">
-              Ask in plain English. I automatically resolve NSE/BSE companies, invoke ML &amp; risk tools, and remember your conversation context.
+            <p className="mt-1.5 mb-6 max-w-lg text-xs leading-relaxed text-slate-400">
+              Choose a research category below or ask in plain English. All outputs distinguish live/historical market prices from statistical model forecasts.
             </p>
 
-            <div className="mt-6 grid w-full max-w-2xl grid-cols-1 gap-2.5 sm:grid-cols-2">
-              {HERO_PROMPTS.map((item) => (
-                <motion.button
-                  key={item.title}
-                  type="button"
-                  whileHover={{ y: -2, scale: 1.01 }}
-                  whileTap={{ scale: 0.98 }}
-                  onClick={() => void sendQuestion(item.prompt)}
-                  className="rounded-xl border border-white/[0.08] bg-[#070B14]/80 p-3.5 text-left transition-colors hover:border-[#00E59B]/40 hover:bg-[#0B1220]"
-                >
-                  <div className="flex items-center gap-1.5 text-xs font-bold text-[#00E59B]">
-                    <Sparkles className="h-3 w-3" />
-                    {item.title}
-                  </div>
-                  <div className="mt-1 text-xs text-slate-300">{item.prompt}</div>
-                </motion.button>
-              ))}
-            </div>
+            <SmartPromptBar onSelectPrompt={(q) => void sendQuestion(q)} />
           </div>
         ) : (
           messages.map((msg) => {
@@ -181,9 +212,10 @@ export function AIAnalyst() {
             return (
               <motion.div
                 key={msg.id}
-                initial={{ opacity: 0, y: 8 }}
+                initial={{ opacity: 0, y: 10 }}
                 animate={{ opacity: 1, y: 0 }}
-                className={`flex gap-3 ${msg.role === 'user' ? 'justify-end' : 'justify-start'}`}
+                transition={{ duration: 0.24 }}
+                className={`flex gap-3.5 ${msg.role === 'user' ? 'justify-end' : 'justify-start'}`}
               >
                 {msg.role === 'assistant' && (
                   <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl border border-[#00E59B]/30 bg-[#00E59B]/10 text-[#00E59B]">
@@ -192,14 +224,14 @@ export function AIAnalyst() {
                 )}
 
                 <div
-                  className={`max-w-3xl rounded-2xl px-4 py-3 text-xs leading-relaxed ${
+                  className={`max-w-3xl rounded-2xl px-4 py-3.5 text-xs leading-relaxed ${
                     msg.role === 'user'
-                      ? 'bg-[#00E59B] font-semibold whitespace-pre-wrap text-slate-950'
+                      ? 'bg-[#00E59B] font-semibold whitespace-pre-wrap text-slate-950 shadow-md shadow-[#00E59B]/15'
                       : 'w-full border border-white/[0.08] bg-[#070B14]/90 text-slate-200'
                   }`}
                 >
                   {msg.role === 'assistant' && msg.meta?.tool_calls && msg.meta.tool_calls.length > 0 && (
-                    <div className="mb-3 rounded-xl border border-white/[0.07] bg-[#0B111E] px-3 py-2">
+                    <div className="mb-3.5 rounded-xl border border-white/[0.07] bg-[#0B111E] px-3 py-2">
                       <button
                         type="button"
                         onClick={() => toggleTrace(msg.id)}
@@ -248,27 +280,30 @@ export function AIAnalyst() {
                   )}
 
                   {msg.role === 'assistant' && (
-                    <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-white/[0.07] pt-2.5">
+                    <div className="mt-3.5 flex flex-wrap items-center justify-between gap-2 border-t border-white/[0.07] pt-2.5">
                       <span className="text-[10px] text-amber-300/90">
                         {msg.meta?.disclaimer ?? 'Educational research summary · Not investment advice.'}
                       </span>
-                      <button
-                        type="button"
-                        onClick={() => handleCopy(msg.id, msg.content)}
-                        className="inline-flex items-center gap-1 rounded-full border border-white/10 px-2.5 py-0.5 text-[10px] text-slate-400 hover:text-white"
-                      >
-                        {copiedId === msg.id ? (
-                          <>
-                            <Check className="h-3 w-3 text-[#00E59B]" />
-                            Copied
-                          </>
-                        ) : (
-                          <>
-                            <Copy className="h-3 w-3" />
-                            Copy
-                          </>
-                        )}
-                      </button>
+                      <div className="flex items-center gap-2">
+                        <span className="text-[10px] text-slate-500 font-mono-num">{msg.timestamp}</span>
+                        <button
+                          type="button"
+                          onClick={() => handleCopy(msg.id, msg.content)}
+                          className="inline-flex items-center gap-1 rounded-full border border-white/10 px-2.5 py-0.5 text-[10px] text-slate-400 hover:text-white"
+                        >
+                          {copiedId === msg.id ? (
+                            <>
+                              <Check className="h-3 w-3 text-[#00E59B]" />
+                              Copied
+                            </>
+                          ) : (
+                            <>
+                              <Copy className="h-3 w-3" />
+                              Copy
+                            </>
+                          )}
+                        </button>
+                      </div>
                     </div>
                   )}
 
@@ -316,15 +351,16 @@ export function AIAnalyst() {
         )}
       </div>
 
-      {/* Bottom AI Composer */}
+      {/* Floating Command Input */}
       <form onSubmit={handleSubmit} className="atelier-panel flex items-center gap-2 rounded-full p-1.5 pl-5">
         <input
           type="text"
           value={question}
           onChange={(e) => setQuestion(e.target.value)}
-          placeholder="Message StockPilot AI (e.g. Forecast TCS 30D, Compare it with Infosys, Check risk)..."
+          placeholder="Ask StockPilot Quant-AI (e.g. Analyze Infosys for the next 30 days)..."
           className="flex-1 bg-transparent text-sm text-white placeholder-slate-500 focus:outline-none"
         />
+        <span className="hidden text-[10px] text-slate-500 sm:inline">Enter ↵</span>
         <motion.button
           type="submit"
           whileTap={{ scale: 0.95 }}
@@ -332,7 +368,7 @@ export function AIAnalyst() {
           className="inline-flex items-center gap-1.5 rounded-full bg-[#00E59B] px-5 py-2.5 text-xs font-bold text-slate-950 hover:bg-[#19f0aa] disabled:opacity-40"
         >
           <Send className="h-3.5 w-3.5" />
-          Send
+          Analyze
         </motion.button>
       </form>
     </div>

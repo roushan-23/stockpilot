@@ -19,7 +19,7 @@ export function StockComparisonCard({ stocks }: { stocks: ComparisonStockRow[] }
       animate={{ opacity: 1, y: 0 }}
       className="rounded-xl border border-white/10 bg-[#0A1322] p-3.5 lg:col-span-2"
     >
-      <div className="mb-2 text-[10px] font-semibold tracking-wider text-[#F59E0B] uppercase">
+      <div className="mb-2 text-[10px] font-semibold tracking-wider text-[#2563EB] uppercase">
         Multi-Company Comparison Matrix
       </div>
       <div className="overflow-x-auto">
@@ -46,7 +46,7 @@ export function StockComparisonCard({ stocks }: { stocks: ComparisonStockRow[] }
                 </td>
                 <td
                   className={`py-1.5 text-right font-bold font-mono-num ${
-                    s.return_1y_percent >= 0 ? 'text-[#F59E0B]' : 'text-rose-400'
+                    s.return_1y_percent >= 0 ? 'text-[#2563EB]' : 'text-rose-400'
                   }`}
                 >
                   {s.return_1y_percent >= 0 ? '+' : ''}

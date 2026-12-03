@@ -37,7 +37,7 @@ export function SpatialSubRibbon({ activeTab, onSelectTab }: SpatialDockProps) {
                 <motion.span
                   layoutId="subRibbonActivePill"
                   transition={{ type: 'spring', stiffness: 420, damping: 32 }}
-                  className="absolute inset-0 rounded-lg bg-[#F59E0B]"
+                  className="absolute inset-0 rounded-lg bg-[#2563EB]"
                 />
               )}
               <Icon className="relative z-10 h-3.5 w-3.5" />
@@ -77,14 +77,14 @@ export function SpatialBottomDock({ activeTab, onSelectTab }: SpatialDockProps) 
               type="button"
               onClick={() => switchHub(hub.id)}
               className={`relative flex items-center gap-2 rounded-lg px-3.5 py-2 text-xs font-semibold transition-colors ${
-                active ? 'text-[#F59E0B]' : 'text-slate-400 hover:text-white'
+                active ? 'text-[#2563EB]' : 'text-slate-400 hover:text-white'
               }`}
             >
               {active && (
                 <motion.span
                   layoutId="bottomDockActiveHub"
                   transition={{ type: 'spring', stiffness: 420, damping: 30 }}
-                  className="absolute inset-0 rounded-lg bg-[#F59E0B]/12 ring-1 ring-[#F59E0B]/35"
+                  className="absolute inset-0 rounded-lg bg-[#2563EB]/12 ring-1 ring-[#2563EB]/35"
                 />
               )}
               <Icon className="relative z-10 h-4 w-4" />

@@ -1,12 +1,13 @@
 import { AnimatePresence, MotionConfig, motion } from 'framer-motion'
-import { BarChart3, Command, LogIn, LogOut, User as UserIcon } from 'lucide-react'
+import { Command, LogIn, LogOut, Menu, Moon, Sun, User as UserIcon } from 'lucide-react'
 import { Suspense, lazy, useEffect, useState } from 'react'
 import { AuthModal } from './components/AuthModal'
 import { CommandPalette } from './components/CommandPalette'
 import { FloatingCopilot } from './components/FloatingCopilot'
 import { MarketTicker } from './components/MarketTicker'
 import { DashboardSkeleton } from './components/Skeletons'
-import { SpatialBottomDock, SpatialSubRibbon } from './components/SpatialDock'
+import { WorkspaceSidebar } from './components/WorkspaceSidebar'
+import { HUBS, MODULES } from './navigation/modules'
 import { getCurrentUser } from './services/api'
 import type { UserProfile } from './types/analysis'
 
@@ -49,7 +50,19 @@ export default function App() {
   const [activeTab, setActiveTab] = useState<string>('dashboard')
   const [authOpen, setAuthOpen] = useState<boolean>(false)
   const [paletteOpen, setPaletteOpen] = useState<boolean>(false)
+  const [sidebarCollapsed, setSidebarCollapsed] = useState<boolean>(false)
+  const [mobileMenuOpen, setMobileMenuOpen] = useState<boolean>(false)
   const [user, setUser] = useState<UserProfile | null>(null)
+  const [aiQueuedPrompt, setAiQueuedPrompt] = useState<string | null>(null)
+  const [theme, setTheme] = useState<'light' | 'dark'>(() => {
+    const saved = localStorage.getItem('stockpilot_theme')
+    return saved === 'dark' ? 'dark' : 'light'
+  })
+
+  useEffect(() => {
+    document.documentElement.setAttribute('data-theme', theme)
+    localStorage.setItem('stockpilot_theme', theme)
+  }, [theme])
 
   useEffect(() => {
     const token = localStorage.getItem('stockpilot_token')
@@ -75,11 +88,28 @@ export default function App() {
     setUser(null)
   }
 
+  const handleAskAI = (prompt: string) => {
+    setAiQueuedPrompt(prompt)
+    setActiveTab('analyst')
+  }
+
+  const currentModule = MODULES.find((m) => m.id === activeTab) ?? MODULES[0]
+  const currentHub = HUBS.find((h) => h.id === currentModule.hub)
+
   const renderContent = () => {
-    if (activeTab === 'dashboard') return <MarketDashboard onNavigate={setActiveTab} />
+    if (activeTab === 'dashboard') {
+      return <MarketDashboard onNavigate={setActiveTab} onAskAI={handleAskAI} />
+    }
     if (activeTab === 'prediction') return <StockPrediction />
     if (activeTab === 'signals') return <TechnicalSignals />
-    if (activeTab === 'analyst') return <AIAnalyst />
+    if (activeTab === 'analyst') {
+      return (
+        <AIAnalyst
+          queuedPrompt={aiQueuedPrompt}
+          onConsumeQueuedPrompt={() => setAiQueuedPrompt(null)}
+        />
+      )
+    }
     if (activeTab === 'sentiment') return <NewsSentiment />
     if (activeTab === 'portfolio') {
       return <PortfolioManager user={user} onOpenAuth={() => setAuthOpen(true)} />
@@ -94,112 +124,130 @@ export default function App() {
       return <WatchlistAlerts user={user} onOpenAuth={() => setAuthOpen(true)} />
     }
     if (activeTab === 'heatmap') return <MarketHeatmap onNavigate={setActiveTab} />
-    return <MarketDashboard onNavigate={setActiveTab} />
+    return <MarketDashboard onNavigate={setActiveTab} onAskAI={handleAskAI} />
   }
 
   return (
     <MotionConfig reducedMotion="user">
-      <div className="quant-grid-bg flex min-h-screen flex-col text-slate-100">
-        {/* Editorial Masthead */}
-        <header className="sticky top-0 z-30 flex h-16 items-center justify-between border-b border-white/[0.07] bg-[#09090B]/85 px-4 backdrop-blur-xl sm:px-8">
-          <div className="flex items-center gap-4">
-            <button
-              type="button"
-              onClick={() => setActiveTab('dashboard')}
-              className="group flex items-center gap-2.5 text-left"
-            >
-              <motion.div
-                whileHover={{ rotate: 8, scale: 1.06 }}
-                transition={{ type: 'spring', stiffness: 420, damping: 20 }}
-                className="flex h-9 w-9 items-center justify-center rounded-xl border border-[#F59E0B]/35 bg-[#F59E0B]/10 text-[#F59E0B]"
+      <div className="flex min-h-screen bg-[var(--sp-bg)] text-[var(--sp-text)]">
+        <WorkspaceSidebar
+          activeTab={activeTab}
+          onSelectTab={setActiveTab}
+          collapsed={sidebarCollapsed}
+          onToggleCollapse={() => setSidebarCollapsed((prev) => !prev)}
+          mobileOpen={mobileMenuOpen}
+          onCloseMobile={() => setMobileMenuOpen(false)}
+          onOpenPalette={() => setPaletteOpen(true)}
+        />
+
+        <div className="flex min-w-0 flex-1 flex-col">
+          {/* Top Command Bar */}
+          <header className="sticky top-0 z-30 flex h-16 items-center justify-between border-b border-[var(--sp-border)] bg-[var(--sp-surface)]/95 px-4 backdrop-blur-md sm:px-6">
+            <div className="flex min-w-0 items-center gap-3">
+              <button
+                type="button"
+                onClick={() => setMobileMenuOpen(true)}
+                className="inline-flex h-9 w-9 items-center justify-center rounded-xl border border-[var(--sp-border)] bg-[var(--sp-surface-muted)] text-[var(--sp-text)] lg:hidden"
+                aria-label="Open navigation"
               >
-                <BarChart3 className="h-5 w-5" />
-              </motion.div>
-              <div>
-                <div className="flex items-center gap-1.5">
-                  <span className="font-display text-base font-bold tracking-tight text-white">
-                    StockPilot
-                  </span>
-                  <span className="rounded bg-[#F59E0B]/15 px-1.5 py-0.5 text-[9px] font-bold tracking-wider text-[#F59E0B] uppercase">
-                    PRO
+                <Menu className="h-4 w-4" />
+              </button>
+
+              <div className="min-w-0">
+                <div className="flex items-center gap-1.5 text-xs font-medium text-[var(--sp-text-muted)]">
+                  <span>{currentHub?.label}</span>
+                  <span>/</span>
+                  <span className="truncate font-semibold text-[var(--sp-text)]">
+                    {currentModule.label}
                   </span>
                 </div>
-                <span className="block text-[10px] font-medium tracking-widest text-slate-500 uppercase">
-                  Alpha Equity Terminal
-                </span>
+                <p className="hidden truncate text-[11px] text-[var(--sp-text-muted)] sm:block">
+                  {currentModule.tagline}
+                </p>
               </div>
-            </button>
-          </div>
+            </div>
 
-          <div className="flex items-center gap-2.5">
-            <motion.button
-              type="button"
-              whileHover={{ scale: 1.01 }}
-              whileTap={{ scale: 0.98 }}
-              onClick={() => setPaletteOpen(true)}
-              className="hidden items-center gap-2.5 rounded-lg border border-white/10 bg-[#14151B] px-3 py-1.5 text-xs text-slate-300 transition-colors hover:border-[#F59E0B]/40 hover:text-white md:inline-flex"
-            >
-              <Command className="h-3.5 w-3.5 text-[#F59E0B]" />
-              <span>Quick Jump</span>
-              <kbd className="rounded bg-white/10 px-1.5 py-0.5 text-[10px] font-mono-num text-slate-300">
-                Ctrl K
-              </kbd>
-            </motion.button>
-
-            <span className="hidden items-center gap-1.5 rounded-lg border border-white/10 bg-[#14151B] px-2.5 py-1.5 text-[11px] font-semibold text-[#F59E0B] sm:inline-flex">
-              <span className="animate-live-dot h-1.5 w-1.5 rounded-full bg-[#F59E0B]" />
-              NSE · BSE
-            </span>
-
-            {user ? (
-              <div className="flex items-center gap-2">
-                <span className="inline-flex items-center gap-1.5 rounded-lg border border-white/10 bg-[#14151B] px-3 py-1.5 text-xs text-slate-200">
-                  <UserIcon className="h-3.5 w-3.5 text-[#F59E0B]" />
-                  <span className="max-w-[110px] truncate font-medium">{user.full_name}</span>
-                </span>
-                <motion.button
-                  type="button"
-                  whileTap={{ scale: 0.97 }}
-                  onClick={handleLogout}
-                  className="inline-flex items-center gap-1 rounded-lg border border-white/10 bg-[#14151B] px-3 py-1.5 text-xs text-slate-300 hover:border-rose-500/40 hover:text-rose-300"
-                >
-                  <LogOut className="h-3.5 w-3.5" />
-                  <span className="hidden sm:inline">Logout</span>
-                </motion.button>
-              </div>
-            ) : (
-              <motion.button
+            <div className="flex items-center gap-2">
+              {/* Theme Switcher */}
+              <button
                 type="button"
-                whileTap={{ scale: 0.97 }}
-                onClick={() => setAuthOpen(true)}
-                className="inline-flex items-center gap-1.5 rounded-lg bg-[#F59E0B] px-3.5 py-1.5 text-xs font-bold text-slate-950 transition-colors hover:bg-[#FBBF24]"
+                onClick={() => setTheme((prev) => (prev === 'light' ? 'dark' : 'light'))}
+                className="inline-flex items-center gap-1.5 rounded-xl border border-[var(--sp-border)] bg-[var(--sp-surface-muted)] px-3 py-1.5 text-xs font-semibold text-[var(--sp-text-secondary)] transition-colors hover:border-[#2563EB]/40 hover:text-[#2563EB]"
+                title={theme === 'light' ? 'Switch to Dark Mode' : 'Switch to Light Mode'}
               >
-                <LogIn className="h-3.5 w-3.5" />
-                Sign In
-              </motion.button>
-            )}
-          </div>
-        </header>
+                {theme === 'light' ? (
+                  <>
+                    <Moon className="h-3.5 w-3.5 text-[#2563EB]" />
+                    <span className="hidden sm:inline">Dark</span>
+                  </>
+                ) : (
+                  <>
+                    <Sun className="h-3.5 w-3.5 text-amber-400" />
+                    <span className="hidden sm:inline">Light</span>
+                  </>
+                )}
+              </button>
 
-        <MarketTicker />
-        <SpatialSubRibbon activeTab={activeTab} onSelectTab={setActiveTab} />
+              <button
+                type="button"
+                onClick={() => setPaletteOpen(true)}
+                className="hidden items-center gap-2 rounded-xl border border-[var(--sp-border)] bg-[var(--sp-surface-muted)] px-3 py-1.5 text-xs font-medium text-[var(--sp-text-secondary)] transition-colors hover:border-[#2563EB]/40 hover:text-[var(--sp-text)] md:inline-flex"
+              >
+                <Command className="h-3.5 w-3.5 text-[#2563EB]" />
+                <span>Jump</span>
+                <kbd className="rounded border border-[var(--sp-border)] bg-[var(--sp-surface)] px-1.5 py-0.5 text-[10px] font-mono-num">
+                  Ctrl K
+                </kbd>
+              </button>
 
-        <main className="mx-auto w-full max-w-[1440px] flex-1 px-4 pt-6 pb-28 sm:px-8">
-          <AnimatePresence mode="wait">
-            <motion.div
-              key={activeTab}
-              initial={{ opacity: 0, y: 10 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -8 }}
-              transition={{ duration: 0.22, ease: [0.16, 1, 0.3, 1] }}
-            >
-              <Suspense fallback={<DashboardSkeleton />}>{renderContent()}</Suspense>
-            </motion.div>
-          </AnimatePresence>
-        </main>
+              {user ? (
+                <div className="flex items-center gap-2">
+                  <span className="inline-flex items-center gap-1.5 rounded-xl border border-[var(--sp-border)] bg-[var(--sp-surface-muted)] px-3 py-1.5 text-xs text-[var(--sp-text)]">
+                    <UserIcon className="h-3.5 w-3.5 text-[#2563EB]" />
+                    <span className="max-w-[110px] truncate font-semibold">{user.full_name}</span>
+                  </span>
+                  <button
+                    type="button"
+                    onClick={handleLogout}
+                    className="inline-flex items-center gap-1 rounded-xl border border-[var(--sp-border)] bg-[var(--sp-surface-muted)] px-3 py-1.5 text-xs font-medium text-[var(--sp-text-secondary)] hover:border-rose-500/40 hover:text-rose-500"
+                  >
+                    <LogOut className="h-3.5 w-3.5" />
+                    <span className="hidden sm:inline">Logout</span>
+                  </button>
+                </div>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => setAuthOpen(true)}
+                  className="inline-flex items-center gap-1.5 rounded-xl bg-[#2563EB] px-3.5 py-1.5 text-xs font-semibold text-white shadow-sm transition-colors hover:bg-[#1D4ED8]"
+                >
+                  <LogIn className="h-3.5 w-3.5" />
+                  Sign In
+                </button>
+              )}
+            </div>
+          </header>
 
-        <SpatialBottomDock activeTab={activeTab} onSelectTab={setActiveTab} />
-        <FloatingCopilot onOpenFullAnalyst={() => setActiveTab('analyst')} />
+          <MarketTicker />
+
+          <main className="mx-auto w-full max-w-[1440px] flex-1 px-4 py-5 sm:px-6">
+            <AnimatePresence mode="wait">
+              <motion.div
+                key={activeTab}
+                initial={{ opacity: 0, y: 8 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: -6 }}
+                transition={{ duration: 0.2, ease: [0.16, 1, 0.3, 1] }}
+              >
+                <Suspense fallback={<DashboardSkeleton />}>{renderContent()}</Suspense>
+              </motion.div>
+            </AnimatePresence>
+          </main>
+        </div>
+
+        {activeTab !== 'analyst' && (
+          <FloatingCopilot onOpenFullAnalyst={() => setActiveTab('analyst')} />
+        )}
 
         <CommandPalette
           open={paletteOpen}

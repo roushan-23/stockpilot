@@ -116,7 +116,7 @@ export function SmartPromptBar({ onSelectPrompt, compact = false }: SmartPromptB
                 <motion.span
                   layoutId="smartPromptCategoryPill"
                   transition={{ type: 'spring', stiffness: 420, damping: 32 }}
-                  className="absolute inset-0 rounded-full bg-[#F59E0B]"
+                  className="absolute inset-0 rounded-full bg-[#2563EB]"
                 />
               )}
               <Icon className="relative z-10 h-3 w-3" />
@@ -137,9 +137,9 @@ export function SmartPromptBar({ onSelectPrompt, compact = false }: SmartPromptB
               whileHover={{ y: -2, scale: 1.01 }}
               whileTap={{ scale: 0.98 }}
               onClick={() => onSelectPrompt(item.query)}
-              className="rounded-xl border border-white/[0.08] bg-[#0D0E12]/85 p-3.5 text-left transition-colors hover:border-[#F59E0B]/40 hover:bg-[#0B1220]"
+              className="rounded-xl border border-white/[0.08] bg-[#0D0E12]/85 p-3.5 text-left transition-colors hover:border-[#2563EB]/40 hover:bg-[#0B1220]"
             >
-              <div className="flex items-center gap-1.5 text-xs font-bold text-[#F59E0B]">
+              <div className="flex items-center gap-1.5 text-xs font-bold text-[#2563EB]">
                 <Terminal className="h-3 w-3 shrink-0" />
                 <span>{item.title}</span>
               </div>

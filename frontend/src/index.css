@@ -1,10 +1,44 @@
 @import "tailwindcss";
 
+:root,
+html[data-theme="light"] {
+  color-scheme: light;
+  --sp-bg: #f4f6fb;
+  --sp-surface: #ffffff;
+  --sp-surface-muted: #f8fafc;
+  --sp-surface-hover: #f1f5f9;
+  --sp-border: #e2e8f0;
+  --sp-border-strong: #cbd5e1;
+  --sp-text: #0f172a;
+  --sp-text-secondary: #334155;
+  --sp-text-muted: #64748b;
+  --sp-accent: #2563eb;
+  --sp-accent-hover: #1d4ed8;
+  --sp-accent-soft: rgba(37, 99, 235, 0.1);
+}
+
+html[data-theme="dark"] {
+  color-scheme: dark;
+  --sp-bg: #0b0f19;
+  --sp-surface: #111827;
+  --sp-surface-muted: #0f172a;
+  --sp-surface-hover: #1e293b;
+  --sp-border: rgba(255, 255, 255, 0.09);
+  --sp-border-strong: rgba(255, 255, 255, 0.16);
+  --sp-text: #f8fafc;
+  --sp-text-secondary: #cbd5e1;
+  --sp-text-muted: #94a3b8;
+  --sp-accent: #3b82f6;
+  --sp-accent-hover: #60a5fa;
+  --sp-accent-soft: rgba(59, 130, 246, 0.14);
+}
+
 @layer base {
   body {
     font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-    background-color: #09090b;
-    color: #f4f4f5;
+    background-color: var(--sp-bg);
+    color: var(--sp-text);
+    transition: background-color 0.2s ease, color 0.2s ease;
   }
 
   h1,
@@ -37,10 +71,10 @@
 @keyframes livePulse {
   0%,
   100% {
-    box-shadow: 0 0 0 0 rgba(245, 158, 11, 0.65);
+    box-shadow: 0 0 0 0 rgba(37, 99, 235, 0.55);
   }
   50% {
-    box-shadow: 0 0 0 7px rgba(245, 158, 11, 0);
+    box-shadow: 0 0 0 6px rgba(37, 99, 235, 0);
   }
 }
 
@@ -74,16 +108,97 @@
   animation: aiWave 1.1s ease-in-out infinite;
 }
 
-/* Clean institutional canvas */
 .quant-grid-bg {
-  background-color: #09090b;
+  background-color: var(--sp-bg);
 }
 
-/* Crisp hairline card surface */
 .atelier-panel {
-  background: #111217;
-  border: 1px solid rgba(255, 255, 255, 0.08);
-  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.5);
+  background: var(--sp-surface);
+  border: 1px solid var(--sp-border);
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.05), 0 1px 2px rgba(15, 23, 42, 0.03);
+}
+
+html[data-theme="dark"] .atelier-panel {
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.35);
+}
+
+/* Comprehensive Light-Mode adaptation for legacy dark utility classes across all 12 modules */
+html[data-theme="light"] .text-white {
+  color: #0f172a !important;
+}
+
+html[data-theme="light"] .text-slate-100,
+html[data-theme="light"] .text-slate-200 {
+  color: #1e293b !important;
+}
+
+html[data-theme="light"] .text-slate-300 {
+  color: #334155 !important;
+}
+
+html[data-theme="light"] .text-slate-400 {
+  color: #64748b !important;
+}
+
+html[data-theme="light"] .text-slate-500 {
+  color: #64748b !important;
+}
+
+html[data-theme="light"] [class*="bg-[#0"],
+html[data-theme="light"] [class*="bg-[#11"],
+html[data-theme="light"] [class*="bg-[#12"],
+html[data-theme="light"] [class*="bg-[#13"],
+html[data-theme="light"] [class*="bg-[#14"],
+html[data-theme="light"] [class*="bg-[#15"],
+html[data-theme="light"] [class*="bg-[#16"],
+html[data-theme="light"] [class*="bg-[#1e"],
+html[data-theme="light"] [class*="bg-[#1E"] {
+  background-color: #ffffff !important;
+}
+
+html[data-theme="light"] .bg-\[\#0A1322\],
+html[data-theme="light"] .bg-\[\#0D1526\],
+html[data-theme="light"] .bg-\[\#09090B\] {
+  background-color: #f8fafc !important;
+}
+
+html[data-theme="light"] .border-white\/10,
+html[data-theme="light"] .border-white\/12,
+html[data-theme="light"] .border-white\/\[0\.05\],
+html[data-theme="light"] .border-white\/\[0\.06\],
+html[data-theme="light"] .border-white\/\[0\.07\],
+html[data-theme="light"] .border-white\/\[0\.08\],
+html[data-theme="light"] .border-slate-800\/80,
+html[data-theme="light"] .border-slate-800\/90 {
+  border-color: #e2e8f0 !important;
+}
+
+html[data-theme="light"] .hover\:bg-white\/5:hover,
+html[data-theme="light"] .bg-white\/5,
+html[data-theme="light"] .bg-white\/10 {
+  background-color: #f1f5f9 !important;
+}
+
+/* Preserve white text on solid accent buttons */
+html[data-theme="light"] .bg-\[\#2563EB\],
+html[data-theme="light"] .bg-blue-600 {
+  color: #ffffff !important;
+}
+
+/* Keep Emerald/Rose semantic gains readable on light backgrounds */
+html[data-theme="light"] .text-emerald-300,
+html[data-theme="light"] .text-emerald-400 {
+  color: #059669 !important;
+}
+
+html[data-theme="light"] .text-rose-300,
+html[data-theme="light"] .text-rose-400 {
+  color: #e11d48 !important;
+}
+
+html[data-theme="light"] .text-amber-300,
+html[data-theme="light"] .text-amber-400 {
+  color: #d97706 !important;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -100,14 +215,14 @@
 }
 
 ::-webkit-scrollbar-track {
-  background: #09090b;
+  background: var(--sp-bg);
 }
 
 ::-webkit-scrollbar-thumb {
-  background: rgba(161, 161, 170, 0.25);
+  background: rgba(100, 116, 139, 0.28);
   border-radius: 9999px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: rgba(245, 158, 11, 0.5);
+  background: var(--sp-accent);
 }

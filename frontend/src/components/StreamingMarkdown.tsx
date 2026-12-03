@@ -34,7 +34,7 @@ export function StreamingMarkdown({ content, stream = false }: StreamingMarkdown
     <div>
       <MarkdownMessage content={content.slice(0, visibleChars)} />
       {!done && (
-        <span className="mt-1 inline-block h-3.5 w-1.5 animate-pulse rounded-xs bg-[#F59E0B]" />
+        <span className="mt-1 inline-block h-3.5 w-1.5 animate-pulse rounded-xs bg-[#2563EB]" />
       )}
     </div>
   )

@@ -44,7 +44,7 @@ export function WatchlistAlerts({ user, onOpenAuth }: WatchlistAlertsProps) {
   if (!user) {
     return (
       <div className="atelier-panel mx-auto mt-12 max-w-md rounded-2xl p-8 text-center">
-        <Lock className="mx-auto h-8 w-8 text-[#F59E0B]" />
+        <Lock className="mx-auto h-8 w-8 text-[#2563EB]" />
         <h2 className="mt-4 text-lg font-bold text-white">Sign in for Watchlist &amp; Alerts</h2>
         <p className="mt-2 text-sm text-slate-400">
           Save favorite NSE/BSE stocks and configure price trigger alerts.
@@ -53,7 +53,7 @@ export function WatchlistAlerts({ user, onOpenAuth }: WatchlistAlertsProps) {
           type="button"
           whileTap={{ scale: 0.96 }}
           onClick={onOpenAuth}
-          className="mt-6 rounded-full bg-[#F59E0B] px-6 py-2.5 text-sm font-bold text-slate-950 hover:bg-[#FBBF24]"
+          className="mt-6 rounded-full bg-[#2563EB] px-6 py-2.5 text-sm font-bold text-slate-950 hover:bg-[#3B82F6]"
         >
           Sign In / Register
         </motion.button>
@@ -87,11 +87,11 @@ export function WatchlistAlerts({ user, onOpenAuth }: WatchlistAlertsProps) {
   return (
     <div className="space-y-6">
       <div>
-        <span className="text-[11px] font-semibold tracking-widest text-[#F59E0B] uppercase">
+        <span className="text-[11px] font-semibold tracking-widest text-[#2563EB] uppercase">
           Trigger Monitors
         </span>
         <h1 className="mt-1 text-2xl font-bold tracking-tight text-white">
-          Watchlist &amp; <span className="font-editorial font-normal italic text-[#F59E0B]">Alerts</span>
+          Watchlist &amp; <span className="font-editorial font-normal italic text-[#2563EB]">Alerts</span>
         </h1>
         <p className="text-xs text-slate-400">Monitor favorite stocks and trigger alerts on target prices.</p>
       </div>
@@ -111,12 +111,12 @@ export function WatchlistAlerts({ user, onOpenAuth }: WatchlistAlertsProps) {
               value={watchSymbol}
               onChange={(e) => setWatchSymbol(e.target.value)}
               placeholder="e.g. RELIANCE.NS"
-              className="flex-1 rounded-full border border-white/10 bg-[#0D0E12] px-4 py-2 text-sm text-white focus:border-[#F59E0B] focus:outline-none"
+              className="flex-1 rounded-full border border-white/10 bg-[#0D0E12] px-4 py-2 text-sm text-white focus:border-[#2563EB] focus:outline-none"
             />
             <motion.button
               type="submit"
               whileTap={{ scale: 0.96 }}
-              className="inline-flex items-center gap-1.5 rounded-full bg-[#F59E0B] px-4 py-2 text-xs font-bold text-slate-950 hover:bg-[#FBBF24]"
+              className="inline-flex items-center gap-1.5 rounded-full bg-[#2563EB] px-4 py-2 text-xs font-bold text-slate-950 hover:bg-[#3B82F6]"
             >
               <BookmarkPlus className="h-4 w-4" />
               Save
@@ -139,7 +139,7 @@ export function WatchlistAlerts({ user, onOpenAuth }: WatchlistAlertsProps) {
                   <div className="flex items-center gap-3">
                     <div className="text-right font-mono-num">
                       <div className="font-semibold text-white">₹{w.price.toFixed(2)}</div>
-                      <div className={w.change_percent >= 0 ? 'text-[#F59E0B]' : 'text-rose-400'}>
+                      <div className={w.change_percent >= 0 ? 'text-[#2563EB]' : 'text-rose-400'}>
                         {w.change_percent >= 0 ? '+' : ''}
                         {w.change_percent.toFixed(2)}%
                       </div>
@@ -166,12 +166,12 @@ export function WatchlistAlerts({ user, onOpenAuth }: WatchlistAlertsProps) {
               value={alertSymbol}
               onChange={(e) => setAlertSymbol(e.target.value)}
               placeholder="TCS.NS"
-              className="rounded-xl border border-white/10 bg-[#0D0E12] px-3 py-2 text-xs text-white focus:border-[#F59E0B] focus:outline-none"
+              className="rounded-xl border border-white/10 bg-[#0D0E12] px-3 py-2 text-xs text-white focus:border-[#2563EB] focus:outline-none"
             />
             <select
               value={condition}
               onChange={(e) => setCondition(e.target.value as 'ABOVE' | 'BELOW')}
-              className="rounded-xl border border-white/10 bg-[#0D0E12] px-2.5 py-2 text-xs text-white focus:border-[#F59E0B] focus:outline-none"
+              className="rounded-xl border border-white/10 bg-[#0D0E12] px-2.5 py-2 text-xs text-white focus:border-[#2563EB] focus:outline-none"
             >
               <option value="ABOVE">ABOVE</option>
               <option value="BELOW">BELOW</option>
@@ -182,12 +182,12 @@ export function WatchlistAlerts({ user, onOpenAuth }: WatchlistAlertsProps) {
               step="any"
               value={targetPrice}
               onChange={(e) => setTargetPrice(e.target.value)}
-              className="rounded-xl border border-white/10 bg-[#0D0E12] px-3 py-2 text-xs text-white focus:border-[#F59E0B] focus:outline-none"
+              className="rounded-xl border border-white/10 bg-[#0D0E12] px-3 py-2 text-xs text-white focus:border-[#2563EB] focus:outline-none"
             />
             <motion.button
               type="submit"
               whileTap={{ scale: 0.96 }}
-              className="inline-flex items-center justify-center gap-1 rounded-full bg-[#F59E0B] px-3 py-2 text-xs font-bold text-slate-950 hover:bg-[#FBBF24]"
+              className="inline-flex items-center justify-center gap-1 rounded-full bg-[#2563EB] px-3 py-2 text-xs font-bold text-slate-950 hover:bg-[#3B82F6]"
             >
               <Bell className="h-3.5 w-3.5" />
               Set Alert
@@ -216,7 +216,7 @@ export function WatchlistAlerts({ user, onOpenAuth }: WatchlistAlertsProps) {
                     <span
                       className={`rounded-full px-2.5 py-0.5 text-[10px] font-bold ${
                         a.is_triggered
-                          ? 'bg-[#F59E0B]/20 text-[#F59E0B]'
+                          ? 'bg-[#2563EB]/20 text-[#2563EB]'
                           : 'bg-white/[0.08] text-slate-300'
                       }`}
                     >

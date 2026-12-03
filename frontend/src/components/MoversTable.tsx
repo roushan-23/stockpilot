@@ -23,7 +23,7 @@ export function MoversTable({
     <div className="atelier-panel rounded-2xl p-5">
       <div className="mb-4 flex items-center justify-between">
         <div className="flex items-center gap-2">
-          <span className={`h-2 w-2 rounded-full ${isGainers ? 'bg-[#F59E0B]' : 'bg-rose-400'}`} />
+          <span className={`h-2 w-2 rounded-full ${isGainers ? 'bg-[#2563EB]' : 'bg-rose-400'}`} />
           <h3 className="text-sm font-bold text-white">{title}</h3>
         </div>
         <span className="text-[11px] text-slate-500">Click row to plot</span>
@@ -45,13 +45,13 @@ export function MoversTable({
                 onClick={() => onSelectSymbol(stock.symbol)}
                 className={`relative flex w-full items-center justify-between overflow-hidden rounded-xl border px-3.5 py-2.5 text-left transition-all ${
                   isSelected
-                    ? 'border-[#F59E0B]/50 bg-[#F59E0B]/10'
+                    ? 'border-[#2563EB]/50 bg-[#2563EB]/10'
                     : 'border-white/[0.06] bg-[#0D0E12]/75 hover:border-white/15 hover:bg-white/[0.03]'
                 }`}
               >
                 <div
                   className={`pointer-events-none absolute inset-y-0 left-0 opacity-15 transition-all duration-500 ${
-                    positive ? 'bg-[#F59E0B]' : 'bg-rose-500'
+                    positive ? 'bg-[#2563EB]' : 'bg-rose-500'
                   }`}
                   style={{ width: `${barWidth}%` }}
                 />
@@ -72,7 +72,7 @@ export function MoversTable({
                   </span>
                   <span
                     className={`inline-flex items-center gap-0.5 rounded-full px-2 py-0.5 text-[11px] font-bold font-mono-num ${
-                      positive ? 'bg-[#F59E0B]/15 text-[#F59E0B]' : 'bg-rose-500/15 text-rose-400'
+                      positive ? 'bg-[#2563EB]/15 text-[#2563EB]' : 'bg-rose-500/15 text-rose-400'
                     }`}
                   >
                     {positive ? <ArrowUpRight className="h-3 w-3" /> : <ArrowDownRight className="h-3 w-3" />}

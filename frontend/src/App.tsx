@@ -47,7 +47,12 @@ const MarketHeatmap = lazy(() =>
 )
 
 export default function App() {
-  const [activeTab, setActiveTab] = useState<string>('dashboard')
+  const [activeTab, setActiveTabState] = useState<string>(() => {
+    const hash = window.location.hash.replace('#', '')
+    return MODULES.some((m) => m.id === hash) ? hash : 'dashboard'
+  })
+  const [activeSymbol, setActiveSymbol] = useState<string>('RELIANCE.NS')
+  const [dashboardSymbol, setDashboardSymbol] = useState<string>('^NSEI')
   const [authOpen, setAuthOpen] = useState<boolean>(false)
   const [paletteOpen, setPaletteOpen] = useState<boolean>(false)
   const [sidebarCollapsed, setSidebarCollapsed] = useState<boolean>(false)
@@ -58,6 +63,24 @@ export default function App() {
     const saved = localStorage.getItem('stockpilot_theme')
     return saved === 'dark' ? 'dark' : 'light'
   })
+
+  const setActiveTab = (tabId: string) => {
+    setActiveTabState(tabId)
+    if (window.location.hash !== `#${tabId}`) {
+      window.history.pushState(null, '', `#${tabId}`)
+    }
+  }
+
+  useEffect(() => {
+    const onHashChange = () => {
+      const hash = window.location.hash.replace('#', '')
+      if (MODULES.some((m) => m.id === hash)) {
+        setActiveTabState(hash)
+      }
+    }
+    window.addEventListener('hashchange', onHashChange)
+    return () => window.removeEventListener('hashchange', onHashChange)
+  }, [])
 
   useEffect(() => {
     document.documentElement.setAttribute('data-theme', theme)
@@ -96,12 +119,30 @@ export default function App() {
   const currentModule = MODULES.find((m) => m.id === activeTab) ?? MODULES[0]
   const currentHub = HUBS.find((h) => h.id === currentModule.hub)
 
+  const handleSelectStock = (sym: string, targetTab = 'dashboard') => {
+    setDashboardSymbol(sym)
+    if (!sym.startsWith('^')) {
+      setActiveSymbol(sym)
+    }
+    setActiveTab(targetTab)
+  }
+
   const renderContent = () => {
     if (activeTab === 'dashboard') {
-      return <MarketDashboard onNavigate={setActiveTab} onAskAI={handleAskAI} />
+      return (
+        <MarketDashboard
+          onNavigate={setActiveTab}
+          onAskAI={handleAskAI}
+          selectedSymbol={dashboardSymbol}
+          onSelectSymbol={(sym) => {
+            setDashboardSymbol(sym)
+            if (!sym.startsWith('^')) setActiveSymbol(sym)
+          }}
+        />
+      )
     }
-    if (activeTab === 'prediction') return <StockPrediction />
-    if (activeTab === 'signals') return <TechnicalSignals />
+    if (activeTab === 'prediction') return <StockPrediction initialSymbol={activeSymbol} />
+    if (activeTab === 'signals') return <TechnicalSignals initialSymbol={activeSymbol} />
     if (activeTab === 'analyst') {
       return (
         <AIAnalyst
@@ -110,21 +151,37 @@ export default function App() {
         />
       )
     }
-    if (activeTab === 'sentiment') return <NewsSentiment />
+    if (activeTab === 'sentiment') return <NewsSentiment initialSymbol={activeSymbol} />
     if (activeTab === 'portfolio') {
       return <PortfolioManager user={user} onOpenAuth={() => setAuthOpen(true)} />
     }
     if (activeTab === 'virtual') {
-      return <VirtualTrading user={user} onOpenAuth={() => setAuthOpen(true)} />
+      return (
+        <VirtualTrading
+          user={user}
+          onOpenAuth={() => setAuthOpen(true)}
+          initialSymbol={activeSymbol}
+        />
+      )
     }
     if (activeTab === 'compare') return <StockComparison />
-    if (activeTab === 'risk') return <RiskAnalysis />
+    if (activeTab === 'risk') return <RiskAnalysis initialSymbol={activeSymbol} />
     if (activeTab === 'screener') return <StockScreener />
     if (activeTab === 'watchlist') {
       return <WatchlistAlerts user={user} onOpenAuth={() => setAuthOpen(true)} />
     }
     if (activeTab === 'heatmap') return <MarketHeatmap onNavigate={setActiveTab} />
-    return <MarketDashboard onNavigate={setActiveTab} onAskAI={handleAskAI} />
+    return (
+      <MarketDashboard
+        onNavigate={setActiveTab}
+        onAskAI={handleAskAI}
+        selectedSymbol={dashboardSymbol}
+        onSelectSymbol={(sym) => {
+          setDashboardSymbol(sym)
+          if (!sym.startsWith('^')) setActiveSymbol(sym)
+        }}
+      />
+    )
   }
 
   return (
@@ -253,6 +310,8 @@ export default function App() {
           open={paletteOpen}
           onClose={() => setPaletteOpen(false)}
           onSelectTab={setActiveTab}
+          onSelectStock={handleSelectStock}
+          onAskAI={handleAskAI}
         />
 
         <AuthModal

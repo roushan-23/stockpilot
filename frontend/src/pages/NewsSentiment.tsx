@@ -13,9 +13,10 @@ function sentimentBadge(label: SentimentLabel): string {
   return 'bg-white/[0.08] text-slate-300 ring-1 ring-white/15'
 }
 
-export function NewsSentiment() {
-  const [symbolInput, setSymbolInput] = useState('RELIANCE.NS')
-  const [activeSymbol, setActiveSymbol] = useState('RELIANCE.NS')
+export function NewsSentiment({ initialSymbol = 'RELIANCE.NS' }: { initialSymbol?: string } = {}) {
+  const safeInit = initialSymbol.startsWith('^') ? 'RELIANCE.NS' : initialSymbol
+  const [symbolInput, setSymbolInput] = useState(safeInit)
+  const [activeSymbol, setActiveSymbol] = useState(safeInit)
   const [data, setData] = useState<NewsSentimentResponse | null>(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)

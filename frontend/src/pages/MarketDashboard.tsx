@@ -12,11 +12,23 @@ import type { MarketOverviewResponse, StockHistoryResponse, Timeframe } from '..
 interface MarketDashboardProps {
   onNavigate?: (tabId: string) => void
   onAskAI?: (prompt: string) => void
+  selectedSymbol?: string
+  onSelectSymbol?: (symbol: string) => void
 }
 
-export function MarketDashboard({ onNavigate, onAskAI }: MarketDashboardProps) {
+export function MarketDashboard({
+  onNavigate,
+  onAskAI,
+  selectedSymbol: controlledSymbol,
+  onSelectSymbol,
+}: MarketDashboardProps) {
   const [overview, setOverview] = useState<MarketOverviewResponse | null>(null)
-  const [selectedSymbol, setSelectedSymbol] = useState<string>('^NSEI')
+  const [internalSymbol, setInternalSymbol] = useState<string>('^NSEI')
+  const selectedSymbol = controlledSymbol ?? internalSymbol
+  const setSelectedSymbol = (sym: string) => {
+    setInternalSymbol(sym)
+    onSelectSymbol?.(sym)
+  }
   const [timeframe, setTimeframe] = useState<Timeframe>('1M')
   const [history, setHistory] = useState<StockHistoryResponse | null>(null)
   const [loadingOverview, setLoadingOverview] = useState<boolean>(true)

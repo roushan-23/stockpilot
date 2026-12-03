@@ -6,17 +6,19 @@ import { getVirtualLeaderboard, getVirtualSummary, submitVirtualTrade } from '..
 import type { UserProfile } from '../types/analysis'
 import type { LeaderboardEntry, VirtualSummaryResponse } from '../types/phase4'
 
+const QUICK_SYMBOLS = ['RELIANCE.NS', 'TCS.NS', 'HDFCBANK.NS', 'INFY.NS', 'ICICIBANK.NS', 'SBIN.NS']
+
 interface VirtualTradingProps {
   user: UserProfile | null
   onOpenAuth: () => void
+  initialSymbol?: string
 }
 
-const QUICK_SYMBOLS = ['RELIANCE.NS', 'TCS.NS', 'HDFCBANK.NS', 'INFY.NS', 'ICICIBANK.NS', 'SBIN.NS']
-
-export function VirtualTrading({ user, onOpenAuth }: VirtualTradingProps) {
+export function VirtualTrading({ user, onOpenAuth, initialSymbol = 'RELIANCE.NS' }: VirtualTradingProps) {
+  const safeInit = initialSymbol.startsWith('^') ? 'RELIANCE.NS' : initialSymbol
   const [summary, setSummary] = useState<VirtualSummaryResponse | null>(null)
   const [leaderboard, setLeaderboard] = useState<LeaderboardEntry[]>([])
-  const [symbol, setSymbol] = useState('RELIANCE.NS')
+  const [symbol, setSymbol] = useState(safeInit)
   const [side, setSide] = useState<'BUY' | 'SELL'>('BUY')
   const [quantity, setQuantity] = useState('5')
   const [loading, setLoading] = useState(false)

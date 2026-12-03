@@ -22,9 +22,10 @@ function riskBadge(cat: 'Low' | 'Medium' | 'High'): string {
   return 'bg-amber-500/15 text-amber-300 ring-1 ring-amber-500/40'
 }
 
-export function RiskAnalysis() {
-  const [symbolInput, setSymbolInput] = useState('RELIANCE.NS')
-  const [activeSymbol, setActiveSymbol] = useState('RELIANCE.NS')
+export function RiskAnalysis({ initialSymbol = 'RELIANCE.NS' }: { initialSymbol?: string } = {}) {
+  const safeInit = initialSymbol.startsWith('^') ? 'RELIANCE.NS' : initialSymbol
+  const [symbolInput, setSymbolInput] = useState(safeInit)
+  const [activeSymbol, setActiveSymbol] = useState(safeInit)
   const [data, setData] = useState<RiskAnalysisResponse | null>(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)

@@ -23,9 +23,10 @@ const MODELS: { id: ModelType; label: string }[] = [
 ]
 const HORIZONS: HorizonDays[] = [7, 15, 30]
 
-export function StockPrediction() {
-  const [symbolInput, setSymbolInput] = useState('RELIANCE.NS')
-  const [activeSymbol, setActiveSymbol] = useState('RELIANCE.NS')
+export function StockPrediction({ initialSymbol = 'RELIANCE.NS' }: { initialSymbol?: string } = {}) {
+  const safeInit = initialSymbol.startsWith('^') ? 'RELIANCE.NS' : initialSymbol
+  const [symbolInput, setSymbolInput] = useState(safeInit)
+  const [activeSymbol, setActiveSymbol] = useState(safeInit)
   const [model, setModel] = useState<ModelType>('random_forest')
   const [horizon, setHorizon] = useState<HorizonDays>(15)
   const [data, setData] = useState<StockPredictionResponse | null>(null)

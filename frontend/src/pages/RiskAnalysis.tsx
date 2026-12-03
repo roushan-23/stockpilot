@@ -17,7 +17,7 @@ import type { RiskAnalysisResponse } from '../types/phase5'
 const QUICK_SYMBOLS = ['RELIANCE.NS', 'TCS.NS', 'HDFCBANK.NS', 'INFY.NS', 'ICICIBANK.NS', 'SBIN.NS']
 
 function riskBadge(cat: 'Low' | 'Medium' | 'High'): string {
-  if (cat === 'Low') return 'bg-[#2563EB]/15 text-[#2563EB] ring-1 ring-[#2563EB]/40'
+  if (cat === 'Low') return 'bg-[#00B386]/15 text-[#00B386] ring-1 ring-[#00B386]/40'
   if (cat === 'High') return 'bg-rose-500/15 text-rose-400 ring-1 ring-rose-500/40'
   return 'bg-amber-500/15 text-amber-300 ring-1 ring-amber-500/40'
 }
@@ -59,11 +59,11 @@ export function RiskAnalysis() {
     <div className="space-y-6">
       <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
         <div>
-          <span className="text-[11px] font-semibold tracking-widest text-[#2563EB] uppercase">
+          <span className="text-[11px] font-semibold tracking-widest text-[#00B386] uppercase">
             Volatility &amp; Drawdown
           </span>
           <h1 className="mt-1 text-2xl font-bold tracking-tight text-white">
-            Risk <span className="font-editorial font-normal italic text-[#2563EB]">Analysis</span>
+            Risk <span className="font-editorial font-normal italic text-[#00B386]">Analysis</span>
           </h1>
           <p className="text-xs text-slate-400">
             Volatility, maximum drawdown, 95% daily VaR, and transparent Low/Medium/High rules.
@@ -78,13 +78,13 @@ export function RiskAnalysis() {
               value={symbolInput}
               onChange={(e) => setSymbolInput(e.target.value)}
               placeholder="e.g. SBIN.NS"
-              className="w-56 rounded-full border border-white/10 bg-[#16171E] py-2 pr-3.5 pl-9 text-sm text-white placeholder-slate-500 focus:border-[#2563EB] focus:outline-none"
+              className="w-56 rounded-full border border-white/10 bg-[#16171E] py-2 pr-3.5 pl-9 text-sm text-white placeholder-slate-500 focus:border-[#00B386] focus:outline-none"
             />
           </div>
           <motion.button
             type="submit"
             whileTap={{ scale: 0.96 }}
-            className="rounded-full bg-[#2563EB] px-5 py-2 text-sm font-bold text-white hover:bg-[#3B82F6]"
+            className="rounded-full bg-[#00B386] px-5 py-2 text-sm font-bold text-white hover:bg-[#00C493]"
           >
             Assess Risk
           </motion.button>
@@ -102,7 +102,7 @@ export function RiskAnalysis() {
             }}
             className={`rounded-full px-3 py-1 text-xs font-semibold transition-colors ${
               activeSymbol === sym
-                ? 'bg-[#2563EB]/20 text-[#2563EB] ring-1 ring-[#2563EB]/40'
+                ? 'bg-[#00B386]/20 text-[#00B386] ring-1 ring-[#00B386]/40'
                 : 'bg-white/[0.04] text-slate-400 hover:text-white'
             }`}
           >
@@ -113,7 +113,7 @@ export function RiskAnalysis() {
 
       {loading ? (
         <div className="atelier-panel flex h-64 items-center justify-center rounded-2xl">
-          <ShieldAlert className="h-7 w-7 animate-pulse text-[#2563EB]" />
+          <ShieldAlert className="h-7 w-7 animate-pulse text-[#00B386]" />
         </div>
       ) : error ? (
         <div className="atelier-panel rounded-2xl border-rose-500/30 p-6 text-center">
@@ -167,8 +167,8 @@ export function RiskAnalysis() {
                 <ResponsiveContainer width="100%" height="100%">
                   <AreaChart data={data.drawdown_series}>
                     <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.05)" vertical={false} />
-                    <XAxis dataKey="date" stroke="#64748B" fontSize={10} minTickGap={26} />
-                    <YAxis stroke="#64748B" fontSize={10} width={52} tickFormatter={(v: number) => `${v}%`} />
+                    <XAxis dataKey="date" stroke="#7c7e8c" fontSize={10} minTickGap={26} />
+                    <YAxis stroke="#7c7e8c" fontSize={10} width={52} tickFormatter={(v: number) => `${v}%`} />
                     <Tooltip
                       contentStyle={{
                         backgroundColor: '#0A0F1C',
@@ -202,7 +202,7 @@ export function RiskAnalysis() {
                       <div className="text-sm font-semibold text-white">{r.rule}</div>
                       <div className="text-xs text-slate-400">Rule: {r.threshold}</div>
                     </div>
-                    <span className="rounded-full bg-white/[0.07] px-3 py-1 text-xs font-bold text-[#2563EB] font-mono-num">
+                    <span className="rounded-full bg-white/[0.07] px-3 py-1 text-xs font-bold text-[#00B386] font-mono-num">
                       {r.observed}
                     </span>
                   </div>

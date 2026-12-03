@@ -18,7 +18,7 @@ import { addPortfolioHolding, getPortfolioSummary, removePortfolioHolding } from
 import type { UserProfile } from '../types/analysis'
 import type { PortfolioSummaryResponse } from '../types/phase4'
 
-const ALLOC_COLORS = ['#2563EB', '#2563EB', '#FFB020', '#A855F7', '#FF4D6D', '#14B8A6']
+const ALLOC_COLORS = ['#00B386', '#00B386', '#FFB020', '#A855F7', '#FF4D6D', '#14B8A6']
 
 interface PortfolioManagerProps {
   user: UserProfile | null
@@ -83,7 +83,7 @@ export function PortfolioManager({ user, onOpenAuth }: PortfolioManagerProps) {
   if (!user) {
     return (
       <div className="atelier-panel mx-auto mt-12 max-w-md rounded-2xl p-8 text-center">
-        <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl border border-[#2563EB]/30 bg-[#2563EB]/10 text-[#2563EB]">
+        <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl border border-[#00B386]/30 bg-[#00B386]/10 text-[#00B386]">
           <Lock className="h-6 w-6" />
         </div>
         <h2 className="mt-4 text-lg font-bold text-white">Sign in to Manage Your Portfolio</h2>
@@ -94,7 +94,7 @@ export function PortfolioManager({ user, onOpenAuth }: PortfolioManagerProps) {
           type="button"
           whileTap={{ scale: 0.96 }}
           onClick={onOpenAuth}
-          className="mt-6 rounded-full bg-[#2563EB] px-6 py-2.5 text-sm font-bold text-white hover:bg-[#3B82F6]"
+          className="mt-6 rounded-full bg-[#00B386] px-6 py-2.5 text-sm font-bold text-white hover:bg-[#00C493]"
         >
           Sign In / Register
         </motion.button>
@@ -107,11 +107,11 @@ export function PortfolioManager({ user, onOpenAuth }: PortfolioManagerProps) {
   return (
     <div className="space-y-6">
       <div>
-        <span className="text-[11px] font-semibold tracking-widest text-[#2563EB] uppercase">
+        <span className="text-[11px] font-semibold tracking-widest text-[#00B386] uppercase">
           Capital Allocation
         </span>
         <h1 className="mt-1 text-2xl font-bold tracking-tight text-white">
-          Portfolio <span className="font-editorial font-normal italic text-[#2563EB]">Manager</span>
+          Portfolio <span className="font-editorial font-normal italic text-[#00B386]">Manager</span>
         </h1>
         <p className="text-xs text-slate-400">
           Track your NSE/BSE holdings, cost basis, live P&amp;L, and asset allocation.
@@ -129,7 +129,7 @@ export function PortfolioManager({ user, onOpenAuth }: PortfolioManagerProps) {
             value={symbol}
             onChange={(e) => setSymbol(e.target.value)}
             placeholder="RELIANCE.NS"
-            className="w-full rounded-xl border border-white/10 bg-[#0D0E12] px-3 py-2 text-sm text-white focus:border-[#2563EB] focus:outline-none"
+            className="w-full rounded-xl border border-white/10 bg-[#0D0E12] px-3 py-2 text-sm text-white focus:border-[#00B386] focus:outline-none"
           />
         </div>
         <div>
@@ -140,7 +140,7 @@ export function PortfolioManager({ user, onOpenAuth }: PortfolioManagerProps) {
             step="any"
             value={quantity}
             onChange={(e) => setQuantity(e.target.value)}
-            className="w-full rounded-xl border border-white/10 bg-[#0D0E12] px-3 py-2 text-sm text-white focus:border-[#2563EB] focus:outline-none"
+            className="w-full rounded-xl border border-white/10 bg-[#0D0E12] px-3 py-2 text-sm text-white focus:border-[#00B386] focus:outline-none"
           />
         </div>
         <div>
@@ -151,7 +151,7 @@ export function PortfolioManager({ user, onOpenAuth }: PortfolioManagerProps) {
             step="any"
             value={buyPrice}
             onChange={(e) => setBuyPrice(e.target.value)}
-            className="w-full rounded-xl border border-white/10 bg-[#0D0E12] px-3 py-2 text-sm text-white focus:border-[#2563EB] focus:outline-none"
+            className="w-full rounded-xl border border-white/10 bg-[#0D0E12] px-3 py-2 text-sm text-white focus:border-[#00B386] focus:outline-none"
           />
         </div>
         <div className="flex items-end">
@@ -159,7 +159,7 @@ export function PortfolioManager({ user, onOpenAuth }: PortfolioManagerProps) {
             type="submit"
             whileTap={{ scale: 0.96 }}
             disabled={submitting}
-            className="inline-flex w-full items-center justify-center gap-1.5 rounded-full bg-[#2563EB] px-4 py-2 text-sm font-bold text-white hover:bg-[#3B82F6] disabled:opacity-50"
+            className="inline-flex w-full items-center justify-center gap-1.5 rounded-full bg-[#00B386] px-4 py-2 text-sm font-bold text-white hover:bg-[#00C493] disabled:opacity-50"
           >
             <Plus className="h-4 w-4" />
             {submitting ? 'Adding...' : 'Add Holding'}
@@ -175,7 +175,7 @@ export function PortfolioManager({ user, onOpenAuth }: PortfolioManagerProps) {
 
       {loading && !data ? (
         <div className="atelier-panel flex h-48 items-center justify-center rounded-2xl">
-          <Briefcase className="h-7 w-7 animate-pulse text-[#2563EB]" />
+          <Briefcase className="h-7 w-7 animate-pulse text-[#00B386]" />
         </div>
       ) : (
         data && (
@@ -197,7 +197,7 @@ export function PortfolioManager({ user, onOpenAuth }: PortfolioManagerProps) {
                 <span className="text-xs text-slate-400">Total Profit &amp; Loss</span>
                 <div
                   className={`mt-2 text-xl font-bold font-mono-num ${
-                    isPositive ? 'text-[#2563EB]' : 'text-rose-400'
+                    isPositive ? 'text-[#00B386]' : 'text-rose-400'
                   }`}
                 >
                   {isPositive ? '+' : ''}₹{data.total_pnl.toLocaleString('en-IN', { minimumFractionDigits: 2 })} (
@@ -248,8 +248,8 @@ export function PortfolioManager({ user, onOpenAuth }: PortfolioManagerProps) {
                     <ResponsiveContainer width="100%" height="100%">
                       <AreaChart data={data.performance_history}>
                         <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.05)" vertical={false} />
-                        <XAxis dataKey="date" stroke="#64748B" fontSize={10} minTickGap={22} />
-                        <YAxis domain={['auto', 'auto']} stroke="#64748B" fontSize={10} width={64} />
+                        <XAxis dataKey="date" stroke="#7c7e8c" fontSize={10} minTickGap={22} />
+                        <YAxis domain={['auto', 'auto']} stroke="#7c7e8c" fontSize={10} width={64} />
                         <Tooltip
                           contentStyle={{
                             backgroundColor: '#0A0F1C',
@@ -262,8 +262,8 @@ export function PortfolioManager({ user, onOpenAuth }: PortfolioManagerProps) {
                           type="monotone"
                           dataKey="portfolio_value"
                           name="Value (INR)"
-                          stroke="#2563EB"
-                          fill="#2563EB"
+                          stroke="#00B386"
+                          fill="#00B386"
                           fillOpacity={0.2}
                         />
                       </AreaChart>
@@ -308,7 +308,7 @@ export function PortfolioManager({ user, onOpenAuth }: PortfolioManagerProps) {
                             </td>
                             <td
                               className={`py-3 text-right font-semibold font-mono-num ${
-                                pos ? 'text-[#2563EB]' : 'text-rose-400'
+                                pos ? 'text-[#00B386]' : 'text-rose-400'
                               }`}
                             >
                               {pos ? '+' : ''}₹{h.pnl.toFixed(2)} ({pos ? '+' : ''}

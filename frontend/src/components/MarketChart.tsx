@@ -28,7 +28,7 @@ export function MarketChart({ history, timeframe, onTimeframeChange, loading }: 
   const periodChange = lastClose - firstClose
   const periodChangePct = firstClose > 0 ? (periodChange / firstClose) * 100 : 0
   const isPositive = periodChange >= 0
-  const strokeColor = isPositive ? '#089981' : '#F23645'
+  const strokeColor = isPositive ? '#00B386' : '#EB5B3C'
 
   return (
     <div className="atelier-panel rounded-2xl p-5">
@@ -50,7 +50,7 @@ export function MarketChart({ history, timeframe, onTimeframeChange, loading }: 
               <AnimatedNumber value={lastClose} prefix="₹" className="text-2xl font-bold text-white" />
               <span
                 className={`text-xs font-semibold font-mono-num ${
-                  isPositive ? 'text-[#089981]' : 'text-[#F23645]'
+                  isPositive ? 'text-[#00B386]' : 'text-[#EB5B3C]'
                 }`}
               >
                 {isPositive ? '+' : ''}
@@ -68,7 +68,7 @@ export function MarketChart({ history, timeframe, onTimeframeChange, loading }: 
               type="button"
               onClick={() => onTimeframeChange(tf)}
               className={`rounded-md px-3 py-1 text-xs font-semibold transition-colors ${
-                timeframe === tf ? 'bg-[#2563EB] text-white' : 'text-[var(--sp-text-muted)] hover:text-[var(--sp-text)]'
+                timeframe === tf ? 'bg-[#00B386] text-white' : 'text-[var(--sp-text-muted)] hover:text-[var(--sp-text)]'
               }`}
             >
               {tf}
@@ -79,7 +79,7 @@ export function MarketChart({ history, timeframe, onTimeframeChange, loading }: 
 
       {loading ? (
         <div className="mt-6 flex h-72 items-center justify-center">
-          <div className="h-8 w-8 animate-spin rounded-full border-2 border-[#2563EB] border-t-transparent" />
+          <div className="h-8 w-8 animate-spin rounded-full border-2 border-[#00B386] border-t-transparent" />
         </div>
       ) : bars.length === 0 ? (
         <div className="mt-6 flex h-72 items-center justify-center text-sm text-slate-400">
@@ -148,7 +148,7 @@ export function MarketChart({ history, timeframe, onTimeframeChange, loading }: 
                   <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.04)" vertical={false} />
                   <XAxis dataKey="date" hide />
                   <YAxis
-                    stroke="#64748B"
+                    stroke="#7c7e8c"
                     fontSize={10}
                     tickLine={false}
                     axisLine={false}
@@ -167,7 +167,7 @@ export function MarketChart({ history, timeframe, onTimeframeChange, loading }: 
                     }}
                     formatter={(value: number) => [Number(value).toLocaleString('en-IN'), 'Volume']}
                   />
-                  <Bar dataKey="volume" fill="#2563EB" fillOpacity={0.45} radius={[3, 3, 0, 0]} />
+                  <Bar dataKey="volume" fill="#00B386" fillOpacity={0.45} radius={[3, 3, 0, 0]} />
                 </BarChart>
               </ResponsiveContainer>
             </div>

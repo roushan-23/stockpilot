@@ -13,7 +13,7 @@ export interface RiskCardData {
 export function RiskAnalysisCard({ data }: { data: RiskCardData }) {
   const badge =
     data.risk_category === 'Low'
-      ? 'bg-[#2563EB]/15 text-[#2563EB] ring-1 ring-[#2563EB]/40'
+      ? 'bg-[#00B386]/15 text-[#00B386] ring-1 ring-[#00B386]/40'
       : data.risk_category === 'High'
         ? 'bg-rose-500/15 text-rose-400 ring-1 ring-rose-500/40'
         : 'bg-amber-500/15 text-amber-300 ring-1 ring-amber-500/40'

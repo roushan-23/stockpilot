@@ -41,18 +41,18 @@ export function StockPredictionCard({ data }: { data: PredictionCardData }) {
     <motion.div
       initial={{ opacity: 0, y: 8 }}
       animate={{ opacity: 1, y: 0 }}
-      className="rounded-xl border border-[#2563EB]/25 bg-[#0A1322] p-3.5"
+      className="rounded-xl border border-[#00B386]/25 bg-[#0A1322] p-3.5"
     >
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
-          <span className="text-[10px] font-semibold tracking-wider text-[#2563EB] uppercase">
+          <span className="text-[10px] font-semibold tracking-wider text-[#00B386] uppercase">
             {data.horizon_days}D ML Forecast · {data.model}
           </span>
           <div className="text-xs font-bold text-white">
             {data.name} ({data.symbol})
           </div>
         </div>
-        <span className="rounded-full bg-[#2563EB]/10 px-2.5 py-0.5 text-[10px] font-semibold text-[#2563EB] font-mono-num">
+        <span className="rounded-full bg-[#00B386]/10 px-2.5 py-0.5 text-[10px] font-semibold text-[#00B386] font-mono-num">
           {data.is_demo_data ? 'DEMO DATA' : data.data_source ?? 'Yahoo Finance'}
         </span>
       </div>
@@ -72,7 +72,7 @@ export function StockPredictionCard({ data }: { data: PredictionCardData }) {
         </div>
         <div className="rounded-lg bg-[#09090B] p-2">
           <div className="text-[10px] text-slate-400">Projected</div>
-          <div className={`font-bold font-mono-num ${isUp ? 'text-[#2563EB]' : 'text-rose-400'}`}>
+          <div className={`font-bold font-mono-num ${isUp ? 'text-[#00B386]' : 'text-rose-400'}`}>
             {isUp ? '+' : ''}
             {data.expected_change_percent.toFixed(2)}%
           </div>
@@ -94,7 +94,7 @@ export function StockPredictionCard({ data }: { data: PredictionCardData }) {
                   fontSize: '11px',
                 }}
               />
-              <Line type="monotone" dataKey="actual" name="Actual" stroke="#2563EB" strokeWidth={2} dot={false} connectNulls={false} isAnimationActive={false} />
+              <Line type="monotone" dataKey="actual" name="Actual" stroke="#00B386" strokeWidth={2} dot={false} connectNulls={false} isAnimationActive={false} />
               <Line type="monotone" dataKey="forecast" name="Forecast" stroke="#D97706" strokeWidth={2} strokeDasharray="4 4" dot={false} connectNulls={false} isAnimationActive={false} />
             </LineChart>
           </ResponsiveContainer>

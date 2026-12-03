@@ -3,34 +3,34 @@
 :root,
 html[data-theme="light"] {
   color-scheme: light;
-  --sp-bg: #f4f6fb;
+  --sp-bg: #f8f9fa;
   --sp-surface: #ffffff;
-  --sp-surface-muted: #f8fafc;
-  --sp-surface-hover: #f1f5f9;
-  --sp-border: #e2e8f0;
-  --sp-border-strong: #cbd5e1;
-  --sp-text: #0f172a;
-  --sp-text-secondary: #334155;
-  --sp-text-muted: #64748b;
-  --sp-accent: #2563eb;
-  --sp-accent-hover: #1d4ed8;
-  --sp-accent-soft: rgba(37, 99, 235, 0.1);
+  --sp-surface-muted: #f4f5f7;
+  --sp-surface-hover: #eef0f3;
+  --sp-border: #ebecef;
+  --sp-border-strong: #d4d7de;
+  --sp-text: #1b1e28;
+  --sp-text-secondary: #44475b;
+  --sp-text-muted: #7c7e8c;
+  --sp-accent: #00b386;
+  --sp-accent-hover: #009973;
+  --sp-accent-soft: rgba(0, 179, 134, 0.1);
 }
 
 html[data-theme="dark"] {
   color-scheme: dark;
-  --sp-bg: #131722;
-  --sp-surface: #1e222d;
-  --sp-surface-muted: #181c27;
-  --sp-surface-hover: #2a2e39;
-  --sp-border: #2a2e39;
-  --sp-border-strong: #363a45;
-  --sp-text: #d1d4dc;
-  --sp-text-secondary: #b2b5be;
-  --sp-text-muted: #787b86;
-  --sp-accent: #2962ff;
-  --sp-accent-hover: #1e53e5;
-  --sp-accent-soft: rgba(41, 98, 255, 0.14);
+  --sp-bg: #121417;
+  --sp-surface: #1b1e23;
+  --sp-surface-muted: #16181d;
+  --sp-surface-hover: #242830;
+  --sp-border: #2a2e37;
+  --sp-border-strong: #383d48;
+  --sp-text: #f3f4f6;
+  --sp-text-secondary: #d1d5db;
+  --sp-text-muted: #9ca3af;
+  --sp-accent: #00b386;
+  --sp-accent-hover: #00c493;
+  --sp-accent-soft: rgba(0, 179, 134, 0.14);
 }
 
 @layer base {
@@ -144,7 +144,7 @@ html[data-theme="light"] .text-slate-500 {
   color: #64748b !important;
 }
 
-html[data-theme="light"] [class*="bg-[#0"],
+html[data-theme="light"] [class*="bg-[#0"]:not([class*="bg-[#00B386]"]):not([class*="bg-[#009973]"]):not([class*="bg-[#00C493]"]),
 html[data-theme="light"] [class*="bg-[#11"],
 html[data-theme="light"] [class*="bg-[#12"],
 html[data-theme="light"] [class*="bg-[#13"],
@@ -170,20 +170,18 @@ html[data-theme="light"] .border-white\/\[0\.07\],
 html[data-theme="light"] .border-white\/\[0\.08\],
 html[data-theme="light"] .border-slate-800\/80,
 html[data-theme="light"] .border-slate-800\/90 {
-  border-color: #e2e8f0 !important;
+  border-color: #ebecef !important;
 }
 
 html[data-theme="light"] .hover\:bg-white\/5:hover,
 html[data-theme="light"] .bg-white\/5,
 html[data-theme="light"] .bg-white\/10 {
-  background-color: #f1f5f9 !important;
+  background-color: #f4f5f7 !important;
 }
 
 /* Preserve white text on solid accent buttons and their children */
-html[data-theme="light"] .bg-\[\#2563EB\],
-html[data-theme="light"] .bg-\[\#2563EB\] *,
-html[data-theme="light"] .bg-blue-600,
-html[data-theme="light"] .bg-blue-600 *,
+html[data-theme="light"] .bg-\[\#00B386\],
+html[data-theme="light"] .bg-\[\#00B386\] *,
 html[data-theme="light"] .bg-emerald-600,
 html[data-theme="light"] .bg-emerald-600 *,
 html[data-theme="light"] .bg-rose-600,
@@ -191,15 +189,15 @@ html[data-theme="light"] .bg-rose-600 * {
   color: #ffffff !important;
 }
 
-/* Keep Emerald/Rose semantic gains readable on light backgrounds */
+/* Keep Groww Green & Coral Red semantic gains readable on light backgrounds */
 html[data-theme="light"] .text-emerald-300,
 html[data-theme="light"] .text-emerald-400 {
-  color: #059669 !important;
+  color: #00b386 !important;
 }
 
 html[data-theme="light"] .text-rose-300,
 html[data-theme="light"] .text-rose-400 {
-  color: #e11d48 !important;
+  color: #eb5b3c !important;
 }
 
 html[data-theme="light"] .text-amber-300,

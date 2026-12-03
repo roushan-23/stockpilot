@@ -172,12 +172,12 @@ export default function App() {
               <button
                 type="button"
                 onClick={() => setTheme((prev) => (prev === 'light' ? 'dark' : 'light'))}
-                className="inline-flex items-center gap-1.5 rounded-xl border border-[var(--sp-border)] bg-[var(--sp-surface-muted)] px-3 py-1.5 text-xs font-semibold text-[var(--sp-text-secondary)] transition-colors hover:border-[#2563EB]/40 hover:text-[#2563EB]"
+                className="inline-flex items-center gap-1.5 rounded-xl border border-[var(--sp-border)] bg-[var(--sp-surface-muted)] px-3 py-1.5 text-xs font-semibold text-[var(--sp-text-secondary)] transition-colors hover:border-[#00B386]/40 hover:text-[#00B386]"
                 title={theme === 'light' ? 'Switch to Dark Mode' : 'Switch to Light Mode'}
               >
                 {theme === 'light' ? (
                   <>
-                    <Moon className="h-3.5 w-3.5 text-[#2563EB]" />
+                    <Moon className="h-3.5 w-3.5 text-[#00B386]" />
                     <span className="hidden sm:inline">Dark</span>
                   </>
                 ) : (
@@ -191,9 +191,9 @@ export default function App() {
               <button
                 type="button"
                 onClick={() => setPaletteOpen(true)}
-                className="hidden items-center gap-2 rounded-xl border border-[var(--sp-border)] bg-[var(--sp-surface-muted)] px-3 py-1.5 text-xs font-medium text-[var(--sp-text-secondary)] transition-colors hover:border-[#2563EB]/40 hover:text-[var(--sp-text)] md:inline-flex"
+                className="hidden items-center gap-2 rounded-xl border border-[var(--sp-border)] bg-[var(--sp-surface-muted)] px-3 py-1.5 text-xs font-medium text-[var(--sp-text-secondary)] transition-colors hover:border-[#00B386]/40 hover:text-[var(--sp-text)] md:inline-flex"
               >
-                <Command className="h-3.5 w-3.5 text-[#2563EB]" />
+                <Command className="h-3.5 w-3.5 text-[#00B386]" />
                 <span>Jump</span>
                 <kbd className="rounded border border-[var(--sp-border)] bg-[var(--sp-surface)] px-1.5 py-0.5 text-[10px] font-mono-num">
                   Ctrl K
@@ -203,7 +203,7 @@ export default function App() {
               {user ? (
                 <div className="flex items-center gap-2">
                   <span className="inline-flex items-center gap-1.5 rounded-xl border border-[var(--sp-border)] bg-[var(--sp-surface-muted)] px-3 py-1.5 text-xs text-[var(--sp-text)]">
-                    <UserIcon className="h-3.5 w-3.5 text-[#2563EB]" />
+                    <UserIcon className="h-3.5 w-3.5 text-[#00B386]" />
                     <span className="max-w-[110px] truncate font-semibold">{user.full_name}</span>
                   </span>
                   <button
@@ -219,7 +219,7 @@ export default function App() {
                 <button
                   type="button"
                   onClick={() => setAuthOpen(true)}
-                  className="inline-flex items-center gap-1.5 rounded-xl bg-[#2563EB] px-3.5 py-1.5 text-xs font-semibold text-white shadow-sm transition-colors hover:bg-[#1D4ED8]"
+                  className="inline-flex items-center gap-1.5 rounded-xl bg-[#00B386] px-3.5 py-1.5 text-xs font-semibold text-white shadow-sm transition-colors hover:bg-[#009973]"
                 >
                   <LogIn className="h-3.5 w-3.5" />
                   Sign In

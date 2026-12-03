@@ -22,6 +22,7 @@ export function MarketDashboard({ onNavigate, onAskAI }: MarketDashboardProps) {
   const [loadingOverview, setLoadingOverview] = useState<boolean>(true)
   const [loadingChart, setLoadingChart] = useState<boolean>(true)
   const [autoRefresh, setAutoRefresh] = useState<boolean>(true)
+  const [researchHorizon, setResearchHorizon] = useState<'7' | '30' | '90'>('30')
   const [error, setError] = useState<string | null>(null)
 
   const loadOverview = useCallback(async (refresh = false) => {
@@ -78,7 +79,7 @@ export function MarketDashboard({ onNavigate, onAskAI }: MarketDashboardProps) {
         <button
           type="button"
           onClick={() => void loadOverview(true)}
-          className="mt-4 inline-flex items-center gap-2 rounded-full bg-[#2563EB] px-5 py-2 text-sm font-semibold text-white"
+          className="mt-4 inline-flex items-center gap-2 rounded-full bg-[#00B386] px-5 py-2 text-sm font-semibold text-white"
         >
           <RefreshCw className="h-4 w-4" />
           Retry Connection
@@ -99,11 +100,11 @@ export function MarketDashboard({ onNavigate, onAskAI }: MarketDashboardProps) {
       {/* Editorial Cockpit Header */}
       <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
         <div>
-          <span className="text-[11px] font-semibold tracking-widest text-[#2563EB] uppercase">
+          <span className="text-[11px] font-semibold tracking-widest text-[#00B386] uppercase">
             Live Market Telemetry
           </span>
           <h1 className="mt-1 font-display text-2xl font-bold tracking-tight text-white sm:text-3xl">
-            Alpha Equity <span className="text-[#2563EB]">Overview</span>
+            Alpha Equity <span className="text-[#00B386]">Overview</span>
           </h1>
         </div>
 
@@ -113,7 +114,7 @@ export function MarketDashboard({ onNavigate, onAskAI }: MarketDashboardProps) {
               className={`rounded-lg px-3 py-1.5 text-xs font-semibold ${
                 overview.is_demo_data
                   ? 'bg-amber-500/15 text-amber-300 ring-1 ring-amber-500/30'
-                  : 'bg-[#2563EB]/10 text-[#2563EB] ring-1 ring-[#2563EB]/30'
+                  : 'bg-[#00B386]/10 text-[#00B386] ring-1 ring-[#00B386]/30'
               }`}
             >
               {overview.is_demo_data ? 'DEMO DATA' : `Feed: ${overview.data_source}`}
@@ -125,11 +126,11 @@ export function MarketDashboard({ onNavigate, onAskAI }: MarketDashboardProps) {
             onClick={() => setAutoRefresh((prev) => !prev)}
             className={`inline-flex items-center gap-1.5 rounded-lg border px-3.5 py-1.5 text-xs font-semibold transition-colors ${
               autoRefresh
-                ? 'border-[#2563EB]/40 bg-[#2563EB]/10 text-[#2563EB]'
+                ? 'border-[#00B386]/40 bg-[#00B386]/10 text-[#00B386]'
                 : 'border-white/10 bg-[#16171E] text-slate-400'
             }`}
           >
-            <Radio className={`h-3.5 w-3.5 ${autoRefresh ? 'animate-pulse text-[#2563EB]' : ''}`} />
+            <Radio className={`h-3.5 w-3.5 ${autoRefresh ? 'animate-pulse text-[#00B386]' : ''}`} />
             {autoRefresh ? 'Live 30s' : 'Paused'}
           </motion.button>
           <motion.button
@@ -137,7 +138,7 @@ export function MarketDashboard({ onNavigate, onAskAI }: MarketDashboardProps) {
             whileTap={{ scale: 0.95 }}
             onClick={() => void loadOverview(true)}
             disabled={loadingOverview}
-            className="inline-flex items-center gap-1.5 rounded-full border border-white/10 bg-[#16171E] px-3.5 py-1.5 text-xs font-semibold text-slate-200 transition-colors hover:border-[#2563EB]/40 hover:text-white disabled:opacity-50"
+            className="inline-flex items-center gap-1.5 rounded-full border border-white/10 bg-[#16171E] px-3.5 py-1.5 text-xs font-semibold text-slate-200 transition-colors hover:border-[#00B386]/40 hover:text-white disabled:opacity-50"
           >
             <RefreshCw className={`h-3.5 w-3.5 ${loadingOverview ? 'animate-spin' : ''}`} />
             Sync
@@ -160,76 +161,82 @@ export function MarketDashboard({ onNavigate, onAskAI }: MarketDashboardProps) {
             ))}
           </div>
 
-          {/* Interactive Quick-Pick Stock Strip */}
+          {/* Groww-Style Popular Stocks Grid */}
           {stocks.length > 0 && (
-            <div className="atelier-panel flex flex-wrap items-center justify-between gap-3 rounded-2xl px-4 py-3">
-              <div className="flex flex-wrap items-center gap-1.5">
-                <span className="mr-1 text-[11px] font-bold tracking-wider text-[var(--sp-text-muted)] uppercase">
-                  Quick Inspect:
-                </span>
-                {stocks.slice(0, 8).map((s) => {
+            <div className="space-y-3">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <h2 className="text-base font-bold text-[var(--sp-text)]">Most Active on NSE</h2>
+                <div className="flex flex-wrap items-center gap-1.5">
+                  {stocks.slice(4, 9).map((s) => {
+                    const active = selectedSymbol === s.symbol
+                    return (
+                      <button
+                        key={s.symbol}
+                        type="button"
+                        onClick={() => setSelectedSymbol(s.symbol)}
+                        className={`rounded-full border px-2.5 py-0.5 text-[11px] font-semibold transition-colors ${
+                          active
+                            ? 'border-[#00B386] bg-[#00B386] text-white'
+                            : 'border-[var(--sp-border)] bg-[var(--sp-surface)] text-[var(--sp-text-secondary)] hover:border-[#00B386]/50'
+                        }`}
+                      >
+                        {s.symbol.replace('.NS', '')}
+                      </button>
+                    )
+                  })}
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 xl:grid-cols-4">
+                {stocks.slice(0, 4).map((s) => {
                   const active = selectedSymbol === s.symbol
                   const pos = s.change_percent >= 0
+                  const shortSym = s.symbol.replace('.NS', '')
                   return (
                     <button
                       key={s.symbol}
                       type="button"
                       onClick={() => setSelectedSymbol(s.symbol)}
-                      className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1 text-xs font-medium transition-all ${
+                      className={`group flex flex-col justify-between rounded-2xl border p-4 text-left transition-all ${
                         active
-                          ? 'border-[#2563EB] bg-[#2563EB] text-white shadow-sm'
-                          : 'border-[var(--sp-border)] bg-[var(--sp-surface-muted)] text-[var(--sp-text-secondary)] hover:border-[#2563EB]/40 hover:text-[var(--sp-text)]'
+                          ? 'border-[#00B386] bg-[var(--sp-surface)] shadow-sm ring-1 ring-[#00B386]/30'
+                          : 'border-[var(--sp-border)] bg-[var(--sp-surface)] hover:border-[#00B386]/50 hover:shadow-sm'
                       }`}
                     >
-                      <span className="font-mono-num font-semibold">
-                        {s.symbol.replace('.NS', '')}
-                      </span>
-                      <span
-                        className={`font-mono-num text-[10px] ${
-                          active
-                            ? 'text-blue-100'
-                            : pos
-                              ? 'text-emerald-600'
-                              : 'text-rose-600'
-                        }`}
-                      >
-                        {pos ? '+' : ''}
-                        {s.change_percent.toFixed(2)}%
-                      </span>
+                      <div className="flex items-start justify-between gap-2">
+                        <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#00B386]/12 text-xs font-bold text-[#00B386]">
+                          {shortSym.slice(0, 2)}
+                        </div>
+                        <span
+                          className={`rounded-md px-2 py-0.5 text-[11px] font-semibold font-mono-num ${
+                            pos ? 'bg-[#00B386]/12 text-[#00B386]' : 'bg-[#EB5B3C]/12 text-[#EB5B3C]'
+                          }`}
+                        >
+                          {pos ? '+' : ''}
+                          {s.change_percent.toFixed(2)}%
+                        </span>
+                      </div>
+                      <div className="mt-3">
+                        <div className="truncate text-sm font-semibold text-[var(--sp-text)]">
+                          {s.name}
+                        </div>
+                        <div className="mt-0.5 flex items-baseline justify-between">
+                          <span className="text-base font-bold text-[var(--sp-text)] font-mono-num">
+                            ₹{s.price.toLocaleString('en-IN', { minimumFractionDigits: 2 })}
+                          </span>
+                          <span className="text-[11px] font-medium text-[var(--sp-text-muted)]">
+                            {shortSym}
+                          </span>
+                        </div>
+                      </div>
                     </button>
                   )
                 })}
               </div>
-
-              {onAskAI && (
-                <div className="flex flex-wrap items-center gap-2">
-                  <button
-                    type="button"
-                    onClick={() =>
-                      onAskAI(
-                        `Analyze ${selectedSymbol.replace('^NSEI', 'NIFTY 50').replace('^BSESN', 'BSE SENSEX')} for the next 30 days.`,
-                      )
-                    }
-                    className="inline-flex items-center gap-1.5 rounded-lg bg-[#2563EB] px-3 py-1.5 text-xs font-semibold text-white shadow-sm transition-colors hover:bg-[#1D4ED8]"
-                  >
-                    Ask AI: {selectedSymbol.replace('.NS', '').replace('^NSEI', 'NIFTY 50').replace('^BSESN', 'SENSEX')}
-                    <ArrowRight className="h-3.5 w-3.5" />
-                  </button>
-                  {onNavigate && (
-                    <button
-                      type="button"
-                      onClick={() => onNavigate('prediction')}
-                      className="rounded-lg border border-[var(--sp-border)] bg-[var(--sp-surface-muted)] px-2.5 py-1.5 text-xs font-semibold text-[var(--sp-text-secondary)] hover:border-[#2563EB]/40 hover:text-[#2563EB]"
-                    >
-                      ML Forecast
-                    </button>
-                  )}
-                </div>
-              )}
             </div>
           )}
 
-          {/* Asymmetric 12-Col Bento: Market Chart + Breadth Radar */}
+          {/* Asymmetric 12-Col Bento: Market Chart + Groww Action Panel & Breadth */}
           <div className="grid grid-cols-1 gap-6 xl:grid-cols-12">
             <motion.div
               initial={{ opacity: 0, y: 14 }}
@@ -245,12 +252,88 @@ export function MarketDashboard({ onNavigate, onAskAI }: MarketDashboardProps) {
               />
             </motion.div>
 
-            <motion.div
-              initial={{ opacity: 0, y: 14 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.36, delay: 0.2 }}
-              className="atelier-panel flex flex-col justify-between rounded-2xl p-5 xl:col-span-4"
-            >
+            <div className="space-y-5 xl:col-span-4">
+              {/* Groww-Style Sticky Action Card */}
+              <div className="atelier-panel rounded-2xl p-5">
+                <div className="flex items-center justify-between border-b border-[var(--sp-border)] pb-3">
+                  <div>
+                    <span className="text-[11px] font-semibold tracking-wider text-[var(--sp-text-muted)] uppercase">
+                      Quick Desk
+                    </span>
+                    <h3 className="text-base font-bold text-[var(--sp-text)]">
+                      {selectedSymbol.replace('.NS', '').replace('^NSEI', 'NIFTY 50').replace('^BSESN', 'BSE SENSEX')}
+                    </h3>
+                  </div>
+                  <span className="rounded-lg bg-[#00B386]/12 px-2.5 py-1 text-xs font-bold text-[#00B386] font-mono-num">
+                    NSE
+                  </span>
+                </div>
+
+                <div className="mt-4 space-y-3">
+                  <div>
+                    <span className="text-[11px] font-semibold text-[var(--sp-text-muted)]">
+                      AI Research Horizon
+                    </span>
+                    <div className="mt-1.5 grid grid-cols-3 gap-1.5">
+                      {(['7', '30', '90'] as const).map((d) => (
+                        <button
+                          key={d}
+                          type="button"
+                          onClick={() => setResearchHorizon(d)}
+                          className={`rounded-lg border py-1.5 text-xs font-semibold transition-colors ${
+                            researchHorizon === d
+                              ? 'border-[#00B386] bg-[#00B386]/12 text-[#00B386]'
+                              : 'border-[var(--sp-border)] bg-[var(--sp-surface-muted)] text-[var(--sp-text-secondary)] hover:border-[#00B386]/40'
+                          }`}
+                        >
+                          {d} Days
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+
+                  {onAskAI && (
+                    <button
+                      type="button"
+                      onClick={() =>
+                        onAskAI(
+                          `Analyze ${selectedSymbol.replace('^NSEI', 'NIFTY 50').replace('^BSESN', 'BSE SENSEX')} for the next ${researchHorizon} days.`,
+                        )
+                      }
+                      className="flex w-full items-center justify-center gap-2 rounded-xl bg-[#00B386] py-2.5 text-sm font-bold text-white shadow-sm transition-colors hover:bg-[#009973]"
+                    >
+                      Analyze with AI ({researchHorizon}D)
+                      <ArrowRight className="h-4 w-4" />
+                    </button>
+                  )}
+
+                  {onNavigate && (
+                    <div className="grid grid-cols-2 gap-2 pt-1">
+                      <button
+                        type="button"
+                        onClick={() => onNavigate('prediction')}
+                        className="rounded-xl border border-[var(--sp-border)] bg-[var(--sp-surface-muted)] py-2 text-xs font-semibold text-[var(--sp-text-secondary)] hover:border-[#00B386]/40 hover:text-[#00B386]"
+                      >
+                        ML Forecast
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => onNavigate('virtual')}
+                        className="rounded-xl border border-[var(--sp-border)] bg-[var(--sp-surface-muted)] py-2 text-xs font-semibold text-[var(--sp-text-secondary)] hover:border-[#00B386]/40 hover:text-[#00B386]"
+                      >
+                        Paper Trade
+                      </button>
+                    </div>
+                  )}
+                </div>
+              </div>
+
+              <motion.div
+                initial={{ opacity: 0, y: 14 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.36, delay: 0.2 }}
+                className="atelier-panel flex flex-col justify-between rounded-2xl p-5"
+              >
               <div>
                 <div className="flex items-center justify-between">
                   <div>
@@ -263,7 +346,7 @@ export function MarketDashboard({ onNavigate, onAskAI }: MarketDashboardProps) {
                     <button
                       type="button"
                       onClick={() => onNavigate('heatmap')}
-                      className="inline-flex items-center gap-1 rounded-full border border-white/10 px-2.5 py-1 text-[11px] font-semibold text-[#2563EB] hover:border-[#2563EB]/40"
+                      className="inline-flex items-center gap-1 rounded-full border border-white/10 px-2.5 py-1 text-[11px] font-semibold text-[#00B386] hover:border-[#00B386]/40"
                     >
                       <Flame className="h-3 w-3" />
                       Heatmap
@@ -288,7 +371,7 @@ export function MarketDashboard({ onNavigate, onAskAI }: MarketDashboardProps) {
                         cy="50"
                         r="44"
                         fill="none"
-                        stroke="#2563EB"
+                        stroke="#00B386"
                         strokeWidth="8"
                         strokeLinecap="round"
                         strokeDasharray={circumference}
@@ -313,7 +396,7 @@ export function MarketDashboard({ onNavigate, onAskAI }: MarketDashboardProps) {
                   <div className="space-y-3 text-xs">
                     <div>
                       <div className="text-slate-400">Gainers</div>
-                      <div className="text-lg font-bold text-[#2563EB] font-mono-num">
+                      <div className="text-lg font-bold text-[#00B386] font-mono-num">
                         ▲ {advancers}
                       </div>
                     </div>
@@ -342,7 +425,7 @@ export function MarketDashboard({ onNavigate, onAskAI }: MarketDashboardProps) {
                       whileHover={{ x: 2 }}
                       whileTap={{ scale: 0.95 }}
                       onClick={() => onNavigate('prediction')}
-                      className="flex h-8 w-8 items-center justify-center rounded-full bg-[#2563EB] text-white"
+                      className="flex h-8 w-8 items-center justify-center rounded-full bg-[#00B386] text-white"
                       aria-label="Go to AI Stock Prediction"
                     >
                       <ArrowRight className="h-4 w-4" />
@@ -351,6 +434,7 @@ export function MarketDashboard({ onNavigate, onAskAI }: MarketDashboardProps) {
                 </div>
               )}
             </motion.div>
+            </div>
           </div>
 
           {/* Gainers & Losers */}

@@ -33,7 +33,7 @@ export function WorkspaceSidebar({
           }}
           className="flex items-center gap-2.5 text-left"
         >
-          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#2563EB] text-white shadow-sm">
+          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#00B386] text-white shadow-sm">
             <BarChart3 className="h-5 w-5" />
           </div>
           {!isCompact && (
@@ -42,7 +42,7 @@ export function WorkspaceSidebar({
                 <span className="font-display text-sm font-bold tracking-tight text-[var(--sp-text)]">
                   StockPilot
                 </span>
-                <span className="rounded bg-[#2563EB]/12 px-1.5 py-0.5 text-[9px] font-bold tracking-wider text-[#2563EB] uppercase">
+                <span className="rounded bg-[#00B386]/12 px-1.5 py-0.5 text-[9px] font-bold tracking-wider text-[#00B386] uppercase">
                   PRO
                 </span>
               </div>
@@ -83,13 +83,13 @@ export function WorkspaceSidebar({
             onOpenPalette()
             if (isMobile) onCloseMobile()
           }}
-          className={`flex w-full items-center gap-2 rounded-xl border border-[var(--sp-border)] bg-[var(--sp-surface-muted)] px-2.5 py-2 text-xs text-[var(--sp-text-muted)] transition-colors hover:border-[#2563EB]/40 hover:text-[var(--sp-text)] ${
+          className={`flex w-full items-center gap-2 rounded-xl border border-[var(--sp-border)] bg-[var(--sp-surface-muted)] px-2.5 py-2 text-xs text-[var(--sp-text-muted)] transition-colors hover:border-[#00B386]/40 hover:text-[var(--sp-text)] ${
             isCompact ? 'justify-center' : 'justify-between'
           }`}
           title="Quick Jump (Ctrl + K)"
         >
           <span className="flex items-center gap-2">
-            <Search className="h-3.5 w-3.5 text-[#2563EB]" />
+            <Search className="h-3.5 w-3.5 text-[#00B386]" />
             {!isCompact && <span>Quick Jump...</span>}
           </span>
           {!isCompact && (
@@ -128,7 +128,7 @@ export function WorkspaceSidebar({
                         isCompact ? 'justify-center' : ''
                       } ${
                         active
-                          ? 'bg-[#2563EB] font-semibold text-white shadow-sm'
+                          ? 'bg-[#00B386] font-semibold text-white shadow-sm'
                           : 'text-[var(--sp-text-secondary)] hover:bg-[var(--sp-surface-hover)] hover:text-[var(--sp-text)]'
                       }`}
                     >
@@ -136,7 +136,7 @@ export function WorkspaceSidebar({
                         className={`h-4 w-4 shrink-0 ${
                           active
                             ? 'text-white'
-                            : 'text-[var(--sp-text-muted)] group-hover:text-[#2563EB]'
+                            : 'text-[var(--sp-text-muted)] group-hover:text-[#00B386]'
                         }`}
                       />
                       {!isCompact && <span className="truncate">{mod.label}</span>}
@@ -154,7 +154,7 @@ export function WorkspaceSidebar({
         <div className="border-t border-[var(--sp-border)] p-3">
           <div className="flex items-center justify-between rounded-xl border border-[var(--sp-border)] bg-[var(--sp-surface-muted)] px-3 py-2">
             <div className="flex items-center gap-2">
-              <span className="animate-live-dot h-2 w-2 rounded-full bg-[#2563EB]" />
+              <span className="animate-live-dot h-2 w-2 rounded-full bg-[#00B386]" />
               <span className="text-[11px] font-semibold text-[var(--sp-text)]">NSE · BSE</span>
             </div>
             <span className="text-[10px] font-medium text-[var(--sp-text-muted)]">Live Feed</span>

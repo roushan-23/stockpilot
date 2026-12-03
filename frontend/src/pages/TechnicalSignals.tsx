@@ -7,7 +7,7 @@ import type { TechnicalAnalysisResponse } from '../types/analysis'
 const QUICK_SYMBOLS = ['RELIANCE.NS', 'TCS.NS', 'HDFCBANK.NS', 'INFY.NS', 'ICICIBANK.NS', 'SBIN.NS']
 
 function signalBadgeClass(signal: 'BUY' | 'SELL' | 'HOLD'): string {
-  if (signal === 'BUY') return 'bg-[#2563EB]/15 text-[#2563EB] ring-1 ring-[#2563EB]/40'
+  if (signal === 'BUY') return 'bg-[#00B386]/15 text-[#00B386] ring-1 ring-[#00B386]/40'
   if (signal === 'SELL') return 'bg-rose-500/15 text-rose-400 ring-1 ring-rose-500/40'
   return 'bg-amber-500/15 text-amber-300 ring-1 ring-amber-500/40'
 }
@@ -49,11 +49,11 @@ export function TechnicalSignals() {
     <div className="space-y-6">
       <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
         <div>
-          <span className="text-[11px] font-semibold tracking-widest text-[#2563EB] uppercase">
+          <span className="text-[11px] font-semibold tracking-widest text-[#00B386] uppercase">
             Technical Consensus
           </span>
           <h1 className="mt-1 text-2xl font-bold tracking-tight text-white">
-            Buy / Sell / <span className="font-editorial font-normal italic text-[#2563EB]">Hold</span>
+            Buy / Sell / <span className="font-editorial font-normal italic text-[#00B386]">Hold</span>
           </h1>
           <p className="text-xs text-slate-400">
             Explainable signals powered by RSI(14), MACD, Moving Averages, and Volume.
@@ -68,13 +68,13 @@ export function TechnicalSignals() {
               value={symbolInput}
               onChange={(e) => setSymbolInput(e.target.value)}
               placeholder="e.g. TCS.NS"
-              className="w-56 rounded-full border border-white/10 bg-[#16171E] py-2 pr-3.5 pl-9 text-sm text-white placeholder-slate-500 focus:border-[#2563EB] focus:outline-none"
+              className="w-56 rounded-full border border-white/10 bg-[#16171E] py-2 pr-3.5 pl-9 text-sm text-white placeholder-slate-500 focus:border-[#00B386] focus:outline-none"
             />
           </div>
           <motion.button
             type="submit"
             whileTap={{ scale: 0.96 }}
-            className="rounded-full bg-[#2563EB] px-5 py-2 text-sm font-bold text-white hover:bg-[#3B82F6]"
+            className="rounded-full bg-[#00B386] px-5 py-2 text-sm font-bold text-white hover:bg-[#00C493]"
           >
             Analyze
           </motion.button>
@@ -92,7 +92,7 @@ export function TechnicalSignals() {
             }}
             className={`rounded-full px-3 py-1 text-xs font-semibold transition-colors ${
               activeSymbol === sym
-                ? 'bg-[#2563EB]/20 text-[#2563EB] ring-1 ring-[#2563EB]/40'
+                ? 'bg-[#00B386]/20 text-[#00B386] ring-1 ring-[#00B386]/40'
                 : 'bg-white/[0.04] text-slate-400 hover:text-white'
             }`}
           >
@@ -103,7 +103,7 @@ export function TechnicalSignals() {
 
       {loading ? (
         <div className="atelier-panel flex h-64 items-center justify-center rounded-2xl">
-          <Activity className="h-7 w-7 animate-pulse text-[#2563EB]" />
+          <Activity className="h-7 w-7 animate-pulse text-[#00B386]" />
         </div>
       ) : error ? (
         <div className="atelier-panel rounded-2xl border-rose-500/30 p-6 text-center">

@@ -108,7 +108,7 @@ export function StockPrediction() {
           <motion.button
             type="submit"
             whileTap={{ scale: 0.96 }}
-            className="rounded-full bg-[#2563EB] px-5 py-2 text-sm font-bold text-slate-950 hover:bg-[#3B82F6]"
+            className="rounded-full bg-[#2563EB] px-5 py-2 text-sm font-bold text-white hover:bg-[#3B82F6]"
           >
             Forecast
           </motion.button>
@@ -144,7 +144,7 @@ export function StockPrediction() {
                 type="button"
                 onClick={() => setModel(m.id)}
                 className={`rounded-full px-3 py-1 text-xs font-semibold transition-colors ${
-                  model === m.id ? 'bg-[#2563EB] text-slate-950' : 'text-slate-400 hover:text-white'
+                  model === m.id ? 'bg-[#2563EB] text-white' : 'text-slate-400 hover:text-white'
                 }`}
               >
                 {m.label}
@@ -159,7 +159,7 @@ export function StockPrediction() {
                 type="button"
                 onClick={() => setHorizon(h)}
                 className={`rounded-full px-3 py-1 text-xs font-semibold transition-colors ${
-                  horizon === h ? 'bg-[#2563EB] text-slate-950' : 'text-slate-400 hover:text-white'
+                  horizon === h ? 'bg-[#2563EB] text-white' : 'text-slate-400 hover:text-white'
                 }`}
               >
                 {h}D

@@ -30,7 +30,7 @@ export function SpatialSubRibbon({ activeTab, onSelectTab }: SpatialDockProps) {
               type="button"
               onClick={() => onSelectTab(mod.id)}
               className={`relative flex shrink-0 items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors ${
-                active ? 'text-slate-950' : 'text-slate-300 hover:text-white'
+                active ? 'text-white' : 'text-slate-300 hover:text-white'
               }`}
             >
               {active && (

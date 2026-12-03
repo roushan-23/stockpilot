@@ -94,7 +94,7 @@ export function PortfolioManager({ user, onOpenAuth }: PortfolioManagerProps) {
           type="button"
           whileTap={{ scale: 0.96 }}
           onClick={onOpenAuth}
-          className="mt-6 rounded-full bg-[#2563EB] px-6 py-2.5 text-sm font-bold text-slate-950 hover:bg-[#3B82F6]"
+          className="mt-6 rounded-full bg-[#2563EB] px-6 py-2.5 text-sm font-bold text-white hover:bg-[#3B82F6]"
         >
           Sign In / Register
         </motion.button>
@@ -159,7 +159,7 @@ export function PortfolioManager({ user, onOpenAuth }: PortfolioManagerProps) {
             type="submit"
             whileTap={{ scale: 0.96 }}
             disabled={submitting}
-            className="inline-flex w-full items-center justify-center gap-1.5 rounded-full bg-[#2563EB] px-4 py-2 text-sm font-bold text-slate-950 hover:bg-[#3B82F6] disabled:opacity-50"
+            className="inline-flex w-full items-center justify-center gap-1.5 rounded-full bg-[#2563EB] px-4 py-2 text-sm font-bold text-white hover:bg-[#3B82F6] disabled:opacity-50"
           >
             <Plus className="h-4 w-4" />
             {submitting ? 'Adding...' : 'Add Holding'}

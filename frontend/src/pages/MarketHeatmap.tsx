@@ -73,7 +73,7 @@ export function MarketHeatmap({ onNavigate }: MarketHeatmapProps) {
                   type="button"
                   onClick={() => setFilter(mode)}
                   className={`relative rounded-md px-3 py-1 text-xs font-semibold capitalize transition-colors ${
-                    active ? 'text-slate-950' : 'text-slate-400 hover:text-white'
+                    active ? 'text-white' : 'text-slate-400 hover:text-white'
                   }`}
                 >
                   {active && (
@@ -143,7 +143,7 @@ export function MarketHeatmap({ onNavigate }: MarketHeatmapProps) {
                     whileHover={{ scale: 1.03 }}
                     whileTap={{ scale: 0.97 }}
                     onClick={() => onNavigate('prediction')}
-                    className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-500 px-3 py-1.5 text-xs font-semibold text-slate-950 hover:bg-emerald-400"
+                    className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-500 px-3 py-1.5 text-xs font-semibold text-white hover:bg-emerald-400"
                   >
                     <TrendingUp className="h-3.5 w-3.5" />
                     AI Forecast

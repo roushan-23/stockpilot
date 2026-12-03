@@ -53,7 +53,7 @@ export function WatchlistAlerts({ user, onOpenAuth }: WatchlistAlertsProps) {
           type="button"
           whileTap={{ scale: 0.96 }}
           onClick={onOpenAuth}
-          className="mt-6 rounded-full bg-[#2563EB] px-6 py-2.5 text-sm font-bold text-slate-950 hover:bg-[#3B82F6]"
+          className="mt-6 rounded-full bg-[#2563EB] px-6 py-2.5 text-sm font-bold text-white hover:bg-[#3B82F6]"
         >
           Sign In / Register
         </motion.button>
@@ -116,7 +116,7 @@ export function WatchlistAlerts({ user, onOpenAuth }: WatchlistAlertsProps) {
             <motion.button
               type="submit"
               whileTap={{ scale: 0.96 }}
-              className="inline-flex items-center gap-1.5 rounded-full bg-[#2563EB] px-4 py-2 text-xs font-bold text-slate-950 hover:bg-[#3B82F6]"
+              className="inline-flex items-center gap-1.5 rounded-full bg-[#2563EB] px-4 py-2 text-xs font-bold text-white hover:bg-[#3B82F6]"
             >
               <BookmarkPlus className="h-4 w-4" />
               Save
@@ -187,7 +187,7 @@ export function WatchlistAlerts({ user, onOpenAuth }: WatchlistAlertsProps) {
             <motion.button
               type="submit"
               whileTap={{ scale: 0.96 }}
-              className="inline-flex items-center justify-center gap-1 rounded-full bg-[#2563EB] px-3 py-2 text-xs font-bold text-slate-950 hover:bg-[#3B82F6]"
+              className="inline-flex items-center justify-center gap-1 rounded-full bg-[#2563EB] px-3 py-2 text-xs font-bold text-white hover:bg-[#3B82F6]"
             >
               <Bell className="h-3.5 w-3.5" />
               Set Alert

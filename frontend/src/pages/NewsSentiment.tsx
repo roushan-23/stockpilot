@@ -75,7 +75,7 @@ export function NewsSentiment() {
           <motion.button
             type="submit"
             whileTap={{ scale: 0.96 }}
-            className="rounded-full bg-[#2563EB] px-5 py-2 text-sm font-bold text-slate-950 hover:bg-[#3B82F6]"
+            className="rounded-full bg-[#2563EB] px-5 py-2 text-sm font-bold text-white hover:bg-[#3B82F6]"
           >
             Analyze News
           </motion.button>

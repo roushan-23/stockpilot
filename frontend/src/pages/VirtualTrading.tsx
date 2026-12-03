@@ -88,7 +88,7 @@ export function VirtualTrading({ user, onOpenAuth }: VirtualTradingProps) {
             type="button"
             whileTap={{ scale: 0.96 }}
             onClick={onOpenAuth}
-            className="mt-4 rounded-full bg-[#2563EB] px-6 py-2 text-sm font-bold text-slate-950 hover:bg-[#3B82F6]"
+            className="mt-4 rounded-full bg-[#2563EB] px-6 py-2 text-sm font-bold text-white hover:bg-[#3B82F6]"
           >
             Sign In / Register
           </motion.button>
@@ -158,7 +158,7 @@ export function VirtualTrading({ user, onOpenAuth }: VirtualTradingProps) {
                     type="button"
                     onClick={() => setSide('BUY')}
                     className={`rounded-full py-1 text-xs font-bold ${
-                      side === 'BUY' ? 'bg-[#2563EB] text-slate-950' : 'text-slate-400'
+                      side === 'BUY' ? 'bg-[#2563EB] text-white' : 'text-slate-400'
                     }`}
                   >
                     BUY
@@ -194,7 +194,7 @@ export function VirtualTrading({ user, onOpenAuth }: VirtualTradingProps) {
                   disabled={submitting}
                   className={`w-full rounded-full px-4 py-2 text-sm font-bold transition-colors disabled:opacity-50 ${
                     side === 'BUY'
-                      ? 'bg-[#2563EB] text-slate-950 hover:bg-[#3B82F6]'
+                      ? 'bg-[#2563EB] text-white hover:bg-[#3B82F6]'
                       : 'bg-rose-500 text-white hover:bg-rose-400'
                   }`}
                 >

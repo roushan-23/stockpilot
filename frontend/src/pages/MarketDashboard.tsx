@@ -78,7 +78,7 @@ export function MarketDashboard({ onNavigate, onAskAI }: MarketDashboardProps) {
         <button
           type="button"
           onClick={() => void loadOverview(true)}
-          className="mt-4 inline-flex items-center gap-2 rounded-full bg-[#2563EB] px-5 py-2 text-sm font-semibold text-slate-950"
+          className="mt-4 inline-flex items-center gap-2 rounded-full bg-[#2563EB] px-5 py-2 text-sm font-semibold text-white"
         >
           <RefreshCw className="h-4 w-4" />
           Retry Connection
@@ -342,7 +342,7 @@ export function MarketDashboard({ onNavigate, onAskAI }: MarketDashboardProps) {
                       whileHover={{ x: 2 }}
                       whileTap={{ scale: 0.95 }}
                       onClick={() => onNavigate('prediction')}
-                      className="flex h-8 w-8 items-center justify-center rounded-full bg-[#2563EB] text-slate-950"
+                      className="flex h-8 w-8 items-center justify-center rounded-full bg-[#2563EB] text-white"
                       aria-label="Go to AI Stock Prediction"
                     >
                       <ArrowRight className="h-4 w-4" />

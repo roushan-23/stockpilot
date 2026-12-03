@@ -28,7 +28,7 @@ export function MarketChart({ history, timeframe, onTimeframeChange, loading }: 
   const periodChange = lastClose - firstClose
   const periodChangePct = firstClose > 0 ? (periodChange / firstClose) * 100 : 0
   const isPositive = periodChange >= 0
-  const strokeColor = isPositive ? '#2563EB' : '#FF4D6D'
+  const strokeColor = isPositive ? '#089981' : '#F23645'
 
   return (
     <div className="atelier-panel rounded-2xl p-5">
@@ -50,7 +50,7 @@ export function MarketChart({ history, timeframe, onTimeframeChange, loading }: 
               <AnimatedNumber value={lastClose} prefix="₹" className="text-2xl font-bold text-white" />
               <span
                 className={`text-xs font-semibold font-mono-num ${
-                  isPositive ? 'text-[#2563EB]' : 'text-rose-400'
+                  isPositive ? 'text-[#089981]' : 'text-[#F23645]'
                 }`}
               >
                 {isPositive ? '+' : ''}
@@ -61,14 +61,14 @@ export function MarketChart({ history, timeframe, onTimeframeChange, loading }: 
           )}
         </div>
 
-        <div className="flex items-center gap-1 rounded-full border border-white/10 bg-[#0D0E12] p-1">
+        <div className="flex items-center gap-1 rounded-lg border border-[var(--sp-border)] bg-[var(--sp-surface-muted)] p-1">
           {TIMEFRAMES.map((tf) => (
             <button
               key={tf}
               type="button"
               onClick={() => onTimeframeChange(tf)}
-              className={`rounded-full px-3 py-1 text-xs font-semibold transition-colors ${
-                timeframe === tf ? 'bg-[#2563EB] text-slate-950' : 'text-slate-400 hover:text-white'
+              className={`rounded-md px-3 py-1 text-xs font-semibold transition-colors ${
+                timeframe === tf ? 'bg-[#2563EB] text-white' : 'text-[var(--sp-text-muted)] hover:text-[var(--sp-text)]'
               }`}
             >
               {tf}
@@ -96,10 +96,10 @@ export function MarketChart({ history, timeframe, onTimeframeChange, loading }: 
                     <stop offset="95%" stopColor={strokeColor} stopOpacity={0} />
                   </linearGradient>
                 </defs>
-                <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.05)" vertical={false} />
+                <CartesianGrid strokeDasharray="3 3" stroke="var(--sp-border)" vertical={false} />
                 <XAxis
                   dataKey="date"
-                  stroke="#64748B"
+                  stroke="var(--sp-text-muted)"
                   fontSize={11}
                   tickLine={false}
                   axisLine={false}
@@ -107,7 +107,7 @@ export function MarketChart({ history, timeframe, onTimeframeChange, loading }: 
                 />
                 <YAxis
                   domain={['auto', 'auto']}
-                  stroke="#64748B"
+                  stroke="var(--sp-text-muted)"
                   fontSize={11}
                   tickLine={false}
                   axisLine={false}
@@ -116,11 +116,11 @@ export function MarketChart({ history, timeframe, onTimeframeChange, loading }: 
                 />
                 <Tooltip
                   contentStyle={{
-                    backgroundColor: '#0A0F1C',
-                    borderColor: 'rgba(255,255,255,0.12)',
+                    backgroundColor: 'var(--sp-surface)',
+                    borderColor: 'var(--sp-border)',
                     borderRadius: '0.75rem',
                     fontSize: '12px',
-                    color: '#F1F5F9',
+                    color: 'var(--sp-text)',
                   }}
                   formatter={(value: number) => [
                     `₹${Number(value).toLocaleString('en-IN', { minimumFractionDigits: 2 })}`,

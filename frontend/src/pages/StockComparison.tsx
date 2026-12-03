@@ -82,7 +82,7 @@ export function StockComparison() {
               onClick={() => toggleSymbol(sym)}
               className={`rounded-full px-3.5 py-1.5 text-xs font-semibold transition-colors ${
                 active
-                  ? 'bg-[#2563EB] text-slate-950'
+                  ? 'bg-[#2563EB] text-white'
                   : 'border border-white/10 bg-[#0D0E12] text-slate-300 hover:border-white/25'
               }`}
             >

@@ -109,7 +109,7 @@ export function SmartPromptBar({ onSelectPrompt, compact = false }: SmartPromptB
               type="button"
               onClick={() => setActiveCat(cat.id)}
               className={`relative inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-[11px] font-semibold transition-colors ${
-                active ? 'text-slate-950' : 'border border-white/10 bg-[#16171E] text-slate-300 hover:text-white'
+                active ? 'text-white' : 'border border-white/10 bg-[#16171E] text-slate-300 hover:text-white'
               }`}
             >
               {active && (

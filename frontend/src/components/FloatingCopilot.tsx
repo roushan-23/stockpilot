@@ -136,7 +136,7 @@ export function FloatingCopilot({ onOpenFullAnalyst }: FloatingCopilotProps) {
               <button
                 type="submit"
                 disabled={loading || !question.trim()}
-                className="rounded-lg bg-[#2563EB] px-3 py-1.5 text-slate-950 hover:bg-[#1D4ED8] disabled:opacity-40"
+                className="rounded-lg bg-[#2563EB] px-3 py-1.5 text-white hover:bg-[#1D4ED8] disabled:opacity-40"
               >
                 <Send className="h-3.5 w-3.5" />
               </button>

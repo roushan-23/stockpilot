@@ -423,7 +423,7 @@ export function AIAnalyst({ queuedPrompt, onConsumeQueuedPrompt }: AIAnalystProp
                 <div
                   className={`max-w-3xl rounded-2xl px-4 py-3.5 text-xs leading-relaxed ${
                     msg.role === 'user'
-                      ? 'bg-[#2563EB] font-semibold whitespace-pre-wrap text-slate-950 shadow-md shadow-[#2563EB]/15'
+                      ? 'bg-[#2563EB] font-semibold whitespace-pre-wrap text-white shadow-md shadow-[#2563EB]/15'
                       : 'w-full border border-white/[0.08] bg-[#0D0E12]/90 text-slate-200'
                   }`}
                 >
@@ -575,7 +575,7 @@ export function AIAnalyst({ queuedPrompt, onConsumeQueuedPrompt }: AIAnalystProp
           type="submit"
           whileTap={{ scale: 0.95 }}
           disabled={loading || !question.trim()}
-          className="inline-flex items-center gap-1.5 rounded-full bg-[#2563EB] px-5 py-2.5 text-xs font-bold text-slate-950 hover:bg-[#3B82F6] disabled:opacity-40"
+          className="inline-flex items-center gap-1.5 rounded-full bg-[#2563EB] px-5 py-2.5 text-xs font-bold text-white hover:bg-[#3B82F6] disabled:opacity-40"
         >
           <Send className="h-3.5 w-3.5" />
           Analyze

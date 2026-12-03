@@ -28,14 +28,14 @@ export function IndexCard({ index, selected, onSelect, delayMs = 0 }: IndexCardP
       whileTap={{ scale: 0.985 }}
       className={`relative w-full overflow-hidden rounded-xl border p-4 text-left transition-colors ${
         selected
-          ? 'border-emerald-500/60 bg-[#131E32] shadow-lg shadow-emerald-500/10 ring-1 ring-emerald-500/35'
-          : 'border-slate-800/90 bg-[#111827] hover:border-slate-700 hover:bg-[#131C2E]'
+          ? 'border-[#2563EB] bg-[var(--sp-surface)] shadow-sm ring-1 ring-[#2563EB]/25'
+          : 'border-[var(--sp-border)] bg-[var(--sp-surface)] hover:border-[#2563EB]/40'
       }`}
     >
       {selected && (
         <motion.div
           layoutId="selectedIndexGlow"
-          className="pointer-events-none absolute inset-x-0 top-0 h-0.5 bg-emerald-400"
+          className="pointer-events-none absolute inset-x-0 top-0 h-0.5 bg-[#2563EB]"
         />
       )}
 

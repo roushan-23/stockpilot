@@ -19,18 +19,18 @@ html[data-theme="light"] {
 
 html[data-theme="dark"] {
   color-scheme: dark;
-  --sp-bg: #0b0f19;
-  --sp-surface: #111827;
-  --sp-surface-muted: #0f172a;
-  --sp-surface-hover: #1e293b;
-  --sp-border: rgba(255, 255, 255, 0.09);
-  --sp-border-strong: rgba(255, 255, 255, 0.16);
-  --sp-text: #f8fafc;
-  --sp-text-secondary: #cbd5e1;
-  --sp-text-muted: #94a3b8;
-  --sp-accent: #3b82f6;
-  --sp-accent-hover: #60a5fa;
-  --sp-accent-soft: rgba(59, 130, 246, 0.14);
+  --sp-bg: #131722;
+  --sp-surface: #1e222d;
+  --sp-surface-muted: #181c27;
+  --sp-surface-hover: #2a2e39;
+  --sp-border: #2a2e39;
+  --sp-border-strong: #363a45;
+  --sp-text: #d1d4dc;
+  --sp-text-secondary: #b2b5be;
+  --sp-text-muted: #787b86;
+  --sp-accent: #2962ff;
+  --sp-accent-hover: #1e53e5;
+  --sp-accent-soft: rgba(41, 98, 255, 0.14);
 }
 
 @layer base {
@@ -179,9 +179,15 @@ html[data-theme="light"] .bg-white\/10 {
   background-color: #f1f5f9 !important;
 }
 
-/* Preserve white text on solid accent buttons */
+/* Preserve white text on solid accent buttons and their children */
 html[data-theme="light"] .bg-\[\#2563EB\],
-html[data-theme="light"] .bg-blue-600 {
+html[data-theme="light"] .bg-\[\#2563EB\] *,
+html[data-theme="light"] .bg-blue-600,
+html[data-theme="light"] .bg-blue-600 *,
+html[data-theme="light"] .bg-emerald-600,
+html[data-theme="light"] .bg-emerald-600 *,
+html[data-theme="light"] .bg-rose-600,
+html[data-theme="light"] .bg-rose-600 * {
   color: #ffffff !important;
 }
 

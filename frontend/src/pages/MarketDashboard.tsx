@@ -2,6 +2,7 @@ import { motion } from 'framer-motion'
 import { AlertTriangle, ArrowRight, CheckCircle2, Flame, Radio, RefreshCw, Star } from 'lucide-react'
 import { useCallback, useEffect, useState } from 'react'
 import { AnimatedNumber } from '../components/AnimatedNumber'
+import { Hero3DMarketStage } from '../components/Hero3DMarketStage'
 import { IndexCard } from '../components/IndexCard'
 import { Market3DWidget } from '../components/Market3DWidget'
 import { MarketChart } from '../components/MarketChart'
@@ -180,11 +181,11 @@ export function MarketDashboard({
 
   return (
     <div className="space-y-6">
-      {/* Groww-Style Hero Market Banner */}
-      <div className="atelier-panel relative overflow-hidden rounded-2xl bg-gradient-to-r from-[#00B386]/[0.07] via-[var(--sp-surface)] to-[#00B386]/[0.03] p-5">
-        <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
-          <div>
-            <div className="flex items-center gap-2">
+      {/* 3D Interactive Hero Market Banner */}
+      <div className="atelier-panel relative overflow-hidden rounded-2xl bg-gradient-to-r from-[#00B386]/[0.08] via-[var(--sp-surface)] to-[#2563EB]/[0.05] p-5">
+        <div className="flex flex-col gap-5 lg:flex-row lg:items-center lg:justify-between">
+          <div className="space-y-3">
+            <div className="flex flex-wrap items-center gap-2">
               <span className="inline-flex items-center gap-1.5 rounded-full bg-[#00B386]/12 px-2.5 py-0.5 text-[11px] font-bold tracking-wide text-[#00B386] uppercase">
                 <span className="h-1.5 w-1.5 rounded-full bg-[#00B386]" />
                 Live NSE · BSE
@@ -196,47 +197,55 @@ export function MarketDashboard({
                 </span>
               )}
             </div>
-            <h1 className="mt-1.5 font-display text-2xl font-bold tracking-tight text-[var(--sp-text)] sm:text-3xl">
-              Alpha Equity <span className="text-[#00B386]">Overview</span>
+            <h1 className="font-display text-2xl font-bold tracking-tight text-[var(--sp-text)] sm:text-3xl">
+              Alpha Equity <span className="text-[#00B386]">3D Terminal</span>
             </h1>
-          </div>
 
-          <div className="flex flex-wrap items-center gap-2.5">
-            {overview && (
-              <span
-                className={`rounded-lg px-3 py-1.5 text-xs font-semibold ${
-                  overview.is_demo_data
-                    ? 'bg-amber-500/15 text-amber-600 ring-1 ring-amber-500/30'
-                    : 'bg-[#00B386]/10 text-[#00B386] ring-1 ring-[#00B386]/30'
+            <div className="flex flex-wrap items-center gap-2.5">
+              {overview && (
+                <span
+                  className={`rounded-lg px-3 py-1.5 text-xs font-semibold ${
+                    overview.is_demo_data
+                      ? 'bg-amber-500/15 text-amber-600 ring-1 ring-amber-500/30'
+                      : 'bg-[#00B386]/10 text-[#00B386] ring-1 ring-[#00B386]/30'
+                  }`}
+                >
+                  {overview.is_demo_data ? 'DEMO DATA' : `Feed: ${overview.data_source}`}
+                </span>
+              )}
+              <motion.button
+                type="button"
+                whileTap={{ scale: 0.97 }}
+                onClick={() => setAutoRefresh((prev) => !prev)}
+                className={`inline-flex items-center gap-1.5 rounded-lg border px-3.5 py-1.5 text-xs font-semibold transition-colors ${
+                  autoRefresh
+                    ? 'border-[#00B386]/40 bg-[#00B386]/10 text-[#00B386]'
+                    : 'border-[var(--sp-border)] bg-[var(--sp-surface-muted)] text-[var(--sp-text-muted)]'
                 }`}
               >
-                {overview.is_demo_data ? 'DEMO DATA' : `Feed: ${overview.data_source}`}
-              </span>
-            )}
-            <motion.button
-              type="button"
-              whileTap={{ scale: 0.97 }}
-              onClick={() => setAutoRefresh((prev) => !prev)}
-              className={`inline-flex items-center gap-1.5 rounded-lg border px-3.5 py-1.5 text-xs font-semibold transition-colors ${
-                autoRefresh
-                  ? 'border-[#00B386]/40 bg-[#00B386]/10 text-[#00B386]'
-                  : 'border-[var(--sp-border)] bg-[var(--sp-surface-muted)] text-[var(--sp-text-muted)]'
-              }`}
-            >
-              <Radio className={`h-3.5 w-3.5 ${autoRefresh ? 'animate-pulse text-[#00B386]' : ''}`} />
-            {autoRefresh ? 'Live 30s' : 'Paused'}
-          </motion.button>
-          <motion.button
-            type="button"
-            whileTap={{ scale: 0.95 }}
-            onClick={() => void loadOverview(true)}
-            disabled={loadingOverview}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--sp-border)] bg-[var(--sp-surface-muted)] px-3.5 py-1.5 text-xs font-semibold text-[var(--sp-text)] transition-colors hover:border-[#00B386]/40 disabled:opacity-50"
-          >
-            <RefreshCw className={`h-3.5 w-3.5 ${loadingOverview ? 'animate-spin' : ''}`} />
-            Sync
-          </motion.button>
-        </div>
+                <Radio className={`h-3.5 w-3.5 ${autoRefresh ? 'animate-pulse text-[#00B386]' : ''}`} />
+                {autoRefresh ? 'Live 30s' : 'Paused'}
+              </motion.button>
+              <motion.button
+                type="button"
+                whileTap={{ scale: 0.95 }}
+                onClick={() => void loadOverview(true)}
+                disabled={loadingOverview}
+                className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--sp-border)] bg-[var(--sp-surface-muted)] px-3.5 py-1.5 text-xs font-semibold text-[var(--sp-text)] transition-colors hover:border-[#00B386]/40 disabled:opacity-50"
+              >
+                <RefreshCw className={`h-3.5 w-3.5 ${loadingOverview ? 'animate-spin' : ''}`} />
+                Sync
+              </motion.button>
+            </div>
+          </div>
+
+          {stocks.length > 0 && (
+            <Hero3DMarketStage
+              stocks={stocks}
+              selectedSymbol={selectedSymbol}
+              onSelectSymbol={setSelectedSymbol}
+            />
+          )}
         </div>
       </div>
 

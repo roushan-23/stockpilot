@@ -115,13 +115,34 @@ html[data-theme="dark"] {
 .atelier-panel {
   background: var(--sp-surface);
   border: 1px solid var(--sp-border);
+  border-bottom: 3px solid var(--sp-border-strong);
   box-shadow:
-    0 2px 6px rgba(15, 23, 42, 0.04),
-    0 12px 28px -14px rgba(15, 23, 42, 0.09);
+    inset 0 1px 0 rgba(255, 255, 255, 0.75),
+    0 4px 10px rgba(15, 23, 42, 0.05),
+    0 18px 34px -16px rgba(15, 23, 42, 0.14);
 }
 
 html[data-theme="dark"] .atelier-panel {
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.35);
+  border-bottom: 3px solid rgba(0, 0, 0, 0.55);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.08),
+    0 8px 24px rgba(0, 0, 0, 0.45);
+}
+
+/* Tactile 3D push-button depth for primary Groww green CTAs */
+.bg-\[\#00B386\] {
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.28),
+    0 3px 0 #008764,
+    0 6px 14px -4px rgba(0, 179, 134, 0.35);
+  transition: transform 0.12s ease, box-shadow 0.12s ease, background-color 0.15s ease;
+}
+
+.bg-\[\#00B386\]:active {
+  transform: translateY(2px);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.2),
+    0 1px 0 #008764;
 }
 
 /* Comprehensive Light-Mode adaptation for legacy dark utility classes across all 12 modules */

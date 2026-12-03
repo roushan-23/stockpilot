@@ -131,6 +131,8 @@ export default function App() {
     if (activeTab === 'dashboard') {
       return (
         <MarketDashboard
+          user={user}
+          onOpenAuth={() => setAuthOpen(true)}
           onNavigate={setActiveTab}
           onAskAI={handleAskAI}
           selectedSymbol={dashboardSymbol}
@@ -173,6 +175,8 @@ export default function App() {
     if (activeTab === 'heatmap') return <MarketHeatmap onNavigate={setActiveTab} />
     return (
       <MarketDashboard
+        user={user}
+        onOpenAuth={() => setAuthOpen(true)}
         onNavigate={setActiveTab}
         onAskAI={handleAskAI}
         selectedSymbol={dashboardSymbol}

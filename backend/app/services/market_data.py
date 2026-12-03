@@ -46,7 +46,7 @@ TRACKED_NSE_STOCKS = [
     {"symbol": "TECHM.NS", "name": "Tech Mahindra Ltd", "sector": "IT", "demo_base": 1688.50},
     {"symbol": "MARUTI.NS", "name": "Maruti Suzuki India Ltd", "sector": "Auto", "demo_base": 11420.00},
     {"symbol": "M&M.NS", "name": "Mahindra & Mahindra Ltd", "sector": "Auto", "demo_base": 2985.00},
-    {"symbol": "TATAMOTORS.NS", "name": "Tata Motors Ltd", "sector": "Auto", "demo_base": 798.50},
+    {"symbol": "BAJAJ-AUTO.NS", "name": "Bajaj Auto Ltd", "sector": "Auto", "demo_base": 8850.00},
     {"symbol": "SUNPHARMA.NS", "name": "Sun Pharmaceutical Industries", "sector": "Pharma", "demo_base": 1812.30},
     {"symbol": "CIPLA.NS", "name": "Cipla Ltd", "sector": "Pharma", "demo_base": 1524.60},
     {"symbol": "DRREDDY.NS", "name": "Dr. Reddy's Laboratories", "sector": "Pharma", "demo_base": 1245.80},
@@ -231,6 +231,7 @@ def _fetch_yf_quote(symbol: str) -> Optional[dict]:
             "day_high": round(_safe_float(latest.get("High"), close_price), 2),
             "day_low": round(_safe_float(latest.get("Low"), close_price), 2),
             "volume": _safe_int(latest.get("Volume"), 0),
+            "sparkline": [round(_safe_float(v, close_price), 2) for v in hist["Close"].tolist()],
         }
     except Exception as exc:
         logger.warning("yfinance quote fetch failed for %s: %s", symbol, exc)
@@ -275,6 +276,7 @@ def _fetch_yf_quotes_batch(symbols: List[str]) -> Dict[str, dict]:
                     "day_high": round(_safe_float(latest.get("High"), close_price), 2),
                     "day_low": round(_safe_float(latest.get("Low"), close_price), 2),
                     "volume": _safe_int(latest.get("Volume"), 0),
+                    "sparkline": [round(_safe_float(v, close_price), 2) for v in sub["Close"].tolist()],
                 }
             except Exception:
                 continue
@@ -313,6 +315,7 @@ def get_market_overview(force_refresh: bool = False) -> MarketOverviewResponse:
                     day_high=quote["day_high"],
                     day_low=quote["day_low"],
                     volume=quote["volume"],
+                    sparkline=quote.get("sparkline", []),
                     is_demo_data=False,
                 )
             )
@@ -333,6 +336,7 @@ def get_market_overview(force_refresh: bool = False) -> MarketOverviewResponse:
                     volume=quote["volume"],
                     day_high=quote["day_high"],
                     day_low=quote["day_low"],
+                    sparkline=quote.get("sparkline", []),
                     is_demo_data=False,
                 )
             )

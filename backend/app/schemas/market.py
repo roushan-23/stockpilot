@@ -18,6 +18,7 @@ class IndexQuote(BaseModel):
     day_high: Optional[float] = None
     day_low: Optional[float] = None
     volume: Optional[int] = None
+    sparkline: List[float] = Field(default_factory=list)
     is_demo_data: bool = False
 
 
@@ -34,6 +35,7 @@ class StockMover(BaseModel):
     volume: int
     day_high: Optional[float] = None
     day_low: Optional[float] = None
+    sparkline: List[float] = Field(default_factory=list)
     is_demo_data: bool = False
 
 

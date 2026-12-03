@@ -1,5 +1,5 @@
 import { motion } from 'framer-motion'
-import { AlertTriangle, ArrowRight, Flame, Radio, RefreshCw } from 'lucide-react'
+import { AlertTriangle, ArrowRight, CheckCircle2, Flame, Radio, RefreshCw, Star } from 'lucide-react'
 import { useCallback, useEffect, useState } from 'react'
 import { AnimatedNumber } from '../components/AnimatedNumber'
 import { IndexCard } from '../components/IndexCard'
@@ -7,10 +7,20 @@ import { MarketChart } from '../components/MarketChart'
 import { MoversTable } from '../components/MoversTable'
 import { DashboardSkeleton } from '../components/Skeletons'
 import { Sparkline } from '../components/Sparkline'
-import { getMarketOverview, getStockHistory } from '../services/api'
+import {
+  addToWatchlist,
+  getMarketOverview,
+  getStockHistory,
+  getWatchlist,
+  removeFromWatchlist,
+  submitVirtualTrade,
+} from '../services/api'
+import type { UserProfile } from '../types/analysis'
 import type { MarketOverviewResponse, StockHistoryResponse, Timeframe } from '../types/market'
 
 interface MarketDashboardProps {
+  user?: UserProfile | null
+  onOpenAuth?: () => void
   onNavigate?: (tabId: string) => void
   onAskAI?: (prompt: string) => void
   selectedSymbol?: string
@@ -18,6 +28,8 @@ interface MarketDashboardProps {
 }
 
 export function MarketDashboard({
+  user,
+  onOpenAuth,
   onNavigate,
   onAskAI,
   selectedSymbol: controlledSymbol,
@@ -36,7 +48,63 @@ export function MarketDashboard({
   const [loadingChart, setLoadingChart] = useState<boolean>(true)
   const [autoRefresh, setAutoRefresh] = useState<boolean>(true)
   const [researchHorizon, setResearchHorizon] = useState<'7' | '30' | '90'>('30')
+  const [deskTab, setDeskTab] = useState<'research' | 'trade'>('research')
+  const [orderSide, setOrderSide] = useState<'BUY' | 'SELL'>('BUY')
+  const [orderQty, setOrderQty] = useState<string>('5')
+  const [tradeStatus, setTradeStatus] = useState<{ ok: boolean; msg: string } | null>(null)
+  const [submittingTrade, setSubmittingTrade] = useState<boolean>(false)
+  const [watchedSymbols, setWatchedSymbols] = useState<Set<string>>(new Set())
   const [error, setError] = useState<string | null>(null)
+
+  useEffect(() => {
+    if (!user) {
+      setWatchedSymbols(new Set())
+      return
+    }
+    void getWatchlist()
+      .then((items) => setWatchedSymbols(new Set(items.map((w) => w.symbol))))
+      .catch(() => {})
+  }, [user])
+
+  const handleToggleWatch = async (sym: string) => {
+    if (!user) {
+      onOpenAuth?.()
+      return
+    }
+    try {
+      const updated = watchedSymbols.has(sym)
+        ? await removeFromWatchlist(sym)
+        : await addToWatchlist(sym)
+      setWatchedSymbols(new Set(updated.map((w) => w.symbol)))
+    } catch {
+      // ignore transient error
+    }
+  }
+
+  const handlePlacePaperOrder = async () => {
+    if (!user) {
+      onOpenAuth?.()
+      return
+    }
+    const tradeSym = selectedSymbol.startsWith('^') ? 'RELIANCE.NS' : selectedSymbol
+    const qty = Math.max(1, parseInt(orderQty, 10) || 1)
+    setSubmittingTrade(true)
+    setTradeStatus(null)
+    try {
+      await submitVirtualTrade(tradeSym, orderSide, qty)
+      setTradeStatus({
+        ok: true,
+        msg: `${orderSide} ${qty} × ${tradeSym.replace('.NS', '')} executed`,
+      })
+    } catch (err) {
+      setTradeStatus({
+        ok: false,
+        msg: err instanceof Error ? err.message : 'Order failed.',
+      })
+    } finally {
+      setSubmittingTrade(false)
+    }
+  }
 
   const loadOverview = useCallback(async (refresh = false) => {
     setLoadingOverview(true)
@@ -256,6 +324,7 @@ export function MarketDashboard({
                         </div>
                         <Sparkline
                           changePct={s.change_percent}
+                          points={s.sparkline}
                           seed={Math.round(s.price)}
                           className="h-8 w-16 shrink-0"
                         />
@@ -284,7 +353,7 @@ export function MarketDashboard({
             </motion.div>
 
             <div className="space-y-5 xl:col-span-4">
-              {/* Groww-Style Sticky Action Card */}
+              {/* Groww-Style Sticky Action & Order Card */}
               <div className="atelier-panel rounded-2xl p-5">
                 <div className="flex items-center justify-between border-b border-[var(--sp-border)] pb-3">
                   <div>
@@ -295,68 +364,191 @@ export function MarketDashboard({
                       {selectedSymbol.replace('.NS', '').replace('^NSEI', 'NIFTY 50').replace('^BSESN', 'BSE SENSEX')}
                     </h3>
                   </div>
-                  <span className="rounded-lg bg-[#00B386]/12 px-2.5 py-1 text-xs font-bold text-[#00B386] font-mono-num">
-                    NSE
-                  </span>
-                </div>
-
-                <div className="mt-4 space-y-3">
-                  <div>
-                    <span className="text-[11px] font-semibold text-[var(--sp-text-muted)]">
-                      AI Research Horizon
-                    </span>
-                    <div className="mt-1.5 grid grid-cols-3 gap-1.5">
-                      {(['7', '30', '90'] as const).map((d) => (
-                        <button
-                          key={d}
-                          type="button"
-                          onClick={() => setResearchHorizon(d)}
-                          className={`rounded-lg border py-1.5 text-xs font-semibold transition-colors ${
-                            researchHorizon === d
-                              ? 'border-[#00B386] bg-[#00B386]/12 text-[#00B386]'
-                              : 'border-[var(--sp-border)] bg-[var(--sp-surface-muted)] text-[var(--sp-text-secondary)] hover:border-[#00B386]/40'
-                          }`}
-                        >
-                          {d} Days
-                        </button>
-                      ))}
-                    </div>
-                  </div>
-
-                  {onAskAI && (
-                    <button
-                      type="button"
-                      onClick={() =>
-                        onAskAI(
-                          `Analyze ${selectedSymbol.replace('^NSEI', 'NIFTY 50').replace('^BSESN', 'BSE SENSEX')} for the next ${researchHorizon} days.`,
-                        )
-                      }
-                      className="flex w-full items-center justify-center gap-2 rounded-xl bg-[#00B386] py-2.5 text-sm font-bold text-white shadow-sm transition-colors hover:bg-[#009973]"
-                    >
-                      Analyze with AI ({researchHorizon}D)
-                      <ArrowRight className="h-4 w-4" />
-                    </button>
-                  )}
-
-                  {onNavigate && (
-                    <div className="grid grid-cols-2 gap-2 pt-1">
+                  <div className="flex items-center gap-1.5">
+                    {!selectedSymbol.startsWith('^') && (
                       <button
                         type="button"
-                        onClick={() => onNavigate('prediction')}
-                        className="rounded-xl border border-[var(--sp-border)] bg-[var(--sp-surface-muted)] py-2 text-xs font-semibold text-[var(--sp-text-secondary)] hover:border-[#00B386]/40 hover:text-[#00B386]"
+                        onClick={() => void handleToggleWatch(selectedSymbol)}
+                        title={watchedSymbols.has(selectedSymbol) ? 'Remove from Watchlist' : 'Add to Watchlist'}
+                        className={`rounded-lg border p-1.5 transition-colors ${
+                          watchedSymbols.has(selectedSymbol)
+                            ? 'border-amber-400/50 bg-amber-400/15 text-amber-500'
+                            : 'border-[var(--sp-border)] bg-[var(--sp-surface-muted)] text-[var(--sp-text-muted)] hover:text-amber-500'
+                        }`}
                       >
-                        ML Forecast
+                        <Star className={`h-3.5 w-3.5 ${watchedSymbols.has(selectedSymbol) ? 'fill-amber-400' : ''}`} />
                       </button>
+                    )}
+                    <span className="rounded-lg bg-[#00B386]/12 px-2.5 py-1 text-xs font-bold text-[#00B386] font-mono-num">
+                      NSE
+                    </span>
+                  </div>
+                </div>
+
+                {/* Desk Mode Tabs */}
+                <div className="mt-3 grid grid-cols-2 gap-1 rounded-xl border border-[var(--sp-border)] bg-[var(--sp-surface-muted)] p-1">
+                  <button
+                    type="button"
+                    onClick={() => setDeskTab('research')}
+                    className={`rounded-lg py-1.5 text-xs font-semibold transition-colors ${
+                      deskTab === 'research'
+                        ? 'bg-[var(--sp-surface)] text-[#00B386] shadow-xs'
+                        : 'text-[var(--sp-text-muted)] hover:text-[var(--sp-text)]'
+                    }`}
+                  >
+                    AI Research
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setDeskTab('trade')
+                      setTradeStatus(null)
+                    }}
+                    className={`rounded-lg py-1.5 text-xs font-semibold transition-colors ${
+                      deskTab === 'trade'
+                        ? 'bg-[var(--sp-surface)] text-[#00B386] shadow-xs'
+                        : 'text-[var(--sp-text-muted)] hover:text-[var(--sp-text)]'
+                    }`}
+                  >
+                    Order Ticket
+                  </button>
+                </div>
+
+                {deskTab === 'research' ? (
+                  <div className="mt-4 space-y-3">
+                    <div>
+                      <span className="text-[11px] font-semibold text-[var(--sp-text-muted)]">
+                        AI Research Horizon
+                      </span>
+                      <div className="mt-1.5 grid grid-cols-3 gap-1.5">
+                        {(['7', '30', '90'] as const).map((d) => (
+                          <button
+                            key={d}
+                            type="button"
+                            onClick={() => setResearchHorizon(d)}
+                            className={`rounded-lg border py-1.5 text-xs font-semibold transition-colors ${
+                              researchHorizon === d
+                                ? 'border-[#00B386] bg-[#00B386]/12 text-[#00B386]'
+                                : 'border-[var(--sp-border)] bg-[var(--sp-surface-muted)] text-[var(--sp-text-secondary)] hover:border-[#00B386]/40'
+                            }`}
+                          >
+                            {d} Days
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+
+                    {onAskAI && (
+                      <button
+                        type="button"
+                        onClick={() =>
+                          onAskAI(
+                            `Analyze ${selectedSymbol.replace('^NSEI', 'NIFTY 50').replace('^BSESN', 'BSE SENSEX')} for the next ${researchHorizon} days.`,
+                          )
+                        }
+                        className="flex w-full items-center justify-center gap-2 rounded-xl bg-[#00B386] py-2.5 text-sm font-bold text-white shadow-sm transition-colors hover:bg-[#009973]"
+                      >
+                        Analyze with AI ({researchHorizon}D)
+                        <ArrowRight className="h-4 w-4" />
+                      </button>
+                    )}
+
+                    {onNavigate && (
+                      <div className="grid grid-cols-2 gap-2 pt-1">
+                        <button
+                          type="button"
+                          onClick={() => onNavigate('prediction')}
+                          className="rounded-xl border border-[var(--sp-border)] bg-[var(--sp-surface-muted)] py-2 text-xs font-semibold text-[var(--sp-text-secondary)] hover:border-[#00B386]/40 hover:text-[#00B386]"
+                        >
+                          ML Forecast
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => onNavigate('signals')}
+                          className="rounded-xl border border-[var(--sp-border)] bg-[var(--sp-surface-muted)] py-2 text-xs font-semibold text-[var(--sp-text-secondary)] hover:border-[#00B386]/40 hover:text-[#00B386]"
+                        >
+                          Signals
+                        </button>
+                      </div>
+                    )}
+                  </div>
+                ) : (
+                  <div className="mt-4 space-y-3">
+                    <div className="grid grid-cols-2 gap-2">
+                      <button
+                        type="button"
+                        onClick={() => setOrderSide('BUY')}
+                        className={`rounded-xl py-2 text-xs font-bold transition-colors ${
+                          orderSide === 'BUY'
+                            ? 'bg-[#00B386] text-white'
+                            : 'border border-[var(--sp-border)] bg-[var(--sp-surface-muted)] text-[var(--sp-text-muted)]'
+                        }`}
+                      >
+                        BUY
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setOrderSide('SELL')}
+                        className={`rounded-xl py-2 text-xs font-bold transition-colors ${
+                          orderSide === 'SELL'
+                            ? 'bg-rose-600 text-white'
+                            : 'border border-[var(--sp-border)] bg-[var(--sp-surface-muted)] text-[var(--sp-text-muted)]'
+                        }`}
+                      >
+                        SELL
+                      </button>
+                    </div>
+
+                    <div className="flex items-center justify-between gap-2">
+                      <label className="text-xs font-medium text-[var(--sp-text-muted)]">Qty</label>
+                      <input
+                        type="number"
+                        min={1}
+                        value={orderQty}
+                        onChange={(e) => setOrderQty(e.target.value)}
+                        className="w-24 rounded-lg border border-[var(--sp-border)] bg-[var(--sp-surface-muted)] px-2.5 py-1.5 text-right text-sm font-semibold text-[var(--sp-text)] font-mono-num focus:border-[#00B386] focus:outline-none"
+                      />
+                    </div>
+
+                    <button
+                      type="button"
+                      disabled={submittingTrade}
+                      onClick={() => void handlePlacePaperOrder()}
+                      className={`flex w-full items-center justify-center gap-2 rounded-xl py-2.5 text-sm font-bold text-white shadow-sm transition-colors disabled:opacity-50 ${
+                        orderSide === 'BUY'
+                          ? 'bg-[#00B386] hover:bg-[#009973]'
+                          : 'bg-rose-600 hover:bg-rose-700'
+                      }`}
+                    >
+                      {user
+                        ? `${submittingTrade ? 'Placing...' : `Paper ${orderSide}`}`
+                        : `Sign In to Paper ${orderSide}`}
+                    </button>
+
+                    {tradeStatus && (
+                      <div
+                        className={`flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-medium ${
+                          tradeStatus.ok
+                            ? 'bg-[#00B386]/12 text-[#00B386]'
+                            : 'bg-rose-500/12 text-rose-500'
+                        }`}
+                      >
+                        <CheckCircle2 className="h-3.5 w-3.5 shrink-0" />
+                        <span>{tradeStatus.msg}</span>
+                      </div>
+                    )}
+
+                    {onNavigate && (
                       <button
                         type="button"
                         onClick={() => onNavigate('virtual')}
-                        className="rounded-xl border border-[var(--sp-border)] bg-[var(--sp-surface-muted)] py-2 text-xs font-semibold text-[var(--sp-text-secondary)] hover:border-[#00B386]/40 hover:text-[#00B386]"
+                        className="w-full text-center text-[11px] font-semibold text-[#00B386] hover:underline"
                       >
-                        Paper Trade
+                        Open Full Virtual Trading Desk →
                       </button>
-                    </div>
-                  )}
-                </div>
+                    )}
+                  </div>
+                )}
               </div>
 
               <motion.div

@@ -9,6 +9,7 @@ export interface IndexQuote {
   day_high: number | null
   day_low: number | null
   volume: number | null
+  sparkline?: number[]
   is_demo_data: boolean
 }
 
@@ -23,6 +24,7 @@ export interface StockMover {
   volume: number
   day_high: number | null
   day_low: number | null
+  sparkline?: number[]
   is_demo_data: boolean
 }
 

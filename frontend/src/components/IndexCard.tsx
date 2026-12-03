@@ -66,7 +66,12 @@ export function IndexCard({ index, selected, onSelect, delayMs = 0 }: IndexCardP
             {index.change.toFixed(2)}
           </div>
         </div>
-        <Sparkline changePct={index.change_percent} seed={Math.round(index.price)} className="h-8 w-20 shrink-0" />
+        <Sparkline
+          changePct={index.change_percent}
+          points={index.sparkline}
+          seed={Math.round(index.price)}
+          className="h-8 w-20 shrink-0"
+        />
       </div>
 
       {index.day_low !== null && index.day_high !== null && (

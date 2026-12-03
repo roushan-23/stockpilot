@@ -33,7 +33,7 @@ EXTRA_FUNDAMENTALS: Dict[str, dict] = {
     "TECHM.NS": {"mcap_cr": 165000.0, "pe": 41.2},
     "MARUTI.NS": {"mcap_cr": 359000.0, "pe": 25.1},
     "M&M.NS": {"mcap_cr": 371000.0, "pe": 30.8},
-    "TATAMOTORS.NS": {"mcap_cr": 294000.0, "pe": 9.4},
+    "BAJAJ-AUTO.NS": {"mcap_cr": 247000.0, "pe": 31.2},
     "SUNPHARMA.NS": {"mcap_cr": 435000.0, "pe": 39.2},
     "CIPLA.NS": {"mcap_cr": 123000.0, "pe": 26.5},
     "DRREDDY.NS": {"mcap_cr": 104000.0, "pe": 19.1},

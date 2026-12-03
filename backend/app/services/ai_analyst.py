@@ -79,7 +79,7 @@ SYMBOL_ALIASES: Dict[str, str] = {
     "tech mahindra": "TECHM.NS",
     "maruti": "MARUTI.NS",
     "mahindra": "M&M.NS",
-    "tata motors": "TATAMOTORS.NS",
+    "bajaj auto": "BAJAJ-AUTO.NS",
     "sun pharma": "SUNPHARMA.NS",
     "cipla": "CIPLA.NS",
     "dr reddy": "DRREDDY.NS",

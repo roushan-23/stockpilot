@@ -29,6 +29,10 @@ export function MarketChart({ history, timeframe, onTimeframeChange, loading }: 
   const periodChangePct = firstClose > 0 ? (periodChange / firstClose) * 100 : 0
   const isPositive = periodChange >= 0
   const strokeColor = isPositive ? '#00B386' : '#EB5B3C'
+  const periodHigh = bars.length > 0 ? Math.max(...bars.map((b) => b.high ?? b.close)) : 0
+  const periodLow = bars.length > 0 ? Math.min(...bars.map((b) => b.low ?? b.close)) : 0
+  const avgVol =
+    bars.length > 0 ? bars.reduce((acc, b) => acc + (b.volume ?? 0), 0) / bars.length : 0
 
   return (
     <div className="atelier-panel rounded-2xl p-5">
@@ -46,7 +50,7 @@ export function MarketChart({ history, timeframe, onTimeframeChange, loading }: 
             )}
           </div>
           {bars.length > 0 && (
-            <div className="mt-1.5 flex items-baseline gap-3">
+            <div className="mt-1.5 flex flex-wrap items-center gap-3">
               <AnimatedNumber value={lastClose} prefix="₹" className="text-2xl font-bold text-white" />
               <span
                 className={`text-xs font-semibold font-mono-num ${
@@ -57,6 +61,19 @@ export function MarketChart({ history, timeframe, onTimeframeChange, loading }: 
                 {periodChange.toFixed(2)} ({isPositive ? '+' : ''}
                 {periodChangePct.toFixed(2)}%) · {timeframe}
               </span>
+              <div className="flex flex-wrap items-center gap-1.5 text-[11px] font-mono-num text-[var(--sp-text-muted)]">
+                <span className="rounded-md border border-[var(--sp-border)] bg-[var(--sp-surface-muted)] px-2 py-0.5">
+                  H: ₹{periodHigh.toLocaleString('en-IN', { maximumFractionDigits: 0 })}
+                </span>
+                <span className="rounded-md border border-[var(--sp-border)] bg-[var(--sp-surface-muted)] px-2 py-0.5">
+                  L: ₹{periodLow.toLocaleString('en-IN', { maximumFractionDigits: 0 })}
+                </span>
+                {avgVol > 0 && (
+                  <span className="rounded-md border border-[var(--sp-border)] bg-[var(--sp-surface-muted)] px-2 py-0.5">
+                    Avg Vol: {(avgVol / 1e6).toFixed(2)}M
+                  </span>
+                )}
+              </div>
             </div>
           )}
         </div>

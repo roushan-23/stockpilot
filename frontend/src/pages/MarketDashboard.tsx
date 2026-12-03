@@ -6,6 +6,7 @@ import { IndexCard } from '../components/IndexCard'
 import { MarketChart } from '../components/MarketChart'
 import { MoversTable } from '../components/MoversTable'
 import { DashboardSkeleton } from '../components/Skeletons'
+import { Sparkline } from '../components/Sparkline'
 import { getMarketOverview, getStockHistory } from '../services/api'
 import type { MarketOverviewResponse, StockHistoryResponse, Timeframe } from '../types/market'
 
@@ -109,40 +110,50 @@ export function MarketDashboard({
 
   return (
     <div className="space-y-6">
-      {/* Editorial Cockpit Header */}
-      <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
-        <div>
-          <span className="text-[11px] font-semibold tracking-widest text-[#00B386] uppercase">
-            Live Market Telemetry
-          </span>
-          <h1 className="mt-1 font-display text-2xl font-bold tracking-tight text-white sm:text-3xl">
-            Alpha Equity <span className="text-[#00B386]">Overview</span>
-          </h1>
-        </div>
+      {/* Groww-Style Hero Market Banner */}
+      <div className="atelier-panel relative overflow-hidden rounded-2xl bg-gradient-to-r from-[#00B386]/[0.07] via-[var(--sp-surface)] to-[#00B386]/[0.03] p-5">
+        <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
+          <div>
+            <div className="flex items-center gap-2">
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-[#00B386]/12 px-2.5 py-0.5 text-[11px] font-bold tracking-wide text-[#00B386] uppercase">
+                <span className="h-1.5 w-1.5 rounded-full bg-[#00B386]" />
+                Live NSE · BSE
+              </span>
+              {stocks.length > 0 && (
+                <span className="text-xs font-medium text-[var(--sp-text-muted)]">
+                  Breadth: <strong className="text-[#00B386]">{advancers}↑</strong> ·{' '}
+                  <strong className="text-[#EB5B3C]">{decliners}↓</strong>
+                </span>
+              )}
+            </div>
+            <h1 className="mt-1.5 font-display text-2xl font-bold tracking-tight text-[var(--sp-text)] sm:text-3xl">
+              Alpha Equity <span className="text-[#00B386]">Overview</span>
+            </h1>
+          </div>
 
-        <div className="flex flex-wrap items-center gap-2.5">
-          {overview && (
-            <span
-              className={`rounded-lg px-3 py-1.5 text-xs font-semibold ${
-                overview.is_demo_data
-                  ? 'bg-amber-500/15 text-amber-300 ring-1 ring-amber-500/30'
-                  : 'bg-[#00B386]/10 text-[#00B386] ring-1 ring-[#00B386]/30'
+          <div className="flex flex-wrap items-center gap-2.5">
+            {overview && (
+              <span
+                className={`rounded-lg px-3 py-1.5 text-xs font-semibold ${
+                  overview.is_demo_data
+                    ? 'bg-amber-500/15 text-amber-600 ring-1 ring-amber-500/30'
+                    : 'bg-[#00B386]/10 text-[#00B386] ring-1 ring-[#00B386]/30'
+                }`}
+              >
+                {overview.is_demo_data ? 'DEMO DATA' : `Feed: ${overview.data_source}`}
+              </span>
+            )}
+            <motion.button
+              type="button"
+              whileTap={{ scale: 0.97 }}
+              onClick={() => setAutoRefresh((prev) => !prev)}
+              className={`inline-flex items-center gap-1.5 rounded-lg border px-3.5 py-1.5 text-xs font-semibold transition-colors ${
+                autoRefresh
+                  ? 'border-[#00B386]/40 bg-[#00B386]/10 text-[#00B386]'
+                  : 'border-[var(--sp-border)] bg-[var(--sp-surface-muted)] text-[var(--sp-text-muted)]'
               }`}
             >
-              {overview.is_demo_data ? 'DEMO DATA' : `Feed: ${overview.data_source}`}
-            </span>
-          )}
-          <motion.button
-            type="button"
-            whileTap={{ scale: 0.97 }}
-            onClick={() => setAutoRefresh((prev) => !prev)}
-            className={`inline-flex items-center gap-1.5 rounded-lg border px-3.5 py-1.5 text-xs font-semibold transition-colors ${
-              autoRefresh
-                ? 'border-[#00B386]/40 bg-[#00B386]/10 text-[#00B386]'
-                : 'border-white/10 bg-[#16171E] text-slate-400'
-            }`}
-          >
-            <Radio className={`h-3.5 w-3.5 ${autoRefresh ? 'animate-pulse text-[#00B386]' : ''}`} />
+              <Radio className={`h-3.5 w-3.5 ${autoRefresh ? 'animate-pulse text-[#00B386]' : ''}`} />
             {autoRefresh ? 'Live 30s' : 'Paused'}
           </motion.button>
           <motion.button
@@ -150,11 +161,12 @@ export function MarketDashboard({
             whileTap={{ scale: 0.95 }}
             onClick={() => void loadOverview(true)}
             disabled={loadingOverview}
-            className="inline-flex items-center gap-1.5 rounded-full border border-white/10 bg-[#16171E] px-3.5 py-1.5 text-xs font-semibold text-slate-200 transition-colors hover:border-[#00B386]/40 hover:text-white disabled:opacity-50"
+            className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--sp-border)] bg-[var(--sp-surface-muted)] px-3.5 py-1.5 text-xs font-semibold text-[var(--sp-text)] transition-colors hover:border-[#00B386]/40 disabled:opacity-50"
           >
             <RefreshCw className={`h-3.5 w-3.5 ${loadingOverview ? 'animate-spin' : ''}`} />
             Sync
           </motion.button>
+        </div>
         </div>
       </div>
 
@@ -228,18 +240,25 @@ export function MarketDashboard({
                           {s.change_percent.toFixed(2)}%
                         </span>
                       </div>
-                      <div className="mt-3">
-                        <div className="truncate text-sm font-semibold text-[var(--sp-text)]">
-                          {s.name}
+                      <div className="mt-3 flex items-end justify-between gap-2">
+                        <div className="min-w-0">
+                          <div className="truncate text-sm font-semibold text-[var(--sp-text)]">
+                            {s.name}
+                          </div>
+                          <div className="mt-0.5 flex items-baseline gap-2">
+                            <span className="text-base font-bold text-[var(--sp-text)] font-mono-num">
+                              ₹{s.price.toLocaleString('en-IN', { minimumFractionDigits: 2 })}
+                            </span>
+                            <span className="text-[11px] font-medium text-[var(--sp-text-muted)]">
+                              {shortSym}
+                            </span>
+                          </div>
                         </div>
-                        <div className="mt-0.5 flex items-baseline justify-between">
-                          <span className="text-base font-bold text-[var(--sp-text)] font-mono-num">
-                            ₹{s.price.toLocaleString('en-IN', { minimumFractionDigits: 2 })}
-                          </span>
-                          <span className="text-[11px] font-medium text-[var(--sp-text-muted)]">
-                            {shortSym}
-                          </span>
-                        </div>
+                        <Sparkline
+                          changePct={s.change_percent}
+                          seed={Math.round(s.price)}
+                          className="h-8 w-16 shrink-0"
+                        />
                       </div>
                     </button>
                   )

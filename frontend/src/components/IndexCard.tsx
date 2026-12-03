@@ -2,6 +2,7 @@ import { motion } from 'framer-motion'
 import { ArrowDownRight, ArrowUpRight } from 'lucide-react'
 import type { IndexQuote } from '../types/market'
 import { AnimatedNumber } from './AnimatedNumber'
+import { Sparkline } from './Sparkline'
 
 interface IndexCardProps {
   index: IndexQuote
@@ -57,22 +58,25 @@ export function IndexCard({ index, selected, onSelect, delayMs = 0 }: IndexCardP
         </span>
       </div>
 
-      <div className="mt-3 flex items-baseline justify-between">
-        <AnimatedNumber value={index.price} className="text-xl font-bold text-white" />
-        <span className={`text-xs font-medium font-mono-num ${isPositive ? 'text-emerald-400' : 'text-rose-400'}`}>
-          {isPositive ? '+' : ''}
-          {index.change.toFixed(2)}
-        </span>
+      <div className="mt-3 flex items-end justify-between gap-2">
+        <div>
+          <AnimatedNumber value={index.price} className="text-xl font-bold text-white" />
+          <div className={`text-xs font-medium font-mono-num ${isPositive ? 'text-[#00B386]' : 'text-[#EB5B3C]'}`}>
+            {isPositive ? '+' : ''}
+            {index.change.toFixed(2)}
+          </div>
+        </div>
+        <Sparkline changePct={index.change_percent} seed={Math.round(index.price)} className="h-8 w-20 shrink-0" />
       </div>
 
       {index.day_low !== null && index.day_high !== null && (
-        <div className="mt-3 border-t border-slate-800/70 pt-2.5">
-          <div className="h-1.5 w-full overflow-hidden rounded-full bg-slate-800">
+        <div className="mt-3 border-t border-[var(--sp-border)] pt-2.5">
+          <div className="h-1.5 w-full overflow-hidden rounded-full bg-[var(--sp-surface-muted)]">
             <motion.div
               initial={{ width: 0 }}
               animate={{ width: `${rangePct}%` }}
               transition={{ type: 'spring', stiffness: 120, damping: 20, delay: 0.15 + delayMs / 1000 }}
-              className={`h-full rounded-full ${isPositive ? 'bg-emerald-500' : 'bg-rose-500'}`}
+              className={`h-full rounded-full ${isPositive ? 'bg-[#00B386]' : 'bg-[#EB5B3C]'}`}
             />
           </div>
           <div className="mt-1.5 flex items-center justify-between text-[11px] text-slate-400 font-mono-num">

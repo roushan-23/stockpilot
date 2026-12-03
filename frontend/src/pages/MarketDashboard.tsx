@@ -3,10 +3,12 @@ import { AlertTriangle, ArrowRight, CheckCircle2, Flame, Radio, RefreshCw, Star 
 import { useCallback, useEffect, useState } from 'react'
 import { AnimatedNumber } from '../components/AnimatedNumber'
 import { IndexCard } from '../components/IndexCard'
+import { Market3DWidget } from '../components/Market3DWidget'
 import { MarketChart } from '../components/MarketChart'
 import { MoversTable } from '../components/MoversTable'
 import { DashboardSkeleton } from '../components/Skeletons'
 import { Sparkline } from '../components/Sparkline'
+import { Tilt3DCard } from '../components/Tilt3DCard'
 import {
   addToWatchlist,
   getMarketOverview,
@@ -285,16 +287,16 @@ export function MarketDashboard({
                   const pos = s.change_percent >= 0
                   const shortSym = s.symbol.replace('.NS', '')
                   return (
-                    <button
-                      key={s.symbol}
-                      type="button"
-                      onClick={() => setSelectedSymbol(s.symbol)}
-                      className={`group flex flex-col justify-between rounded-2xl border p-4 text-left transition-all ${
-                        active
-                          ? 'border-[#00B386] bg-[var(--sp-surface)] shadow-sm ring-1 ring-[#00B386]/30'
-                          : 'border-[var(--sp-border)] bg-[var(--sp-surface)] hover:border-[#00B386]/50 hover:shadow-sm'
-                      }`}
-                    >
+                    <Tilt3DCard key={s.symbol} maxTilt={7}>
+                      <button
+                        type="button"
+                        onClick={() => setSelectedSymbol(s.symbol)}
+                        className={`group flex h-full w-full flex-col justify-between rounded-2xl border p-4 text-left transition-all ${
+                          active
+                            ? 'border-[#00B386] bg-[var(--sp-surface)] shadow-md ring-1 ring-[#00B386]/30'
+                            : 'border-[var(--sp-border)] bg-[var(--sp-surface)] shadow-sm hover:border-[#00B386]/50 hover:shadow-md'
+                        }`}
+                      >
                       <div className="flex items-start justify-between gap-2">
                         <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#00B386]/12 text-xs font-bold text-[#00B386]">
                           {shortSym.slice(0, 2)}
@@ -330,6 +332,7 @@ export function MarketDashboard({
                         />
                       </div>
                     </button>
+                    </Tilt3DCard>
                   )
                 })}
               </div>
@@ -550,6 +553,12 @@ export function MarketDashboard({
                   </div>
                 )}
               </div>
+
+              <Market3DWidget
+                stocks={stocks}
+                selectedSymbol={selectedSymbol}
+                onSelectSymbol={setSelectedSymbol}
+              />
 
               <motion.div
                 initial={{ opacity: 0, y: 14 }}

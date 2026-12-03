@@ -3,6 +3,7 @@ import { ArrowDownRight, ArrowUpRight } from 'lucide-react'
 import type { IndexQuote } from '../types/market'
 import { AnimatedNumber } from './AnimatedNumber'
 import { Sparkline } from './Sparkline'
+import { Tilt3DCard } from './Tilt3DCard'
 
 interface IndexCardProps {
   index: IndexQuote
@@ -19,20 +20,20 @@ export function IndexCard({ index, selected, onSelect, delayMs = 0 }: IndexCardP
   const rangePct = range > 0 ? Math.min(100, Math.max(0, ((index.price - low) / range) * 100)) : 50
 
   return (
-    <motion.button
-      type="button"
-      onClick={() => onSelect(index.symbol)}
-      initial={{ opacity: 0, y: 14 }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.36, delay: delayMs / 1000, ease: [0.16, 1, 0.3, 1] }}
-      whileHover={{ y: -4, scale: 1.012 }}
-      whileTap={{ scale: 0.985 }}
-      className={`relative w-full overflow-hidden rounded-xl border p-4 text-left transition-colors ${
-        selected
-          ? 'border-[#00B386] bg-[var(--sp-surface)] shadow-sm ring-1 ring-[#00B386]/25'
-          : 'border-[var(--sp-border)] bg-[var(--sp-surface)] hover:border-[#00B386]/40'
-      }`}
-    >
+    <Tilt3DCard maxTilt={6}>
+      <motion.button
+        type="button"
+        onClick={() => onSelect(index.symbol)}
+        initial={{ opacity: 0, y: 14 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.36, delay: delayMs / 1000, ease: [0.16, 1, 0.3, 1] }}
+        whileTap={{ scale: 0.985 }}
+        className={`relative h-full w-full overflow-hidden rounded-xl border p-4 text-left transition-colors ${
+          selected
+            ? 'border-[#00B386] bg-[var(--sp-surface)] shadow-md ring-1 ring-[#00B386]/25'
+            : 'border-[var(--sp-border)] bg-[var(--sp-surface)] shadow-sm hover:border-[#00B386]/40 hover:shadow-md'
+        }`}
+      >
       {selected && (
         <motion.div
           layoutId="selectedIndexGlow"
@@ -90,6 +91,7 @@ export function IndexCard({ index, selected, onSelect, delayMs = 0 }: IndexCardP
           </div>
         </div>
       )}
-    </motion.button>
+      </motion.button>
+    </Tilt3DCard>
   )
 }

@@ -5,7 +5,7 @@ import json
 import logging
 import re
 import time
-from typing import Any, Dict, List, Optional, Tuple
+from typing import Any, Callable, Dict, List, Optional, Tuple
 
 import httpx
 from sqlalchemy.orm import Session
@@ -446,6 +446,7 @@ def answer_analyst_question(
     question: str,
     db: Optional[Session] = None,
     history: Optional[List[dict]] = None,
+    progress_cb: Optional[Callable[[List[dict]], None]] = None,
 ) -> AnalystChatResponse:
     """Autonomously plan, invoke StockPilot quant/ML tools, and synthesize an answer."""
     t_start = time.perf_counter()
@@ -518,6 +519,23 @@ def answer_analyst_question(
         ),
     }
 
+    def _emit() -> None:
+        if progress_cb is None:
+            return
+        ordered = [
+            stage_status["understand"],
+            stage_status["resolve_symbols"],
+            stage_status["fetch_market_data"],
+            stage_status["technical_analysis"],
+            stage_status["ml_models"],
+            stage_status["news_sentiment"],
+            stage_status["financial_risk"],
+            stage_status["generate_response"],
+        ]
+        progress_cb([s.model_dump() for s in ordered])
+
+    _emit()
+
     # Detect Deep Research Workflow (e.g. "Analyze Infosys for the next 30 days", "research report", "full analysis")
     is_research_workflow = any(
         phrase in q_lower
@@ -588,8 +606,60 @@ def answer_analyst_question(
                 for g in ov_res["top_gainers"]
             )
             sections.append(
-                "### Indian Market Pulse\n" + "\n".join(idx_lines) + f"\n- **Top Gainers**: {gain_str}"
+                "### Market Overview\n" + "\n".join(idx_lines) + f"\n- **Top Gainers**: {gain_str}"
             )
+        _emit()
+
+    # Intent 2b: Natural-Language Stock Screener
+    if any(w in q_lower for w in ("screen", "find stock", "find stocks", "undervalued", "low pe", "sector stock", "stocks in")):
+        sector_map = {
+            "it": "IT",
+            "tech": "IT",
+            "bank": "Banking",
+            "banking": "Banking",
+            "energy": "Energy",
+            "auto": "Auto",
+            "pharma": "Pharma",
+            "fmcg": "FMCG",
+            "metal": "Metals",
+            "financial": "Financials",
+            "consumer": "Consumer",
+        }
+        chosen_sector = next((val for k, val in sector_map.items() if k in q_lower), None)
+        pe_match = re.search(r"p/?e\s*(?:below|under|less than|<|<=)\s*(\d+(?:\.\d+)?)", q_lower)
+        max_pe_val = float(pe_match.group(1)) if pe_match else (25.0 if "undervalued" in q_lower or "low pe" in q_lower else None)
+        scr_args: Dict[str, Any] = {"performance": "gainers" if "gainer" in q_lower else "all"}
+        if chosen_sector:
+            scr_args["sector"] = chosen_sector
+        if max_pe_val is not None:
+            scr_args["max_pe"] = max_pe_val
+        stage_status["fetch_market_data"] = ExecutionStepRecord(
+            step_id="fetch_market_data",
+            label="Fetching market data",
+            status="running",
+            detail="Screening NIFTY 50 equities",
+        )
+        _emit()
+        scr_res, rec, err, ms = _safe_execute_tool("screen_stocks", scr_args, db)
+        if scr_res and rec:
+            tool_calls.append(rec)
+            key_metrics["screener"] = scr_res
+            stage_status["fetch_market_data"] = ExecutionStepRecord(
+                step_id="fetch_market_data",
+                label="Fetching market data",
+                status="success",
+                duration_ms=ms,
+                detail=rec.summary,
+            )
+            matches = scr_res.get("top_matches", [])
+            if matches:
+                lines = [
+                    f"- **{m['symbol'].replace('.NS', '')}** ({m['sector']}): ₹{m['price']:,.2f} ({m['change_percent']:+.2f}%) · P/E {m.get('pe_ratio') or '—'}"
+                    for m in matches
+                ]
+                sections.append(f"### Stock Screener ({scr_res['count']} Matches)\n" + "\n".join(lines))
+            else:
+                sections.append("### Stock Screener\nNo tracked NIFTY 50 stocks matched those exact filters.")
         elif err:
             stage_status["fetch_market_data"] = ExecutionStepRecord(
                 step_id="fetch_market_data",
@@ -598,6 +668,7 @@ def answer_analyst_question(
                 duration_ms=ms,
                 detail=err,
             )
+        _emit()
 
     # Intent 3: Screener
     sector_match = None
@@ -636,6 +707,7 @@ def answer_analyst_question(
                 duration_ms=ms,
                 detail=err,
             )
+        _emit()
 
     # Intent 4: ML Price Forecast (also runs in Deep Research Workflow)
     if is_research_workflow or any(
@@ -679,6 +751,7 @@ def answer_analyst_question(
                 duration_ms=ms,
                 detail=err,
             )
+        _emit()
 
     # Intent 5: Risk Analysis (also runs in Deep Research Workflow)
     if is_research_workflow or any(w in q_lower for w in ("risk", "volatility", "drawdown", "var", "safe")):
@@ -765,6 +838,7 @@ def answer_analyst_question(
                 duration_ms=sig_ms,
                 detail=sig_err,
             )
+        _emit()
 
         news_res, news_rec, news_err, news_ms = _safe_execute_tool(
             "get_news_sentiment", {"symbol": primary_symbol}, db
@@ -801,6 +875,8 @@ def answer_analyst_question(
                 duration_ms=news_ms,
                 detail=news_err,
             )
+
+        _emit()
 
     if is_research_workflow and sections:
         fc = key_metrics.get("forecast")

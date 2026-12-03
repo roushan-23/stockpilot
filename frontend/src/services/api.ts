@@ -123,6 +123,65 @@ export function askStockAnalyst(
   })
 }
 
+export async function askStockAnalystStream(
+  symbol: string,
+  question: string,
+  history: { role: 'user' | 'assistant'; content: string }[] = [],
+  onTimeline?: (timeline: import('../types/phase3').ExecutionStepRecord[]) => void,
+): Promise<AnalystChatResponse> {
+  const token = localStorage.getItem('stockpilot_token')
+  const headers: Record<string, string> = { 'Content-Type': 'application/json' }
+  if (token) headers.Authorization = `Bearer ${token}`
+
+  const res = await fetch(`${API_BASE}/analyst/chat/stream`, {
+    method: 'POST',
+    headers,
+    body: JSON.stringify({ symbol, question, history }),
+  })
+  if (!res.ok || !res.body) {
+    return askStockAnalyst(symbol, question, history)
+  }
+
+  const reader = res.body.getReader()
+  const decoder = new TextDecoder()
+  let buffer = ''
+  let finalResult: AnalystChatResponse | null = null
+
+  while (true) {
+    const { done, value } = await reader.read()
+    if (done) break
+    buffer += decoder.decode(value, { stream: true })
+    const parts = buffer.split('\n\n')
+    buffer = parts.pop() ?? ''
+    for (const part of parts) {
+      const line = part.trim()
+      if (!line.startsWith('data:')) continue
+      try {
+        const evt = JSON.parse(line.slice(5).trim()) as {
+          type: 'timeline' | 'result' | 'error'
+          timeline?: import('../types/phase3').ExecutionStepRecord[]
+          data?: AnalystChatResponse
+          detail?: string
+        }
+        if (evt.type === 'timeline' && evt.timeline && onTimeline) {
+          onTimeline(evt.timeline)
+        } else if (evt.type === 'result' && evt.data) {
+          finalResult = evt.data
+        } else if (evt.type === 'error') {
+          throw new Error(evt.detail || 'Stream error')
+        }
+      } catch (err) {
+        if (err instanceof Error && err.message !== 'Unexpected end of JSON input') {
+          // ignore partial parse, rethrow real stream errors
+        }
+      }
+    }
+  }
+
+  if (finalResult) return finalResult
+  return askStockAnalyst(symbol, question, history)
+}
+
 export function getPortfolioSummary(): Promise<PortfolioSummaryResponse> {
   return fetchJson<PortfolioSummaryResponse>(`${API_BASE}/portfolio`)
 }

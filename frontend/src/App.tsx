@@ -150,6 +150,7 @@ export default function App() {
         <AIAnalyst
           queuedPrompt={aiQueuedPrompt}
           onConsumeQueuedPrompt={() => setAiQueuedPrompt(null)}
+          onNavigateStock={handleSelectStock}
         />
       )
     }
@@ -307,7 +308,10 @@ export default function App() {
         </div>
 
         {activeTab !== 'analyst' && (
-          <FloatingCopilot onOpenFullAnalyst={() => setActiveTab('analyst')} />
+          <FloatingCopilot
+            activeSymbol={activeSymbol}
+            onOpenFullAnalyst={() => setActiveTab('analyst')}
+          />
         )}
 
         <CommandPalette

@@ -1,6 +1,11 @@
 """Phase 3 endpoints: News Sentiment Analysis and AI Stock Analyst."""
 
+import json
+import queue
+import threading
+
 from fastapi import APIRouter, Depends, HTTPException, Query
+from fastapi.responses import StreamingResponse
 from sqlalchemy.orm import Session
 
 from app.api.deps import get_optional_user
@@ -46,3 +51,47 @@ def chat_with_analyst(
         )
     except ValueError as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
+
+
+@router.post("/analyst/chat/stream")
+def stream_chat_with_analyst(
+    payload: AnalystChatRequest,
+    db: Session = Depends(get_db),
+    _current_user: User | None = Depends(get_optional_user),
+) -> StreamingResponse:
+    """Stream live 8-stage execution timeline updates and final AI research response via SSE."""
+    clean_symbol = payload.symbol.strip().upper()
+    if not clean_symbol or len(clean_symbol) > 32:
+        raise HTTPException(status_code=400, detail="Invalid stock symbol.")
+
+    history_dicts = [h.model_dump() for h in payload.history]
+    event_queue: queue.Queue[dict | None] = queue.Queue()
+
+    def _on_progress(timeline_items: list[dict]) -> None:
+        event_queue.put({"type": "timeline", "timeline": timeline_items})
+
+    def _worker() -> None:
+        try:
+            res = answer_analyst_question(
+                symbol=clean_symbol,
+                question=payload.question,
+                db=db,
+                history=history_dicts,
+                progress_cb=_on_progress,
+            )
+            event_queue.put({"type": "result", "data": res.model_dump()})
+        except Exception as exc:
+            event_queue.put({"type": "error", "detail": str(exc)})
+        finally:
+            event_queue.put(None)
+
+    threading.Thread(target=_worker, daemon=True).start()
+
+    def _event_gen():
+        while True:
+            item = event_queue.get()
+            if item is None:
+                break
+            yield f"data: {json.dumps(item)}\n\n"
+
+    return StreamingResponse(_event_gen(), media_type="text/event-stream")

@@ -8,6 +8,8 @@ import {
   Cpu,
   Download,
   History,
+  Mic,
+  MicOff,
   RotateCcw,
   Send,
   ShieldCheck,
@@ -21,8 +23,8 @@ import { AIInlineArtifacts } from '../components/AIInlineArtifacts'
 import { ExecutionTimeline, IN_FLIGHT_TIMELINE } from '../components/ExecutionTimeline'
 import { SmartPromptBar } from '../components/SmartPromptBar'
 import { StreamingMarkdown } from '../components/StreamingMarkdown'
-import { askStockAnalyst } from '../services/api'
-import type { AnalystChatResponse } from '../types/phase3'
+import { askStockAnalystStream } from '../services/api'
+import type { AnalystChatResponse, ExecutionStepRecord } from '../types/phase3'
 
 interface ChatMessage {
   id: string
@@ -56,9 +58,14 @@ function loadStoredSessions(): ResearchSession[] {
 interface AIAnalystProps {
   queuedPrompt?: string | null
   onConsumeQueuedPrompt?: () => void
+  onNavigateStock?: (symbol: string, tabId: string) => void
 }
 
-export function AIAnalyst({ queuedPrompt, onConsumeQueuedPrompt }: AIAnalystProps = {}) {
+export function AIAnalyst({
+  queuedPrompt,
+  onConsumeQueuedPrompt,
+  onNavigateStock,
+}: AIAnalystProps = {}) {
   const [sessions, setSessions] = useState<ResearchSession[]>(() => loadStoredSessions())
   const [activeSessionId, setActiveSessionId] = useState<string>(() => `sess-${Date.now()}`)
   const [messages, setMessages] = useState<ChatMessage[]>([])
@@ -66,6 +73,8 @@ export function AIAnalyst({ queuedPrompt, onConsumeQueuedPrompt }: AIAnalystProp
   const [memoryEnabled, setMemoryEnabled] = useState<boolean>(true)
   const [historyOpen, setHistoryOpen] = useState<boolean>(false)
   const [question, setQuestion] = useState('')
+  const [liveTimeline, setLiveTimeline] = useState<ExecutionStepRecord[]>(IN_FLIGHT_TIMELINE)
+  const [listening, setListening] = useState(false)
   const [loading, setLoading] = useState(false)
   const [openTraceIds, setOpenTraceIds] = useState<Record<string, boolean>>({})
   const [copiedId, setCopiedId] = useState<string | null>(null)
@@ -118,10 +127,13 @@ export function AIAnalyst({ queuedPrompt, onConsumeQueuedPrompt }: AIAnalystProp
 
     setMessages((prev) => [...prev, userMsg])
     setQuestion('')
+    setLiveTimeline(IN_FLIGHT_TIMELINE)
     setLoading(true)
 
     try {
-      const res = await askStockAnalyst(symbolArg, trimmed, historyPayload)
+      const res = await askStockAnalystStream(symbolArg, trimmed, historyPayload, (steps) => {
+        setLiveTimeline(steps)
+      })
       const msgId = `a-${Date.now()}`
       if (res.symbol) {
         setContextSymbol(res.symbol)
@@ -476,7 +488,11 @@ export function AIAnalyst({ queuedPrompt, onConsumeQueuedPrompt }: AIAnalystProp
                     )}
 
                   {msg.role === 'assistant' && msg.meta?.key_metrics && (
-                    <AIInlineArtifacts metrics={msg.meta.key_metrics} />
+                    <AIInlineArtifacts
+                      metrics={msg.meta.key_metrics}
+                      symbol={msg.meta.symbol}
+                      onNavigateStock={onNavigateStock}
+                    />
                   )}
 
                   {msg.role === 'assistant' ? (
@@ -553,9 +569,9 @@ export function AIAnalyst({ queuedPrompt, onConsumeQueuedPrompt }: AIAnalystProp
             </div>
             <div className="w-full max-w-3xl rounded-2xl border border-white/[0.08] bg-[#0D0E12]/90 p-3.5">
               <div className="mb-2.5 flex items-center gap-2 text-xs font-semibold text-[#00B386]">
-                <span>Executing Quant &amp; ML Pipeline...</span>
+                <span>Executing Quant &amp; ML Pipeline (Live Stream)...</span>
               </div>
-              <ExecutionTimeline steps={IN_FLIGHT_TIMELINE} />
+              <ExecutionTimeline steps={liveTimeline} />
             </div>
           </motion.div>
         )}
@@ -571,6 +587,47 @@ export function AIAnalyst({ queuedPrompt, onConsumeQueuedPrompt }: AIAnalystProp
           className="flex-1 bg-transparent text-sm text-white placeholder-slate-500 focus:outline-none"
         />
         <span className="hidden text-[10px] text-slate-500 sm:inline">Enter ↵</span>
+        <button
+          type="button"
+          onClick={() => {
+            const SR =
+              (window as unknown as { SpeechRecognition?: new () => unknown; webkitSpeechRecognition?: new () => unknown })
+                .SpeechRecognition ||
+              (window as unknown as { webkitSpeechRecognition?: new () => unknown })
+                .webkitSpeechRecognition
+            if (!SR || listening) {
+              setListening(false)
+              return
+            }
+            const rec = new SR() as {
+              lang: string
+              interimResults: boolean
+              onresult: ((ev: { results: ArrayLike<ArrayLike<{ transcript: string }>> }) => void) | null
+              onend: (() => void) | null
+              onerror: (() => void) | null
+              start: () => void
+            }
+            rec.lang = 'en-IN'
+            rec.interimResults = false
+            setListening(true)
+            rec.onresult = (ev) => {
+              const text = ev.results?.[0]?.[0]?.transcript
+              if (text) setQuestion((prev) => (prev ? `${prev} ${text}` : text))
+            }
+            rec.onend = () => setListening(false)
+            rec.onerror = () => setListening(false)
+            rec.start()
+          }}
+          title={listening ? 'Listening...' : 'Voice input'}
+          aria-label="Voice input"
+          className={`rounded-full border p-2 transition-colors ${
+            listening
+              ? 'border-rose-500/50 bg-rose-500/15 text-rose-500'
+              : 'border-[var(--sp-border)] bg-[var(--sp-surface-muted)] text-[var(--sp-text-muted)] hover:border-[#00B386]/50 hover:text-[#00B386]'
+          }`}
+        >
+          {listening ? <MicOff className="h-3.5 w-3.5" /> : <Mic className="h-3.5 w-3.5" />}
+        </button>
         <motion.button
           type="submit"
           whileTap={{ scale: 0.95 }}

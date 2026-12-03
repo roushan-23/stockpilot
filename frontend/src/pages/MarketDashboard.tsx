@@ -1,5 +1,5 @@
 import { motion } from 'framer-motion'
-import { AlertTriangle, ArrowRight, CheckCircle2, Flame, Radio, RefreshCw, Star } from 'lucide-react'
+import { AlertTriangle, ArrowRight, CheckCircle2, Flame, Radio, RefreshCw, Search, Star } from 'lucide-react'
 import { useCallback, useEffect, useState } from 'react'
 import { AnimatedNumber } from '../components/AnimatedNumber'
 import { Hero3DMarketStage } from '../components/Hero3DMarketStage'
@@ -57,6 +57,8 @@ export function MarketDashboard({
   const [tradeStatus, setTradeStatus] = useState<{ ok: boolean; msg: string } | null>(null)
   const [submittingTrade, setSubmittingTrade] = useState<boolean>(false)
   const [watchedSymbols, setWatchedSymbols] = useState<Set<string>>(new Set())
+  const [stockQuery, setStockQuery] = useState<string>('')
+  const [sectorFilter, setSectorFilter] = useState<string>('All')
   const [error, setError] = useState<string | null>(null)
 
   useEffect(() => {
@@ -173,6 +175,21 @@ export function MarketDashboard({
   }
 
   const stocks = overview?.tracked_stocks ?? []
+  const sectors = ['All', ...Array.from(new Set(stocks.map((s) => s.sector)))]
+  const filteredStocks = stocks.filter((s) => {
+    const matchesSector = sectorFilter === 'All' || s.sector === sectorFilter
+    const q = stockQuery.trim().toLowerCase()
+    const matchesQuery =
+      !q ||
+      s.symbol.toLowerCase().includes(q) ||
+      s.name.toLowerCase().includes(q) ||
+      s.sector.toLowerCase().includes(q)
+    return matchesSector && matchesQuery
+  })
+  const visibleCards =
+    stockQuery.trim() || sectorFilter !== 'All'
+      ? filteredStocks.slice(0, 8)
+      : filteredStocks.slice(0, 4)
   const advancers = stocks.filter((s) => s.change_percent >= 0).length
   const decliners = stocks.length - advancers
   const advancePct = stocks.length > 0 ? Math.round((advancers / stocks.length) * 100) : 50
@@ -264,34 +281,59 @@ export function MarketDashboard({
             ))}
           </div>
 
-          {/* Groww-Style Popular Stocks Grid */}
+          {/* Groww-Style Popular Stocks Grid + Live Search & Sector Filters */}
           {stocks.length > 0 && (
             <div className="space-y-3">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <h2 className="text-base font-bold text-[var(--sp-text)]">Most Active on NSE</h2>
-                <div className="flex flex-wrap items-center gap-1.5">
-                  {stocks.slice(4, 9).map((s) => {
-                    const active = selectedSymbol === s.symbol
-                    return (
-                      <button
-                        key={s.symbol}
-                        type="button"
-                        onClick={() => setSelectedSymbol(s.symbol)}
-                        className={`rounded-full border px-2.5 py-0.5 text-[11px] font-semibold transition-colors ${
-                          active
-                            ? 'border-[#00B386] bg-[#00B386] text-white'
-                            : 'border-[var(--sp-border)] bg-[var(--sp-surface)] text-[var(--sp-text-secondary)] hover:border-[#00B386]/50'
-                        }`}
-                      >
-                        {s.symbol.replace('.NS', '')}
-                      </button>
-                    )
-                  })}
+              <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                <div className="flex items-center gap-2.5">
+                  <h2 className="text-base font-bold text-[var(--sp-text)]">Explore NSE Stocks</h2>
+                  <span className="rounded-md bg-[var(--sp-surface-muted)] px-2 py-0.5 text-[11px] font-semibold text-[var(--sp-text-muted)] font-mono-num">
+                    {filteredStocks.length}
+                  </span>
+                </div>
+
+                <div className="flex flex-wrap items-center gap-2">
+                  <div className="relative">
+                    <Search className="pointer-events-none absolute top-1/2 left-2.5 h-3.5 w-3.5 -translate-y-1/2 text-[var(--sp-text-muted)]" />
+                    <input
+                      type="text"
+                      value={stockQuery}
+                      onChange={(e) => setStockQuery(e.target.value)}
+                      placeholder="Filter symbol or sector..."
+                      className="w-48 rounded-lg border border-[var(--sp-border)] bg-[var(--sp-surface)] py-1.5 pr-3 pl-8 text-xs text-[var(--sp-text)] placeholder-[var(--sp-text-muted)] focus:border-[#00B386] focus:outline-none"
+                    />
+                  </div>
                 </div>
               </div>
 
-              <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 xl:grid-cols-4">
-                {stocks.slice(0, 4).map((s) => {
+              {/* Sector Filter Pills */}
+              <div className="flex flex-wrap items-center gap-1.5">
+                {sectors.map((sec) => {
+                  const active = sectorFilter === sec
+                  return (
+                    <button
+                      key={sec}
+                      type="button"
+                      onClick={() => setSectorFilter(sec)}
+                      className={`rounded-lg border px-2.5 py-1 text-[11px] font-semibold transition-colors ${
+                        active
+                          ? 'border-[#00B386] bg-[#00B386] text-white'
+                          : 'border-[var(--sp-border)] bg-[var(--sp-surface)] text-[var(--sp-text-secondary)] hover:border-[#00B386]/50'
+                      }`}
+                    >
+                      {sec}
+                    </button>
+                  )
+                })}
+              </div>
+
+              {visibleCards.length === 0 ? (
+                <div className="atelier-panel rounded-2xl p-6 text-center text-xs text-[var(--sp-text-muted)]">
+                  No stocks match "{stockQuery}".
+                </div>
+              ) : (
+                <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 xl:grid-cols-4">
+                  {visibleCards.map((s) => {
                   const active = selectedSymbol === s.symbol
                   const pos = s.change_percent >= 0
                   const shortSym = s.symbol.replace('.NS', '')
@@ -344,7 +386,8 @@ export function MarketDashboard({
                     </Tilt3DCard>
                   )
                 })}
-              </div>
+                </div>
+              )}
             </div>
           )}
 
@@ -564,7 +607,7 @@ export function MarketDashboard({
               </div>
 
               <Market3DWidget
-                stocks={stocks}
+                stocks={filteredStocks.length > 0 ? filteredStocks : stocks}
                 selectedSymbol={selectedSymbol}
                 onSelectSymbol={setSelectedSymbol}
               />

@@ -3,12 +3,17 @@ import { useEffect, useState } from 'react'
 import { getMarketOverview } from '../services/api'
 
 interface TickerQuote {
+  label: string
   symbol: string
   price: number
   change_percent: number
 }
 
-export function MarketTicker() {
+interface MarketTickerProps {
+  onSelectSymbol?: (symbol: string) => void
+}
+
+export function MarketTicker({ onSelectSymbol }: MarketTickerProps) {
   const [quotes, setQuotes] = useState<TickerQuote[]>([])
 
   useEffect(() => {
@@ -16,12 +21,14 @@ export function MarketTicker() {
       .then((res) => {
         const items: TickerQuote[] = [
           ...res.indices.map((i) => ({
-            symbol: i.name,
+            label: i.name,
+            symbol: i.symbol,
             price: i.price,
             change_percent: i.change_percent,
           })),
           ...res.tracked_stocks.slice(0, 12).map((s) => ({
-            symbol: s.symbol.replace('.NS', ''),
+            label: s.symbol.replace('.NS', ''),
+            symbol: s.symbol,
             price: s.price,
             change_percent: s.change_percent,
           })),
@@ -38,30 +45,32 @@ export function MarketTicker() {
   const doubled = [...quotes, ...quotes]
 
   return (
-    <div className="relative overflow-hidden border-b border-slate-800/80 bg-[#090E1A] py-1.5">
-      <div className="animate-ticker flex items-center gap-6 px-4">
+    <div className="relative overflow-hidden border-b border-[var(--sp-border)] bg-[var(--sp-surface)] py-1.5">
+      <div className="animate-ticker flex items-center gap-4 px-4">
         {doubled.map((q, idx) => {
           const pos = q.change_percent >= 0
           return (
-            <div
+            <button
               key={`${q.symbol}-${idx}`}
-              className="flex shrink-0 items-center gap-2 text-[11px] font-mono-num"
+              type="button"
+              onClick={() => onSelectSymbol?.(q.symbol)}
+              className="flex shrink-0 items-center gap-2 rounded-md px-2 py-0.5 text-[11px] font-mono-num transition-colors hover:bg-[var(--sp-surface-hover)]"
+              title={`Inspect ${q.label}`}
             >
-              <span className="font-semibold text-slate-300">{q.symbol}</span>
-              <span className="text-slate-100">
+              <span className="font-semibold text-[var(--sp-text)]">{q.label}</span>
+              <span className="text-[var(--sp-text-secondary)]">
                 ₹{q.price.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
               </span>
               <span
                 className={`inline-flex items-center gap-0.5 font-semibold ${
-                  pos ? 'text-emerald-400' : 'text-rose-400'
+                  pos ? 'text-[#00B386]' : 'text-[#EB5B3C]'
                 }`}
               >
                 {pos ? <ArrowUpRight className="h-3 w-3" /> : <ArrowDownRight className="h-3 w-3" />}
                 {pos ? '+' : ''}
                 {q.change_percent.toFixed(2)}%
               </span>
-              <span className="ml-3 text-slate-700">|</span>
-            </div>
+            </button>
           )
         })}
       </div>

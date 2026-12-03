@@ -289,7 +289,7 @@ export default function App() {
             </div>
           </header>
 
-          <MarketTicker />
+          <MarketTicker onSelectSymbol={(sym) => handleSelectStock(sym, 'dashboard')} />
 
           <main className="mx-auto w-full max-w-[1440px] flex-1 px-4 py-5 sm:px-6">
             <AnimatePresence mode="wait">

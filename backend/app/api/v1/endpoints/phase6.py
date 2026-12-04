@@ -88,6 +88,15 @@ def read_alerts(
     return get_user_alerts(db, current_user)
 
 
+@router.get("/alerts/triggered", response_model=List[AlertView])
+def read_triggered_alerts(
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+) -> List[AlertView]:
+    """Return only currently triggered price alerts for live notification toasts."""
+    return [a for a in get_user_alerts(db, current_user) if a.triggered]
+
+
 @router.post("/alerts", response_model=List[AlertView])
 def create_alert(
     payload: AlertCreateRequest,

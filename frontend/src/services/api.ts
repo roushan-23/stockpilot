@@ -68,6 +68,25 @@ export function getMarketOverview(refresh = false): Promise<MarketOverviewRespon
   return fetchJson<MarketOverviewResponse>(`${API_BASE}/market/overview${query}`)
 }
 
+export interface StockQuoteDetail {
+  symbol: string
+  name: string
+  sector: string
+  price: number
+  change: number
+  change_percent: number
+  volume?: number | null
+  day_high?: number | null
+  day_low?: number | null
+  market_cap_cr?: number | null
+  pe_ratio?: number | null
+  data_source?: string
+}
+
+export function getStockQuote(symbol: string): Promise<StockQuoteDetail> {
+  return fetchJson<StockQuoteDetail>(`${API_BASE}/market/quote/${encodeURIComponent(symbol)}`)
+}
+
 export function getStockHistory(symbol: string, timeframe: Timeframe): Promise<StockHistoryResponse> {
   const encoded = encodeURIComponent(symbol)
   return fetchJson<StockHistoryResponse>(`${API_BASE}/market/stocks/${encoded}/history?timeframe=${timeframe}`)

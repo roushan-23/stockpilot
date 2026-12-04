@@ -14,9 +14,11 @@ import {
   addToWatchlist,
   getMarketOverview,
   getStockHistory,
+  getStockQuote,
   getWatchlist,
   removeFromWatchlist,
   submitVirtualTrade,
+  type StockQuoteDetail,
 } from '../services/api'
 import type { UserProfile } from '../types/analysis'
 import type { MarketOverviewResponse, StockHistoryResponse, Timeframe } from '../types/market'
@@ -59,6 +61,7 @@ export function MarketDashboard({
   const [watchedSymbols, setWatchedSymbols] = useState<Set<string>>(new Set())
   const [stockQuery, setStockQuery] = useState<string>('')
   const [sectorFilter, setSectorFilter] = useState<string>('All')
+  const [quoteDetail, setQuoteDetail] = useState<StockQuoteDetail | null>(null)
   const [error, setError] = useState<string | null>(null)
 
   useEffect(() => {
@@ -142,14 +145,27 @@ export function MarketDashboard({
 
   useEffect(() => {
     if (!autoRefresh) return
-    const timer = window.setInterval(() => {
-      void loadOverview(true)
-    }, 30_000)
-    return () => window.clearInterval(timer)
-  }, [autoRefresh, loadOverview])
+    const es = new EventSource('/api/v1/market/stream?interval_sec=5')
+    es.onmessage = (ev) => {
+      try {
+        const next = JSON.parse(ev.data) as MarketOverviewResponse
+        if (next && Array.isArray(next.indices)) {
+          setOverview(next)
+        }
+      } catch {
+        // ignore malformed frame
+      }
+    }
+    return () => {
+      es.close()
+    }
+  }, [autoRefresh])
 
   useEffect(() => {
     void loadHistory(selectedSymbol, timeframe)
+    void getStockQuote(selectedSymbol)
+      .then((q) => setQuoteDetail(q))
+      .catch(() => setQuoteDetail(null))
   }, [selectedSymbol, timeframe, loadHistory])
 
   if (loadingOverview && !overview) {
@@ -439,6 +455,23 @@ export function MarketDashboard({
                     </span>
                   </div>
                 </div>
+
+                {quoteDetail && (quoteDetail.market_cap_cr || quoteDetail.pe_ratio) && (
+                  <div className="mt-3 grid grid-cols-2 gap-2 rounded-xl border border-[var(--sp-border)] bg-[var(--sp-surface-muted)] px-3 py-2 text-[11px] font-mono-num">
+                    <div>
+                      <span className="text-[var(--sp-text-muted)]">Mkt Cap: </span>
+                      <strong className="text-[var(--sp-text)]">
+                        {quoteDetail.market_cap_cr ? `₹${(quoteDetail.market_cap_cr / 1000).toFixed(0)}K Cr` : '—'}
+                      </strong>
+                    </div>
+                    <div className="text-right">
+                      <span className="text-[var(--sp-text-muted)]">P/E: </span>
+                      <strong className="text-[var(--sp-text)]">
+                        {quoteDetail.pe_ratio ? quoteDetail.pe_ratio.toFixed(1) : '—'}
+                      </strong>
+                    </div>
+                  </div>
+                )}
 
                 {/* Desk Mode Tabs */}
                 <div className="mt-3 grid grid-cols-2 gap-1 rounded-xl border border-[var(--sp-border)] bg-[var(--sp-surface-muted)] p-1">

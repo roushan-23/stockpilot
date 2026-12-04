@@ -57,3 +57,22 @@ def test_stock_history_endpoint() -> None:
     assert len(data["bars"]) > 5
     first_bar = data["bars"][0]
     assert {"date", "open", "high", "low", "close", "volume"}.issubset(first_bar.keys())
+
+
+def test_market_search_quote_and_stream_endpoints() -> None:
+    s_resp = client.get("/api/v1/market/search?q=INFY")
+    assert s_resp.status_code == 200
+    s_data = s_resp.json()
+    assert s_data["count"] >= 1
+    assert any(r["symbol"] == "INFY.NS" for r in s_data["results"])
+
+    q_resp = client.get("/api/v1/market/quote/INFY.NS")
+    assert q_resp.status_code == 200
+    q_data = q_resp.json()
+    assert q_data["symbol"] == "INFY.NS"
+    assert q_data["pe_ratio"] is not None
+    assert q_data["market_cap_cr"] is not None
+
+    st_resp = client.get("/api/v1/market/stream?max_events=1")
+    assert st_resp.status_code == 200
+    assert "data:" in st_resp.text

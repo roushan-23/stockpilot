@@ -15,6 +15,7 @@ import {
   getMarketOverview,
   getStockHistory,
   getStockQuote,
+  getVirtualSummary,
   getWatchlist,
   removeFromWatchlist,
   submitVirtualTrade,
@@ -55,7 +56,10 @@ export function MarketDashboard({
   const [researchHorizon, setResearchHorizon] = useState<'7' | '30' | '90'>('30')
   const [deskTab, setDeskTab] = useState<'research' | 'trade'>('research')
   const [orderSide, setOrderSide] = useState<'BUY' | 'SELL'>('BUY')
+  const [orderMode, setOrderMode] = useState<'amount' | 'shares'>('amount')
+  const [investAmount, setInvestAmount] = useState<string>('10000')
   const [orderQty, setOrderQty] = useState<string>('5')
+  const [cashBalance, setCashBalance] = useState<number | null>(null)
   const [tradeStatus, setTradeStatus] = useState<{ ok: boolean; msg: string } | null>(null)
   const [submittingTrade, setSubmittingTrade] = useState<boolean>(false)
   const [watchedSymbols, setWatchedSymbols] = useState<Set<string>>(new Set())
@@ -67,10 +71,14 @@ export function MarketDashboard({
   useEffect(() => {
     if (!user) {
       setWatchedSymbols(new Set())
+      setCashBalance(null)
       return
     }
     void getWatchlist()
       .then((items) => setWatchedSymbols(new Set(items.map((w) => w.symbol))))
+      .catch(() => {})
+    void getVirtualSummary()
+      .then((sum) => setCashBalance(sum.cash_balance))
       .catch(() => {})
   }, [user])
 
@@ -89,20 +97,40 @@ export function MarketDashboard({
     }
   }
 
+  const activeStockPrice =
+    quoteDetail && quoteDetail.symbol === selectedSymbol
+      ? quoteDetail.price
+      : overview?.tracked_stocks.find((s) => s.symbol === selectedSymbol)?.price ?? 0
+
+  const effectiveOrderQty =
+    orderMode === 'amount'
+      ? activeStockPrice > 0
+        ? Math.floor((parseFloat(investAmount) || 0) / activeStockPrice)
+        : 0
+      : Math.max(0, parseInt(orderQty, 10) || 0)
+
   const handlePlacePaperOrder = async () => {
     if (!user) {
       onOpenAuth?.()
       return
     }
     const tradeSym = selectedSymbol.startsWith('^') ? 'RELIANCE.NS' : selectedSymbol
-    const qty = Math.max(1, parseInt(orderQty, 10) || 1)
+    const qty = effectiveOrderQty
+    if (qty < 1) {
+      setTradeStatus({
+        ok: false,
+        msg: 'Enter an amount at least equal to 1 share price.',
+      })
+      return
+    }
     setSubmittingTrade(true)
     setTradeStatus(null)
     try {
-      await submitVirtualTrade(tradeSym, orderSide, qty)
+      const updated = await submitVirtualTrade(tradeSym, orderSide, qty)
+      setCashBalance(updated.cash_balance)
       setTradeStatus({
         ok: true,
-        msg: `${orderSide} ${qty} × ${tradeSym.replace('.NS', '')} executed`,
+        msg: `${orderSide} ${qty} × ${tradeSym.replace('.NS', '')} (₹${(qty * activeStockPrice).toLocaleString('en-IN', { maximumFractionDigits: 0 })}) executed`,
       })
     } catch (err) {
       setTradeStatus({
@@ -587,20 +615,101 @@ export function MarketDashboard({
                       </button>
                     </div>
 
+                    {/* Invest by Amount (₹) vs Shares (Qty) */}
                     <div className="flex items-center justify-between gap-2">
-                      <label className="text-xs font-medium text-[var(--sp-text-muted)]">Qty</label>
-                      <input
-                        type="number"
-                        min={1}
-                        value={orderQty}
-                        onChange={(e) => setOrderQty(e.target.value)}
-                        className="w-24 rounded-lg border border-[var(--sp-border)] bg-[var(--sp-surface-muted)] px-2.5 py-1.5 text-right text-sm font-semibold text-[var(--sp-text)] font-mono-num focus:border-[#00B386] focus:outline-none"
-                      />
+                      <span className="text-[11px] font-semibold text-[var(--sp-text-muted)]">
+                        Order By
+                      </span>
+                      <div className="flex rounded-lg border border-[var(--sp-border)] bg-[var(--sp-surface-muted)] p-0.5 text-[11px] font-semibold">
+                        <button
+                          type="button"
+                          onClick={() => setOrderMode('amount')}
+                          className={`rounded-md px-2.5 py-0.5 transition-colors ${
+                            orderMode === 'amount'
+                              ? 'bg-[#00B386] text-white'
+                              : 'text-[var(--sp-text-muted)]'
+                          }`}
+                        >
+                          Amount (₹)
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setOrderMode('shares')}
+                          className={`rounded-md px-2.5 py-0.5 transition-colors ${
+                            orderMode === 'shares'
+                              ? 'bg-[#00B386] text-white'
+                              : 'text-[var(--sp-text-muted)]'
+                          }`}
+                        >
+                          Shares
+                        </button>
+                      </div>
+                    </div>
+
+                    {orderMode === 'amount' ? (
+                      <div className="space-y-2">
+                        <div className="flex items-center justify-between gap-2 rounded-xl border border-[var(--sp-border)] bg-[var(--sp-surface-muted)] px-3 py-2">
+                          <span className="text-sm font-bold text-[var(--sp-text-muted)]">₹</span>
+                          <input
+                            type="number"
+                            min={100}
+                            step={500}
+                            value={investAmount}
+                            onChange={(e) => setInvestAmount(e.target.value)}
+                            aria-label="Investment amount in INR"
+                            className="w-full bg-transparent text-right text-sm font-bold text-[var(--sp-text)] font-mono-num focus:outline-none"
+                          />
+                        </div>
+                        <div className="grid grid-cols-4 gap-1.5">
+                          {(['5000', '10000', '25000', '50000'] as const).map((amt) => (
+                            <button
+                              key={amt}
+                              type="button"
+                              onClick={() => setInvestAmount(amt)}
+                              className={`rounded-lg border py-1 text-[10px] font-semibold font-mono-num transition-colors ${
+                                investAmount === amt
+                                  ? 'border-[#00B386] bg-[#00B386]/12 text-[#00B386]'
+                                  : 'border-[var(--sp-border)] bg-[var(--sp-surface-muted)] text-[var(--sp-text-secondary)] hover:border-[#00B386]/40'
+                              }`}
+                            >
+                              ₹{Number(amt) / 1000}K
+                            </button>
+                          ))}
+                        </div>
+                      </div>
+                    ) : (
+                      <div className="flex items-center justify-between gap-2">
+                        <label className="text-xs font-medium text-[var(--sp-text-muted)]">Qty</label>
+                        <input
+                          type="number"
+                          min={1}
+                          value={orderQty}
+                          onChange={(e) => setOrderQty(e.target.value)}
+                          className="w-24 rounded-lg border border-[var(--sp-border)] bg-[var(--sp-surface-muted)] px-2.5 py-1.5 text-right text-sm font-semibold text-[var(--sp-text)] font-mono-num focus:border-[#00B386] focus:outline-none"
+                        />
+                      </div>
+                    )}
+
+                    <div className="space-y-1 rounded-xl border border-[var(--sp-border)] bg-[var(--sp-surface-muted)] px-3 py-2 text-[11px] font-mono-num">
+                      <div className="flex justify-between">
+                        <span className="text-[var(--sp-text-muted)]">Shares ({effectiveOrderQty})</span>
+                        <span className="font-semibold text-[var(--sp-text)]">
+                          ₹{(effectiveOrderQty * activeStockPrice).toLocaleString('en-IN', { maximumFractionDigits: 2 })}
+                        </span>
+                      </div>
+                      {cashBalance !== null && (
+                        <div className="flex justify-between">
+                          <span className="text-[var(--sp-text-muted)]">Available Cash</span>
+                          <span className="font-semibold text-[#00B386]">
+                            ₹{cashBalance.toLocaleString('en-IN', { maximumFractionDigits: 2 })}
+                          </span>
+                        </div>
+                      )}
                     </div>
 
                     <button
                       type="button"
-                      disabled={submittingTrade}
+                      disabled={submittingTrade || effectiveOrderQty < 1}
                       onClick={() => void handlePlacePaperOrder()}
                       className={`flex w-full items-center justify-center gap-2 rounded-xl py-2.5 text-sm font-bold text-white shadow-sm transition-colors disabled:opacity-50 ${
                         orderSide === 'BUY'
@@ -609,8 +718,12 @@ export function MarketDashboard({
                       }`}
                     >
                       {user
-                        ? `${submittingTrade ? 'Placing...' : `Paper ${orderSide}`}`
-                        : `Sign In to Paper ${orderSide}`}
+                        ? submittingTrade
+                          ? 'Placing...'
+                          : orderSide === 'BUY'
+                            ? `Invest ₹${(effectiveOrderQty * activeStockPrice).toLocaleString('en-IN', { maximumFractionDigits: 0 })} (${effectiveOrderQty} sh)`
+                            : `Sell ${effectiveOrderQty} Shares`
+                        : `Sign In to Invest`}
                     </button>
 
                     {tradeStatus && (

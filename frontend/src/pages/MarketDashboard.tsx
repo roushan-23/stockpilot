@@ -286,7 +286,7 @@ export function MarketDashboard({
             <div className="flex flex-wrap items-center gap-2.5">
               <span className="inline-flex items-center gap-1.5 rounded-full bg-[#00B386]/12 px-2.5 py-1 text-[11px] font-bold tracking-wide text-[#00B386] uppercase">
                 <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-[#00B386]" />
-                Live NSE · BSE
+                NSE · BSE (Yahoo Feed)
               </span>
               {overview && (
                 <span
@@ -297,6 +297,15 @@ export function MarketDashboard({
                   }`}
                 >
                   {overview.is_demo_data ? 'DEMO DATA' : `Feed: ${overview.data_source}`}
+                </span>
+              )}
+              {overview?.last_updated && (
+                <span className="text-[11px] font-medium text-[var(--sp-text-muted)] font-mono-num">
+                  Updated:{' '}
+                  {new Date(overview.last_updated).toLocaleTimeString('en-IN', {
+                    hour: '2-digit',
+                    minute: '2-digit',
+                  })}
                 </span>
               )}
             </div>
@@ -378,7 +387,7 @@ export function MarketDashboard({
                   }`}
                 >
                   <Radio className={`h-3.5 w-3.5 ${autoRefresh ? 'animate-pulse text-[#00B386]' : ''}`} />
-                  {autoRefresh ? 'Live Stream' : 'Paused'}
+                  {autoRefresh ? 'Auto-Poll' : 'Paused'}
                 </motion.button>
                 <motion.button
                   type="button"

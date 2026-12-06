@@ -1,5 +1,6 @@
 """ML Stock Price Prediction Service (Random Forest, XGBoost, and TensorFlow LSTM)."""
 
+import logging
 import math
 import os
 from datetime import date, datetime, timedelta
@@ -25,6 +26,7 @@ from app.schemas.analysis import (
 from app.services.market_data import get_stock_history
 
 os.environ.setdefault("TF_CPP_MIN_LOG_LEVEL", "2")
+logger = logging.getLogger("stockpilot.ml_predictor")
 
 MODEL_LABELS: Dict[ModelType, str] = {
     "random_forest": "Random Forest Regressor",
@@ -302,7 +304,8 @@ def _persist_prediction_records(
                 )
             )
         db.commit()
-    except Exception:
+    except Exception as exc:
+        logger.warning("Failed to persist prediction records for %s: %s", symbol, exc)
         db.rollback()
 
 
@@ -315,8 +318,12 @@ def run_stock_prediction(
     """Run chronological ML training, evaluation, and multi-day price forecasting."""
     history = get_stock_history(symbol=symbol, timeframe="1Y")
     df = pd.DataFrame([bar.model_dump() for bar in history.bars])
+    if not df.empty:
+        df["close"] = pd.to_numeric(df["close"], errors="coerce")
+        df = df.dropna(subset=["close"])
+        df = df[df["close"] > 0].reset_index(drop=True)
     if df.empty or len(df) < 45:
-        raise ValueError(f"Insufficient historical data ({len(df)} bars) to train ML model for {symbol}.")
+        raise ValueError(f"Insufficient historical data ({len(df)} valid bars) to train ML model for {symbol}.")
 
     closes = df["close"].astype(float).to_numpy()
     dates = df["date"].astype(str).tolist()
@@ -330,6 +337,13 @@ def run_stock_prediction(
         y_test, y_pred_test, test_dates, future_preds, metrics = _train_and_predict_tabular(
             model_type, closes, dates, horizon_days
         )
+
+    if len(y_test) < 2:
+        raise ValueError(f"Insufficient out-of-sample test bars ({len(y_test)}) for {symbol}.")
+
+    naive_prev = np.roll(y_test, 1)
+    naive_prev[0] = y_test[0]
+    naive_mape = _compute_mape(y_test, naive_prev)
 
     confidence_score = round(max(25.0, min(95.0, 100.0 - metrics.mape * 2.2)), 1)
 
@@ -382,10 +396,14 @@ def run_stock_prediction(
         )
 
     limitations = [
-        "Models rely solely on historical closing prices and lag features; unexpected earnings or macro shocks are not modeled.",
+        "Models rely solely on historical closing prices and causal lag features; unexpected earnings or macro shocks are not modeled.",
         "Recursive multi-step forecasting accumulates uncertainty as the horizon increases (7 → 15 → 30 days).",
-        f"Evaluated on a chronological out-of-sample test split of {metrics.test_samples} trading days with MAPE {metrics.mape:.2f}%.",
+        f"Evaluated on a chronological out-of-sample test split of {metrics.test_samples} trading days (Model MAPE {metrics.mape:.2f}% vs Naive baseline {naive_mape:.2f}%).",
     ]
+    if history.is_demo_data:
+        limitations.append(
+            "Trained on DEMO DATA fallback bars because Yahoo Finance history was unavailable; do not treat as live market output."
+        )
 
     return StockPredictionResponse(
         symbol=history.symbol,

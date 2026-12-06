@@ -2,9 +2,11 @@
 
 import logging
 import math
+import re
+import threading
 import time
 from datetime import datetime, timedelta, timezone
-from typing import Dict, List, Optional, Tuple
+from typing import Callable, Dict, List, Optional, Tuple, TypeVar
 
 import yfinance as yf
 
@@ -19,6 +21,12 @@ from app.schemas.market import (
 logger = logging.getLogger("stockpilot.market_data")
 
 CACHE_TTL_SECONDS = 120
+YF_TIMEOUT_SECONDS = 8
+YF_MAX_RETRIES = 2
+SYMBOL_PATTERN = re.compile(r"^[A-Z0-9^.&-]{1,24}$")
+
+_T = TypeVar("_T")
+_cache_lock = threading.Lock()
 
 INDIAN_INDICES = [
     {"symbol": "^NSEI", "name": "NIFTY 50", "exchange": "NSE", "demo_base": 24180.50},
@@ -100,6 +108,35 @@ TIMEFRAME_TO_DAYS: Dict[str, int] = {
 
 _overview_cache: Optional[Tuple[float, MarketOverviewResponse]] = None
 _history_cache: Dict[Tuple[str, str], Tuple[float, StockHistoryResponse]] = {}
+
+
+def validate_symbol(symbol: str) -> str:
+    """Normalize and validate an NSE/BSE/index ticker symbol."""
+    clean = symbol.strip().upper()
+    if not clean or not SYMBOL_PATTERN.match(clean):
+        raise ValueError("Invalid stock symbol format.")
+    return clean
+
+
+def clear_market_caches() -> None:
+    """Clear in-memory market overview and history caches (useful for tests/refresh)."""
+    global _overview_cache
+    with _cache_lock:
+        _overview_cache = None
+        _history_cache.clear()
+
+
+def _with_retry(fn: Callable[[], _T], label: str, retries: int = YF_MAX_RETRIES) -> Optional[_T]:
+    """Execute a yfinance call with bounded retries and short backoff."""
+    for attempt in range(retries + 1):
+        try:
+            return fn()
+        except Exception as exc:
+            if attempt >= retries:
+                logger.warning("%s failed after %d attempt(s): %s", label, retries + 1, exc)
+                return None
+            time.sleep(0.35 * (attempt + 1))
+    return None
 
 
 def _safe_float(value: object, default: float = 0.0) -> float:
@@ -228,10 +265,13 @@ def _build_demo_history(symbol: str, name: str, timeframe: str) -> StockHistoryR
 
 
 def _fetch_yf_quote(symbol: str) -> Optional[dict]:
-    """Fetch latest daily quote from yfinance using 5d history."""
-    try:
+    """Fetch latest daily quote from yfinance using 5d history with timeout and retries."""
+    def _call():
         ticker = yf.Ticker(symbol)
-        hist = ticker.history(period="5d", interval="1d", auto_adjust=False)
+        return ticker.history(period="5d", interval="1d", auto_adjust=False, timeout=YF_TIMEOUT_SECONDS)
+
+    hist = _with_retry(_call, f"yfinance quote({symbol})")
+    try:
         if hist is None or hist.empty:
             return None
         hist = hist.dropna(subset=["Close"])
@@ -256,17 +296,18 @@ def _fetch_yf_quote(symbol: str) -> Optional[dict]:
             "sparkline": [round(_safe_float(v, close_price), 2) for v in hist["Close"].tolist()],
         }
     except Exception as exc:
-        logger.warning("yfinance quote fetch failed for %s: %s", symbol, exc)
+        logger.warning("yfinance quote parse failed for %s: %s", symbol, exc)
         return None
 
 
 def _fetch_yf_quotes_batch(symbols: List[str]) -> Dict[str, dict]:
-    """Batch-fetch latest daily quotes for multiple symbols via yf.download."""
+    """Batch-fetch latest daily quotes for multiple symbols via yf.download with timeout."""
     results: Dict[str, dict] = {}
     if not symbols:
         return results
-    try:
-        df = yf.download(
+
+    def _call():
+        return yf.download(
             tickers=symbols,
             period="5d",
             interval="1d",
@@ -274,7 +315,11 @@ def _fetch_yf_quotes_batch(symbols: List[str]) -> Dict[str, dict]:
             threads=True,
             progress=False,
             auto_adjust=False,
+            timeout=YF_TIMEOUT_SECONDS,
         )
+
+    df = _with_retry(_call, "yfinance batch download")
+    try:
         if df is None or df.empty:
             return results
 
@@ -308,11 +353,12 @@ def _fetch_yf_quotes_batch(symbols: List[str]) -> Dict[str, dict]:
 
 
 def get_market_overview(force_refresh: bool = False) -> MarketOverviewResponse:
-    """Return NIFTY/SENSEX indices and top NSE gainers/losers with caching."""
+    """Return NIFTY/SENSEX indices and top NSE gainers/losers with thread-safe TTL caching."""
     global _overview_cache
     now = time.time()
-    if not force_refresh and _overview_cache and (now - _overview_cache[0]) < CACHE_TTL_SECONDS:
-        return _overview_cache[1]
+    with _cache_lock:
+        if not force_refresh and _overview_cache and (now - _overview_cache[0]) < CACHE_TTL_SECONDS:
+            return _overview_cache[1]
 
     all_symbols = [m["symbol"] for m in INDIAN_INDICES] + [m["symbol"] for m in TRACKED_NSE_STOCKS]
     batch_quotes = _fetch_yf_quotes_batch(all_symbols)
@@ -364,9 +410,10 @@ def get_market_overview(force_refresh: bool = False) -> MarketOverviewResponse:
             )
 
     if live_hits == 0 or not indices or not movers:
-        logger.warning("Live market feed returned insufficient data; serving DEMO DATA.")
+        logger.warning("Yahoo Finance feed returned insufficient data; serving DEMO DATA.")
         demo = _build_demo_overview()
-        _overview_cache = (now, demo)
+        with _cache_lock:
+            _overview_cache = (time.time(), demo)
         return demo
 
     gainers = sorted(movers, key=lambda x: x.change_percent, reverse=True)[:5]
@@ -378,23 +425,25 @@ def get_market_overview(force_refresh: bool = False) -> MarketOverviewResponse:
         top_losers=losers,
         tracked_stocks=movers,
         is_demo_data=False,
-        data_source="Yahoo Finance (NSE/BSE)",
+        data_source="Yahoo Finance (Delayed / Non-Exchange Feed)",
         last_updated=datetime.now(timezone.utc).isoformat(),
     )
-    _overview_cache = (now, response)
+    with _cache_lock:
+        _overview_cache = (time.time(), response)
     return response
 
 
 def get_stock_history(symbol: str, timeframe: str = "1M") -> StockHistoryResponse:
     """Return historical OHLCV bars for an Indian stock or index symbol."""
-    clean_symbol = symbol.strip().upper()
+    clean_symbol = validate_symbol(symbol)
     clean_tf = timeframe.upper() if timeframe.upper() in TIMEFRAME_TO_PERIOD else "1M"
 
     cache_key = (clean_symbol, clean_tf)
     now = time.time()
-    cached = _history_cache.get(cache_key)
-    if cached and (now - cached[0]) < CACHE_TTL_SECONDS:
-        return cached[1]
+    with _cache_lock:
+        cached = _history_cache.get(cache_key)
+        if cached and (now - cached[0]) < CACHE_TTL_SECONDS:
+            return cached[1]
 
     display_name = clean_symbol
     for item in INDIAN_INDICES + TRACKED_NSE_STOCKS:
@@ -403,9 +452,13 @@ def get_stock_history(symbol: str, timeframe: str = "1M") -> StockHistoryRespons
             break
 
     period = TIMEFRAME_TO_PERIOD[clean_tf]
-    try:
+
+    def _call():
         ticker = yf.Ticker(clean_symbol)
-        hist = ticker.history(period=period, interval="1d", auto_adjust=False)
+        return ticker.history(period=period, interval="1d", auto_adjust=False, timeout=YF_TIMEOUT_SECONDS)
+
+    hist = _with_retry(_call, f"yfinance history({clean_symbol}, {clean_tf})")
+    try:
         if hist is not None and not hist.empty:
             hist = hist.dropna(subset=["Close"])
             bars: List[HistoricalBar] = []
@@ -428,14 +481,16 @@ def get_stock_history(symbol: str, timeframe: str = "1M") -> StockHistoryRespons
                     timeframe=clean_tf,
                     currency="INR",
                     is_demo_data=False,
-                    data_source="Yahoo Finance (NSE/BSE)",
+                    data_source="Yahoo Finance (Delayed / Non-Exchange Feed)",
                     bars=bars,
                 )
-                _history_cache[cache_key] = (now, result)
+                with _cache_lock:
+                    _history_cache[cache_key] = (time.time(), result)
                 return result
     except Exception as exc:
-        logger.warning("yfinance history fetch failed for %s (%s): %s", clean_symbol, clean_tf, exc)
+        logger.warning("yfinance history parse failed for %s (%s): %s", clean_symbol, clean_tf, exc)
 
     demo = _build_demo_history(clean_symbol, display_name, clean_tf)
-    _history_cache[cache_key] = (now, demo)
+    with _cache_lock:
+        _history_cache[cache_key] = (time.time(), demo)
     return demo

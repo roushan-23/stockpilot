@@ -157,7 +157,7 @@ export function WorkspaceSidebar({
               <span className="animate-live-dot h-2 w-2 rounded-full bg-[#00B386]" />
               <span className="text-[11px] font-semibold text-[var(--sp-text)]">NSE · BSE</span>
             </div>
-            <span className="text-[10px] font-medium text-[var(--sp-text-muted)]">Live Feed</span>
+            <span className="text-[10px] font-medium text-[var(--sp-text-muted)]">Yahoo Feed</span>
           </div>
         </div>
       )}

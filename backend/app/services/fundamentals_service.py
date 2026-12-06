@@ -112,7 +112,7 @@ def get_fundamental_analysis(symbol: str) -> FundamentalAnalysisResponse:
         ("revenue", "Total Revenue", rev, _fmt_crores(rev), "Top-line sales generated over the reporting period."),
         ("net_income", "Net Income", net_inc, _fmt_crores(net_inc), "Bottom-line profit after taxes and expenses."),
         ("profit_margin", "Profit Margin", margin, _fmt_pct(margin), "Percentage of revenue retained as net profit."),
-        ("dividend_yield", "Dividend Yield", div_yield, _fmt_pct(div_yield), "Annual dividend payout relative to share price."),
+        ("dividend_yield", "Dividend Yield", div_yield, _fmt_pct(div_yield, already_percent=True), "Annual dividend payout relative to share price."),
         ("earnings_growth", "Earnings Growth", earn_growth, _fmt_pct(earn_growth), "Year-over-year change in corporate earnings."),
     ]
 

@@ -1,5 +1,6 @@
 """Stock Screener, Watchlist & Alerts, and Sector Market Heatmap services."""
 
+import math
 from collections import defaultdict
 from typing import Dict, List, Optional
 
@@ -71,23 +72,34 @@ EXTRA_FUNDAMENTALS: Dict[str, dict] = {
 
 
 def screen_stocks(
+    q: Optional[str] = None,
     sector: Optional[str] = None,
     min_price: Optional[float] = None,
     max_price: Optional[float] = None,
     min_market_cap_cr: Optional[float] = None,
     max_pe: Optional[float] = None,
+    min_volume: Optional[int] = None,
+    min_change_pct: Optional[float] = None,
+    max_change_pct: Optional[float] = None,
     performance: str = "all",
+    sort_by: str = "symbol",
+    sort_dir: str = "asc",
+    page: int = 1,
+    page_size: int = 50,
 ) -> ScreenerResponse:
-    """Filter tracked NSE stocks by price, sector, market cap, P/E, and daily trend."""
+    """Filter, sort, and paginate tracked NSE stocks by price, sector, volume, market cap, P/E & trend."""
     overview = get_market_overview()
     all_sectors = sorted({s.sector for s in overview.tracked_stocks})
     matched: List[ScreenerStockItem] = []
+    query = q.strip().lower() if q else ""
 
     for stk in overview.tracked_stocks:
         fund = EXTRA_FUNDAMENTALS.get(stk.symbol.upper(), {})
         mcap = fund.get("mcap_cr")
         pe = fund.get("pe")
 
+        if query and query not in stk.symbol.lower() and query not in stk.name.lower() and query not in stk.sector.lower():
+            continue
         if sector and sector.lower() != "all" and stk.sector.lower() != sector.lower():
             continue
         if min_price is not None and stk.price < min_price:
@@ -97,6 +109,12 @@ def screen_stocks(
         if min_market_cap_cr is not None and (mcap is None or mcap < min_market_cap_cr):
             continue
         if max_pe is not None and (pe is None or pe > max_pe):
+            continue
+        if min_volume is not None and stk.volume < min_volume:
+            continue
+        if min_change_pct is not None and stk.change_percent < min_change_pct:
+            continue
+        if max_change_pct is not None and stk.change_percent > max_change_pct:
             continue
         if performance == "gainers" and stk.change_percent < 0:
             continue
@@ -117,10 +135,33 @@ def screen_stocks(
             )
         )
 
+    reverse = sort_dir.lower() == "desc"
+    key_map = {
+        "symbol": lambda x: x.symbol,
+        "price": lambda x: x.price,
+        "change_percent": lambda x: x.change_percent,
+        "volume": lambda x: x.volume,
+        "market_cap_cr": lambda x: x.market_cap_cr if x.market_cap_cr is not None else -1.0,
+        "pe_ratio": lambda x: x.pe_ratio if x.pe_ratio is not None else 1e9,
+    }
+    sort_fn = key_map.get(sort_by, key_map["symbol"])
+    matched.sort(key=sort_fn, reverse=reverse)
+
+    total_count = len(matched)
+    safe_page_size = max(1, min(100, page_size))
+    total_pages = max(1, math.ceil(total_count / safe_page_size))
+    safe_page = max(1, min(total_pages, page))
+    start = (safe_page - 1) * safe_page_size
+    paged = matched[start : start + safe_page_size]
+
     return ScreenerResponse(
-        count=len(matched),
+        count=len(paged),
+        total_count=total_count,
+        page=safe_page,
+        page_size=safe_page_size,
+        total_pages=total_pages,
         sectors=all_sectors,
-        stocks=matched,
+        stocks=paged,
         is_demo_data=overview.is_demo_data,
     )
 

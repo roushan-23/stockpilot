@@ -79,6 +79,22 @@ def compare_stocks(symbols: List[str]) -> StockComparisonResponse:
         last_close = bars[-1].close if bars else 0.0
         ret_1y = round(((last_close - first_close) / first_close) * 100.0, 2) if first_close > 0 else 0.0
 
+        closes_arr = np.array([b.close for b in bars], dtype=float)
+        vols_arr = np.array([b.volume for b in bars], dtype=float)
+        vol_pct: Optional[float] = None
+        rsi_val: Optional[float] = None
+        avg_vol: Optional[int] = int(np.mean(vols_arr)) if len(vols_arr) > 0 else None
+
+        if len(closes_arr) >= 15:
+            rets = np.diff(closes_arr) / np.where(closes_arr[:-1] > 0, closes_arr[:-1], 1.0)
+            vol_pct = round(float(np.std(rets, ddof=1) * math.sqrt(252) * 100.0), 2)
+            s_close = pd.Series(closes_arr)
+            delta = s_close.diff()
+            gain = delta.clip(lower=0.0).ewm(alpha=1 / 14, min_periods=14, adjust=False).mean()
+            loss = (-delta.clip(upper=0.0)).ewm(alpha=1 / 14, min_periods=14, adjust=False).mean()
+            last_loss = float(loss.iloc[-1])
+            rsi_val = 100.0 if last_loss == 0.0 else round(100.0 - (100.0 / (1.0 + float(gain.iloc[-1]) / last_loss)), 2)
+
         norm_map: Dict[str, float] = {}
         for bar in bars:
             norm_map[bar.date] = round((bar.close / first_close) * 100.0, 2) if first_close > 0 else 100.0
@@ -127,6 +143,9 @@ def compare_stocks(symbols: List[str]) -> StockComparisonResponse:
                 revenue_cr=rev_cr,
                 net_profit_cr=profit_cr,
                 return_1y_percent=ret_1y,
+                volatility_percent=vol_pct,
+                avg_volume=avg_vol,
+                rsi_14=rsi_val,
                 is_demo_data=hist.is_demo_data or used_demo_fund,
             )
         )

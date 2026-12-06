@@ -62,7 +62,7 @@ def test_technical_signals_endpoint() -> None:
     data = resp.json()
     assert data["symbol"] == "RELIANCE.NS"
     assert data["overall_signal"] in {"BUY", "SELL", "HOLD"}
-    assert len(data["indicators"]) == 4
+    assert len(data["indicators"]) >= 6
     assert "disclaimer" in data
 
 

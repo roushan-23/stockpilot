@@ -17,6 +17,9 @@ class StockComparisonItem(BaseModel):
     revenue_cr: Optional[float] = None
     net_profit_cr: Optional[float] = None
     return_1y_percent: float
+    volatility_percent: Optional[float] = None
+    avg_volume: Optional[int] = None
+    rsi_14: Optional[float] = None
     is_demo_data: bool = False
 
 

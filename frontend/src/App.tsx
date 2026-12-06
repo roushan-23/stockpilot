@@ -35,6 +35,9 @@ const StockPrediction = lazy(() =>
 const TechnicalSignals = lazy(() =>
   import('./pages/TechnicalSignals').then((m) => ({ default: m.TechnicalSignals })),
 )
+const FundamentalAnalysis = lazy(() =>
+  import('./pages/FundamentalAnalysis').then((m) => ({ default: m.FundamentalAnalysis })),
+)
 const AIAnalyst = lazy(() => import('./pages/AIAnalyst').then((m) => ({ default: m.AIAnalyst })))
 const NewsSentiment = lazy(() =>
   import('./pages/NewsSentiment').then((m) => ({ default: m.NewsSentiment })),
@@ -181,6 +184,7 @@ export default function App() {
     }
     if (activeTab === 'prediction') return <StockPrediction initialSymbol={activeSymbol} />
     if (activeTab === 'signals') return <TechnicalSignals initialSymbol={activeSymbol} />
+    if (activeTab === 'fundamentals') return <FundamentalAnalysis initialSymbol={activeSymbol} />
     if (activeTab === 'analyst') {
       return (
         <AIAnalyst

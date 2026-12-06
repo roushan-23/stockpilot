@@ -1,4 +1,5 @@
 import type {
+  FundamentalAnalysisResponse,
   HorizonDays,
   ModelType,
   StockPredictionResponse,
@@ -127,9 +128,31 @@ export function getStockPrediction(
   )
 }
 
-export function getTechnicalSignals(symbol: string): Promise<TechnicalAnalysisResponse> {
+export function getTechnicalSignals(
+  symbol: string,
+  periods?: {
+    rsi_period?: number
+    sma_short?: number
+    sma_long?: number
+    bb_period?: number
+    atr_period?: number
+    stoch_period?: number
+  },
+): Promise<TechnicalAnalysisResponse> {
   const encoded = encodeURIComponent(symbol)
-  return fetchJson<TechnicalAnalysisResponse>(`${API_BASE}/analysis/signals/${encoded}`)
+  const qs = new URLSearchParams()
+  if (periods?.rsi_period) qs.set('rsi_period', String(periods.rsi_period))
+  if (periods?.sma_short) qs.set('sma_short', String(periods.sma_short))
+  if (periods?.sma_long) qs.set('sma_long', String(periods.sma_long))
+  if (periods?.bb_period) qs.set('bb_period', String(periods.bb_period))
+  if (periods?.atr_period) qs.set('atr_period', String(periods.atr_period))
+  if (periods?.stoch_period) qs.set('stoch_period', String(periods.stoch_period))
+  const suffix = qs.toString() ? `?${qs.toString()}` : ''
+  return fetchJson<TechnicalAnalysisResponse>(`${API_BASE}/analysis/signals/${encoded}${suffix}`)
+}
+
+export function getStockFundamentals(symbol: string): Promise<FundamentalAnalysisResponse> {
+  return fetchJson<FundamentalAnalysisResponse>(`${API_BASE}/analysis/fundamentals/${encodeURIComponent(symbol)}`)
 }
 
 export function getNewsSentiment(symbol: string): Promise<NewsSentimentResponse> {
@@ -268,18 +291,32 @@ export function getRiskAnalysis(symbol: string): Promise<RiskAnalysisResponse> {
 }
 
 export function runStockScreener(params: {
+  q?: string
   sector?: string
   min_price?: string
   max_price?: string
+  min_market_cap_cr?: string
   max_pe?: string
+  min_volume?: string
   performance?: string
+  sort_by?: string
+  sort_dir?: string
+  page?: number
+  page_size?: number
 }): Promise<ScreenerResponse> {
   const qs = new URLSearchParams()
+  if (params.q) qs.set('q', params.q)
   if (params.sector && params.sector !== 'all') qs.set('sector', params.sector)
   if (params.min_price) qs.set('min_price', params.min_price)
   if (params.max_price) qs.set('max_price', params.max_price)
+  if (params.min_market_cap_cr) qs.set('min_market_cap_cr', params.min_market_cap_cr)
   if (params.max_pe) qs.set('max_pe', params.max_pe)
+  if (params.min_volume) qs.set('min_volume', params.min_volume)
   if (params.performance && params.performance !== 'all') qs.set('performance', params.performance)
+  if (params.sort_by) qs.set('sort_by', params.sort_by)
+  if (params.sort_dir) qs.set('sort_dir', params.sort_dir)
+  if (params.page) qs.set('page', String(params.page))
+  if (params.page_size) qs.set('page_size', String(params.page_size))
   const suffix = qs.toString() ? `?${qs.toString()}` : ''
   return fetchJson<ScreenerResponse>(`${API_BASE}/screener${suffix}`)
 }

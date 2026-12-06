@@ -8,6 +8,9 @@ export interface StockComparisonItem {
   revenue_cr: number | null
   net_profit_cr: number | null
   return_1y_percent: number
+  volatility_percent?: number | null
+  avg_volume?: number | null
+  rsi_14?: number | null
   is_demo_data: boolean
 }
 

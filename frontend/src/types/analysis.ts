@@ -67,6 +67,17 @@ export interface IndicatorSignalDetail {
   explanation: string
 }
 
+export interface TechnicalChartPoint {
+  date: string
+  close: number
+  sma_short?: number | null
+  sma_long?: number | null
+  ema_short?: number | null
+  bb_upper?: number | null
+  bb_lower?: number | null
+  volume: number
+}
+
 export interface TechnicalAnalysisResponse {
   symbol: string
   name: string
@@ -82,8 +93,43 @@ export interface TechnicalAnalysisResponse {
   sma_50: number
   ema_20: number
   volume_ratio: number
+  bollinger_upper?: number | null
+  bollinger_middle?: number | null
+  bollinger_lower?: number | null
+  atr_14?: number | null
+  stochastic_k?: number | null
+  stochastic_d?: number | null
+  obv?: number | null
+  vwap?: number | null
+  support_level?: number | null
+  resistance_level?: number | null
+  chart_series?: TechnicalChartPoint[]
   is_demo_data: boolean
   data_source: string
   indicators: IndicatorSignalDetail[]
+  disclaimer: string
+}
+
+export interface FundamentalMetricItem {
+  key: string
+  label: string
+  value: number | null
+  formatted_value: string
+  available: boolean
+  explanation: string
+}
+
+export interface FundamentalAnalysisResponse {
+  symbol: string
+  name: string
+  sector: string | null
+  industry: string | null
+  currency: string
+  current_price: number | null
+  reporting_period: string | null
+  data_source: string
+  last_updated: string
+  unavailable_count: number
+  metrics: FundamentalMetricItem[]
   disclaimer: string
 }

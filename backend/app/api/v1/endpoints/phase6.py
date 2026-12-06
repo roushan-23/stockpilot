@@ -32,21 +32,37 @@ router = APIRouter(tags=["Screener, Watchlist & Heatmap"])
 
 @router.get("/screener", response_model=ScreenerResponse)
 def read_screener(
+    q: Optional[str] = Query(default=None, max_length=64),
     sector: Optional[str] = Query(default=None),
     min_price: Optional[float] = Query(default=None, ge=0),
     max_price: Optional[float] = Query(default=None, ge=0),
     min_market_cap_cr: Optional[float] = Query(default=None, ge=0),
     max_pe: Optional[float] = Query(default=None, ge=0),
+    min_volume: Optional[int] = Query(default=None, ge=0),
+    min_change_pct: Optional[float] = Query(default=None),
+    max_change_pct: Optional[float] = Query(default=None),
     performance: str = Query(default="all"),
+    sort_by: str = Query(default="symbol"),
+    sort_dir: str = Query(default="asc"),
+    page: int = Query(default=1, ge=1),
+    page_size: int = Query(default=50, ge=1, le=100),
 ) -> ScreenerResponse:
-    """Filter NSE stocks by sector, price, market cap, P/E, and performance."""
+    """Filter, sort, and paginate NSE stocks by sector, price, volume, market cap, P/E, and performance."""
     return screen_stocks(
+        q=q,
         sector=sector,
         min_price=min_price,
         max_price=max_price,
         min_market_cap_cr=min_market_cap_cr,
         max_pe=max_pe,
+        min_volume=min_volume,
+        min_change_pct=min_change_pct,
+        max_change_pct=max_change_pct,
         performance=performance,
+        sort_by=sort_by,
+        sort_dir=sort_dir,
+        page=page,
+        page_size=page_size,
     )
 
 

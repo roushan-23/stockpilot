@@ -20,9 +20,13 @@ class ScreenerStockItem(BaseModel):
 
 
 class ScreenerResponse(BaseModel):
-    """Filtered Stock Screener results."""
+    """Filtered & paginated Stock Screener results."""
 
     count: int
+    total_count: int = 0
+    page: int = 1
+    page_size: int = 50
+    total_pages: int = 1
     sectors: List[str]
     stocks: List[ScreenerStockItem]
     is_demo_data: bool = False

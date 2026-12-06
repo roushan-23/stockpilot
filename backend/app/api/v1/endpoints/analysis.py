@@ -7,10 +7,13 @@ from app.api.deps import get_optional_user
 from app.db.models import User
 from app.db.session import get_db
 from app.schemas.analysis import (
+    FundamentalAnalysisResponse,
     ModelType,
     StockPredictionResponse,
     TechnicalAnalysisResponse,
 )
+from app.services.fundamentals_service import get_fundamental_analysis
+from app.services.market_data import validate_symbol
 from app.services.ml_predictor import run_stock_prediction
 from app.services.technical_analysis import analyze_technical_signals
 
@@ -45,13 +48,37 @@ def predict_stock_price(
 @router.get("/signals/{symbol}", response_model=TechnicalAnalysisResponse)
 def get_technical_signals(
     symbol: str,
+    rsi_period: int = Query(default=14, ge=5, le=50),
+    sma_short: int = Query(default=20, ge=5, le=60),
+    sma_long: int = Query(default=50, ge=10, le=200),
+    bb_period: int = Query(default=20, ge=10, le=60),
+    atr_period: int = Query(default=14, ge=5, le=50),
+    stoch_period: int = Query(default=14, ge=5, le=50),
     _current_user: User | None = Depends(get_optional_user),
 ) -> TechnicalAnalysisResponse:
-    """Compute explainable Buy/Sell/Hold signals using RSI, MACD, Moving Averages, and Volume."""
-    clean_symbol = symbol.strip().upper()
-    if not clean_symbol or len(clean_symbol) > 32:
-        raise HTTPException(status_code=400, detail="Invalid stock symbol.")
+    """Compute configurable Buy/Sell/Hold signals using RSI, MACD, MAs, Bollinger, ATR, Stoch, OBV & VWAP."""
     try:
-        return analyze_technical_signals(symbol=clean_symbol)
+        clean_symbol = validate_symbol(symbol)
+        return analyze_technical_signals(
+            symbol=clean_symbol,
+            rsi_period=rsi_period,
+            sma_short=sma_short,
+            sma_long=sma_long,
+            bb_period=bb_period,
+            atr_period=atr_period,
+            stoch_period=stoch_period,
+        )
     except ValueError as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
+
+
+@router.get("/fundamentals/{symbol}", response_model=FundamentalAnalysisResponse)
+def get_stock_fundamentals(
+    symbol: str,
+    _current_user: User | None = Depends(get_optional_user),
+) -> FundamentalAnalysisResponse:
+    """Return fundamental ratios and financial metrics without fabricating missing values."""
+    try:
+        return get_fundamental_analysis(symbol=symbol)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc

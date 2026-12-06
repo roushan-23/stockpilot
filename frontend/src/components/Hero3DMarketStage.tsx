@@ -250,7 +250,7 @@ export function Hero3DMarketStage({
       </div>
 
       {/* Interactive 3D Canvas */}
-      <div className="relative">
+      <div className="relative bg-[radial-gradient(circle_at_center,rgba(0,179,134,0.10)_0%,rgba(37,99,235,0.05)_48%,transparent_75%)]">
         <canvas
           ref={canvasRef}
           onPointerDown={(e) => {

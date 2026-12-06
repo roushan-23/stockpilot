@@ -12,6 +12,10 @@ export interface ScreenerStockItem {
 
 export interface ScreenerResponse {
   count: number
+  total_count?: number
+  page?: number
+  page_size?: number
+  total_pages?: number
   sectors: string[]
   stocks: ScreenerStockItem[]
   is_demo_data: boolean

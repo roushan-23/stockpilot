@@ -163,6 +163,8 @@ export function StockComparison() {
                       <th className="pb-2.5 text-right">P/E Ratio</th>
                       <th className="pb-2.5 text-right">Revenue (Cr)</th>
                       <th className="pb-2.5 text-right">Net Profit (Cr)</th>
+                      <th className="pb-2.5 text-right">Volatility</th>
+                      <th className="pb-2.5 text-right">RSI (14)</th>
                       <th className="pb-2.5 text-right">1Y Return</th>
                     </tr>
                   </thead>
@@ -178,16 +180,24 @@ export function StockComparison() {
                           <td className="py-3 pr-3 text-xs text-slate-300">{stk.sector}</td>
                           <td className="py-3 text-right font-mono-num">₹{stk.current_price.toFixed(2)}</td>
                           <td className="py-3 text-right font-mono-num">
-                            {stk.market_cap_cr ? `₹${stk.market_cap_cr.toLocaleString('en-IN')}` : '—'}
+                            {stk.market_cap_cr ? `₹${stk.market_cap_cr.toLocaleString('en-IN')}` : 'Unavailable'}
                           </td>
                           <td className="py-3 text-right font-mono-num">
-                            {stk.pe_ratio ? stk.pe_ratio.toFixed(2) : '—'}
+                            {stk.pe_ratio ? stk.pe_ratio.toFixed(2) : 'Unavailable'}
                           </td>
                           <td className="py-3 text-right font-mono-num">
-                            {stk.revenue_cr ? `₹${stk.revenue_cr.toLocaleString('en-IN')}` : '—'}
+                            {stk.revenue_cr ? `₹${stk.revenue_cr.toLocaleString('en-IN')}` : 'Unavailable'}
                           </td>
                           <td className="py-3 text-right font-mono-num">
-                            {stk.net_profit_cr ? `₹${stk.net_profit_cr.toLocaleString('en-IN')}` : '—'}
+                            {stk.net_profit_cr ? `₹${stk.net_profit_cr.toLocaleString('en-IN')}` : 'Unavailable'}
+                          </td>
+                          <td className="py-3 text-right font-mono-num">
+                            {stk.volatility_percent !== null && stk.volatility_percent !== undefined
+                              ? `${stk.volatility_percent.toFixed(1)}%`
+                              : 'Unavailable'}
+                          </td>
+                          <td className="py-3 text-right font-mono-num">
+                            {stk.rsi_14 !== null && stk.rsi_14 !== undefined ? stk.rsi_14.toFixed(1) : 'Unavailable'}
                           </td>
                           <td
                             className={`py-3 text-right font-semibold font-mono-num ${

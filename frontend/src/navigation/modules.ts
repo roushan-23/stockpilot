@@ -79,9 +79,17 @@ export const MODULES: ModuleDefinition[] = [
     id: 'signals',
     label: 'Buy / Sell / Hold',
     shortLabel: 'Signals',
-    tagline: 'Explainable RSI, MACD, SMA & volume consensus',
+    tagline: 'Explainable RSI, MACD, Bollinger, ATR, Stoch & VWAP analysis',
     hub: 'intelligence',
     icon: Activity,
+  },
+  {
+    id: 'fundamentals',
+    label: 'Fundamentals',
+    shortLabel: 'Fundamentals',
+    tagline: 'Valuation ratios, profitability & balance-sheet research',
+    hub: 'intelligence',
+    icon: ShieldAlert,
   },
   {
     id: 'analyst',

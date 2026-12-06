@@ -166,32 +166,23 @@ export function WorkspaceSidebar({
 
   return (
     <>
-      {/* Desktop Sticky Sidebar */}
-      <aside
-        className={`hidden shrink-0 border-r border-[var(--sp-border)] bg-[var(--sp-surface)] backdrop-blur-xl transition-all duration-200 lg:sticky lg:top-0 lg:block lg:h-screen ${
-          collapsed ? 'w-[72px]' : 'w-[244px]'
-        }`}
-      >
-        {renderNavContent(collapsed, false)}
-      </aside>
-
-      {/* Mobile Slide-Over Drawer */}
+      {/* Slide-Over Module Drawer (accessible from HUD Menu button on any screen) */}
       <AnimatePresence>
         {mobileOpen && (
-          <div className="fixed inset-0 z-50 lg:hidden">
+          <div className="fixed inset-0 z-50">
             <motion.div
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
               onClick={onCloseMobile}
-              className="fixed inset-0 bg-slate-950/50 backdrop-blur-xs"
+              className="fixed inset-0 bg-slate-950/60 backdrop-blur-sm"
             />
             <motion.aside
-              initial={{ x: -260 }}
+              initial={{ x: -270 }}
               animate={{ x: 0 }}
-              exit={{ x: -260 }}
+              exit={{ x: -270 }}
               transition={{ type: 'spring', stiffness: 360, damping: 34 }}
-              className="fixed inset-y-0 left-0 z-10 w-[256px] border-r border-[var(--sp-border)] bg-[var(--sp-surface)] shadow-2xl"
+              className="fixed inset-y-0 left-0 z-10 w-[264px] border-r border-[#00B386]/35 bg-[var(--sp-surface)]/95 shadow-2xl backdrop-blur-2xl"
             >
               {renderNavContent(false, true)}
             </motion.aside>

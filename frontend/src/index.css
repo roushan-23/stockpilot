@@ -197,6 +197,10 @@ html[data-theme="dark"] .atelier-panel:hover {
 }
 
 /* Tactile 3D arcade push-button depth + neon plasma glow */
+.hud-chamfer {
+  clip-path: polygon(12px 0, 100% 0, 100% calc(100% - 12px), calc(100% - 12px) 100%, 0 100%, 0 12px);
+}
+
 .bg-\[\#00B386\] {
   background-image: linear-gradient(180deg, rgba(255, 255, 255, 0.18) 0%, rgba(0, 0, 0, 0.08) 100%);
   box-shadow:

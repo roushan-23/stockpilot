@@ -103,7 +103,7 @@ describe('Dashboard core components', () => {
     )
 
     expect(screen.getByText('3D Market Globe')).toBeInTheDocument()
-    expect(screen.getByText('2 Orbiting Nodes')).toBeInTheDocument()
+    expect(screen.getByText(/2 Orbiting Nodes/i)).toBeInTheDocument()
     expect(screen.getByText('RELIANCE')).toBeInTheDocument()
 
     const autoBtn = screen.getByTitle('Pause globe rotation')

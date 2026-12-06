@@ -1,5 +1,18 @@
 import { AnimatePresence, MotionConfig, motion } from 'framer-motion'
-import { Bell, Command, LogIn, LogOut, Menu, Moon, Sun, User as UserIcon, X } from 'lucide-react'
+import {
+  BarChart3,
+  Bell,
+  Command,
+  LogIn,
+  LogOut,
+  Menu,
+  Moon,
+  Sun,
+  User as UserIcon,
+  Volume2,
+  VolumeX,
+  X,
+} from 'lucide-react'
 import { Suspense, lazy, useEffect, useState } from 'react'
 import { AuthModal } from './components/AuthModal'
 import { Cinematic3DBackdrop } from './components/Cinematic3DBackdrop'
@@ -7,11 +20,13 @@ import { CommandPalette } from './components/CommandPalette'
 import { FloatingCopilot } from './components/FloatingCopilot'
 import { MarketTicker } from './components/MarketTicker'
 import { DashboardSkeleton } from './components/Skeletons'
+import { SpatialBottomDock, SpatialSubRibbon } from './components/SpatialDock'
 import { WorkspaceSidebar } from './components/WorkspaceSidebar'
 import { HUBS, MODULES } from './navigation/modules'
 import { getCurrentUser, getTriggeredAlerts } from './services/api'
 import type { UserProfile } from './types/analysis'
 import type { AlertView } from './types/phase6'
+import { playHudSfx } from './utils/gameAudio'
 
 function isNseMarketOpenIST(): boolean {
   try {
@@ -83,10 +98,12 @@ export default function App() {
   const [nseOpen] = useState<boolean>(() => isNseMarketOpenIST())
   const [theme, setTheme] = useState<'light' | 'dark'>(() => {
     const saved = localStorage.getItem('stockpilot_theme')
-    return saved === 'dark' ? 'dark' : 'light'
+    return saved === 'light' ? 'light' : 'dark'
   })
+  const [sfxEnabled, setSfxEnabled] = useState<boolean>(true)
 
   const setActiveTab = (tabId: string) => {
+    playHudSfx('switch', sfxEnabled)
     setActiveTabState(tabId)
     if (window.location.hash !== `#${tabId}`) {
       window.history.pushState(null, '', `#${tabId}`)
@@ -246,37 +263,65 @@ export default function App() {
         />
 
         <div className="flex min-w-0 flex-1 flex-col">
-          {/* Top Command Bar */}
-          <header className="sticky top-0 z-30 flex h-16 items-center justify-between border-b border-[#00B386]/25 bg-[var(--sp-surface)]/80 px-4 shadow-[0_6px_24px_-8px_rgba(0,179,134,0.22)] backdrop-blur-xl sm:px-6">
+          {/* Top Tactical Game HUD Header */}
+          <header className="sticky top-0 z-30 flex h-16 items-center justify-between border-b border-[#00B386]/30 bg-[var(--sp-surface)]/80 px-4 shadow-[0_8px_28px_-8px_rgba(0,179,134,0.28)] backdrop-blur-xl sm:px-6">
             <div className="flex min-w-0 items-center gap-3">
               <button
                 type="button"
-                onClick={() => setMobileMenuOpen(true)}
-                className="inline-flex h-9 w-9 items-center justify-center rounded-xl border border-[var(--sp-border)] bg-[var(--sp-surface-muted)] text-[var(--sp-text)] lg:hidden"
-                aria-label="Open navigation"
+                onClick={() => {
+                  playHudSfx('click', sfxEnabled)
+                  setMobileMenuOpen(true)
+                }}
+                className="inline-flex h-9 w-9 items-center justify-center rounded-xl border border-[#00B386]/35 bg-[var(--sp-surface-muted)] text-[var(--sp-text)] transition-colors hover:border-[#00B386] hover:text-[#00B386]"
+                aria-label="Open navigation drawer"
+                title="All 13 Modules"
               >
                 <Menu className="h-4 w-4" />
               </button>
 
-              <div className="min-w-0">
-                <div className="flex items-center gap-1.5 text-xs font-medium text-[var(--sp-text-muted)]">
-                  <span className="hidden rounded bg-[#00B386]/15 px-1.5 py-0.5 text-[10px] font-bold tracking-wider text-[#00B386] uppercase sm:inline">
-                    HUD // {currentHub?.label}
-                  </span>
-                  <span className="hidden text-[var(--sp-border-strong)] sm:inline">/</span>
-                  <span className="truncate font-bold tracking-tight text-[var(--sp-text)]">
-                    {currentModule.label}
-                  </span>
+              <button
+                type="button"
+                onClick={() => setActiveTab('dashboard')}
+                className="flex items-center gap-2.5 text-left"
+              >
+                <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#00B386] text-white shadow-sm">
+                  <BarChart3 className="h-5 w-5" />
                 </div>
-                <p className="hidden truncate text-[11px] text-[var(--sp-text-muted)] sm:block">
-                  {currentModule.tagline}
-                </p>
-              </div>
+                <div className="min-w-0">
+                  <div className="flex items-center gap-1.5">
+                    <span className="font-display text-sm font-bold tracking-tight text-[var(--sp-text)]">
+                      StockPilot
+                    </span>
+                    <span className="rounded bg-[#00B386]/15 px-1.5 py-0.5 text-[9px] font-bold tracking-wider text-[#00B386] uppercase">
+                      3D HUD
+                    </span>
+                  </div>
+                  <div className="hidden items-center gap-1 text-[10px] font-medium text-[var(--sp-text-muted)] sm:flex">
+                    <span>{currentHub?.label}</span>
+                    <span>/</span>
+                    <span className="font-semibold text-[var(--sp-text)]">{currentModule.label}</span>
+                  </div>
+                </div>
+              </button>
             </div>
 
             <div className="flex items-center gap-1.5 sm:gap-2">
+              <button
+                type="button"
+                onClick={() => setSfxEnabled((prev) => !prev)}
+                className={`hidden items-center gap-1 rounded-xl border px-2.5 py-1.5 text-[11px] font-semibold transition-colors sm:inline-flex ${
+                  sfxEnabled
+                    ? 'border-[#00B386]/40 bg-[#00B386]/12 text-[#00B386]'
+                    : 'border-[var(--sp-border)] bg-[var(--sp-surface-muted)] text-[var(--sp-text-muted)]'
+                }`}
+                title="Toggle Futuristic HUD Sound FX"
+              >
+                {sfxEnabled ? <Volume2 className="h-3.5 w-3.5" /> : <VolumeX className="h-3.5 w-3.5" />}
+                <span>{sfxEnabled ? 'SFX' : 'Muted'}</span>
+              </button>
+
               <span
-                className={`hidden items-center gap-1.5 rounded-xl border px-2.5 py-1.5 text-[11px] font-semibold sm:inline-flex ${
+                className={`hidden items-center gap-1.5 rounded-xl border px-2.5 py-1.5 text-[11px] font-semibold md:inline-flex ${
                   nseOpen
                     ? 'border-[#00B386]/40 bg-[#00B386]/10 text-[#00B386]'
                     : 'border-[var(--sp-border)] bg-[var(--sp-surface-muted)] text-[var(--sp-text-muted)]'
@@ -350,8 +395,9 @@ export default function App() {
           </header>
 
           <MarketTicker onSelectSymbol={(sym) => handleSelectStock(sym, 'dashboard')} />
+          <SpatialSubRibbon activeTab={activeTab} onSelectTab={setActiveTab} />
 
-          <main className="mx-auto w-full max-w-[1440px] flex-1 px-4 py-5 sm:px-6" style={{ perspective: '1400px' }}>
+          <main className="mx-auto w-full max-w-[1440px] flex-1 px-4 pt-5 pb-24 sm:px-6" style={{ perspective: '1400px' }}>
             <AnimatePresence mode="wait">
               <motion.div
                 key={activeTab}
@@ -416,6 +462,8 @@ export default function App() {
           onSelectStock={handleSelectStock}
           onAskAI={handleAskAI}
         />
+
+        <SpatialBottomDock activeTab={activeTab} onSelectTab={setActiveTab} />
 
         <AuthModal
           open={authOpen}

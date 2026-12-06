@@ -11,40 +11,41 @@ export function SpatialSubRibbon({ activeTab, onSelectTab }: SpatialDockProps) {
   const hubModules = MODULES.filter((m) => m.hub === currentModule.hub)
 
   return (
-    <div className="flex flex-col gap-3 border-b border-white/[0.06] bg-[#080C15]/75 px-4 py-3 backdrop-blur-md lg:flex-row lg:items-center lg:justify-between sm:px-8">
-      <div className="flex items-center gap-3">
-        <span className="hidden text-[11px] font-semibold tracking-widest text-slate-500 uppercase sm:inline">
-          {HUBS.find((h) => h.id === currentModule.hub)?.label}
-        </span>
-        <span className="hidden text-slate-700 sm:inline">/</span>
-        <p className="text-xs text-slate-400">{currentModule.tagline}</p>
-      </div>
+    <div className="border-b border-[var(--sp-border)] bg-[var(--sp-surface)]/75 px-4 py-2.5 backdrop-blur-xl sm:px-6">
+      <div className="mx-auto flex max-w-[1440px] flex-col gap-2.5 lg:flex-row lg:items-center lg:justify-between">
+        <div className="flex items-center gap-2.5">
+          <span className="rounded-md bg-[#00B386]/15 px-2 py-0.5 text-[10px] font-bold tracking-widest text-[#00B386] uppercase ring-1 ring-[#00B386]/30">
+            SECTOR // {HUBS.find((h) => h.id === currentModule.hub)?.label}
+          </span>
+          <p className="truncate text-xs text-[var(--sp-text-muted)]">{currentModule.tagline}</p>
+        </div>
 
-      <div className="flex flex-wrap items-center gap-1 rounded-xl border border-white/[0.08] bg-[#111217] p-1">
-        {hubModules.map((mod) => {
-          const Icon = mod.icon
-          const active = mod.id === activeTab
-          return (
-            <button
-              key={mod.id}
-              type="button"
-              onClick={() => onSelectTab(mod.id)}
-              className={`relative flex shrink-0 items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors ${
-                active ? 'text-white' : 'text-slate-300 hover:text-white'
-              }`}
-            >
-              {active && (
-                <motion.span
-                  layoutId="subRibbonActivePill"
-                  transition={{ type: 'spring', stiffness: 420, damping: 32 }}
-                  className="absolute inset-0 rounded-lg bg-[#00B386]"
-                />
-              )}
-              <Icon className="relative z-10 h-3.5 w-3.5" />
-              <span className="relative z-10">{mod.label}</span>
-            </button>
-          )
-        })}
+        <div className="flex flex-wrap items-center gap-1 rounded-xl border border-[var(--sp-border)] bg-[var(--sp-surface-muted)]/85 p-1">
+          {hubModules.map((mod) => {
+            const Icon = mod.icon
+            const active = mod.id === activeTab
+            return (
+              <button
+                key={mod.id}
+                type="button"
+                onClick={() => onSelectTab(mod.id)}
+                className={`relative flex shrink-0 items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors ${
+                  active ? 'text-white' : 'text-[var(--sp-text-secondary)] hover:text-[var(--sp-text)]'
+                }`}
+              >
+                {active && (
+                  <motion.span
+                    layoutId="subRibbonActivePill"
+                    transition={{ type: 'spring', stiffness: 420, damping: 32 }}
+                    className="absolute inset-0 rounded-lg bg-[#00B386] shadow-[0_0_16px_rgba(0,179,134,0.45)]"
+                  />
+                )}
+                <Icon className="relative z-10 h-3.5 w-3.5" />
+                <span className="relative z-10">{mod.label}</span>
+              </button>
+            )
+          })}
+        </div>
       </div>
     </div>
   )
@@ -60,13 +61,13 @@ export function SpatialBottomDock({ activeTab, onSelectTab }: SpatialDockProps) 
   }
 
   return (
-    <div className="pointer-events-none fixed inset-x-0 bottom-5 z-40 flex justify-center px-4">
+    <div className="pointer-events-none fixed inset-x-0 bottom-4 z-40 flex justify-center px-4">
       <motion.nav
-        initial={{ y: 24, opacity: 0 }}
+        initial={{ y: 28, opacity: 0 }}
         animate={{ y: 0, opacity: 1 }}
         transition={{ type: 'spring', stiffness: 320, damping: 28 }}
         aria-label="Spatial hub navigation"
-        className="pointer-events-auto flex items-center gap-1 rounded-xl border border-white/10 bg-[#111217]/95 p-1.5 shadow-xl shadow-black/60 backdrop-blur-xl"
+        className="pointer-events-auto flex items-center gap-1.5 rounded-2xl border border-[#00B386]/35 bg-[var(--sp-surface)]/90 p-1.5 shadow-[0_14px_38px_rgba(0,0,0,0.45),0_0_24px_rgba(0,179,134,0.22)] backdrop-blur-2xl"
       >
         {HUBS.map((hub) => {
           const Icon = hub.icon
@@ -76,19 +77,21 @@ export function SpatialBottomDock({ activeTab, onSelectTab }: SpatialDockProps) 
               key={hub.id}
               type="button"
               onClick={() => switchHub(hub.id)}
-              className={`relative flex items-center gap-2 rounded-lg px-3.5 py-2 text-xs font-semibold transition-colors ${
-                active ? 'text-[#00B386]' : 'text-slate-400 hover:text-white'
+              className={`relative flex items-center gap-2 rounded-xl px-4 py-2 text-xs font-bold tracking-wide uppercase transition-all ${
+                active
+                  ? 'text-[#00B386]'
+                  : 'text-[var(--sp-text-muted)] hover:text-[var(--sp-text)]'
               }`}
             >
               {active && (
                 <motion.span
                   layoutId="bottomDockActiveHub"
                   transition={{ type: 'spring', stiffness: 420, damping: 30 }}
-                  className="absolute inset-0 rounded-lg bg-[#00B386]/12 ring-1 ring-[#00B386]/35"
+                  className="absolute inset-0 rounded-xl bg-[#00B386]/15 ring-1 ring-[#00B386]/50 shadow-[inset_0_1px_0_rgba(0,245,184,0.3)]"
                 />
               )}
               <Icon className="relative z-10 h-4 w-4" />
-              <span className="relative z-10">{hub.label}</span>
+              <span className="relative z-10 hidden sm:inline">{hub.label}</span>
             </button>
           )
         })}

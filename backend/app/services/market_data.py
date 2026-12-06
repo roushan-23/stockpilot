@@ -6,7 +6,7 @@ import re
 import threading
 import time
 from datetime import datetime, timedelta, timezone
-from typing import Callable, Dict, List, Optional, Tuple, TypeVar
+from typing import Any, Callable, Dict, List, Optional, Protocol, Tuple, TypeVar
 
 import yfinance as yf
 
@@ -111,8 +111,14 @@ _history_cache: Dict[Tuple[str, str], Tuple[float, StockHistoryResponse]] = {}
 
 
 def validate_symbol(symbol: str) -> str:
-    """Normalize and validate an NSE/BSE/index ticker symbol."""
+    """Normalize and validate an NSE/BSE/index ticker symbol (e.g. RELIANCE, NSE:TCS, ^NSEI)."""
     clean = symbol.strip().upper()
+    if clean.startswith("NSE:"):
+        clean = f"{clean[4:].strip()}.NS"
+    elif clean.startswith("BSE:"):
+        clean = f"{clean[4:].strip()}.BO"
+    elif clean and not clean.startswith("^") and "." not in clean and SYMBOL_PATTERN.match(clean):
+        clean = f"{clean}.NS"
     if not clean or not SYMBOL_PATTERN.match(clean):
         raise ValueError("Invalid stock symbol format.")
     return clean
@@ -126,17 +132,38 @@ def clear_market_caches() -> None:
         _history_cache.clear()
 
 
+def _is_rate_limited_error(exc: Exception) -> bool:
+    """Detect Yahoo Finance HTTP 429 / rate-limit errors."""
+    msg = str(exc).lower()
+    return "429" in msg or "too many requests" in msg or "rate limit" in msg
+
+
 def _with_retry(fn: Callable[[], _T], label: str, retries: int = YF_MAX_RETRIES) -> Optional[_T]:
-    """Execute a yfinance call with bounded retries and short backoff."""
+    """Execute a yfinance call with bounded retries and immediate bailout on rate limits."""
     for attempt in range(retries + 1):
         try:
             return fn()
         except Exception as exc:
+            if _is_rate_limited_error(exc):
+                logger.warning("%s hit upstream rate limit (429); skipping retries: %s", label, exc)
+                return None
             if attempt >= retries:
                 logger.warning("%s failed after %d attempt(s): %s", label, retries + 1, exc)
                 return None
             time.sleep(0.35 * (attempt + 1))
     return None
+
+
+class MarketDataProvider(Protocol):
+    """Modular provider interface so alternative free or licensed feeds can be plugged in."""
+
+    name: str
+
+    def fetch_quote(self, symbol: str) -> Optional[dict]: ...
+
+    def fetch_quotes_batch(self, symbols: List[str]) -> Dict[str, dict]: ...
+
+    def fetch_history_bars(self, symbol: str, period: str) -> List[HistoricalBar]: ...
 
 
 def _safe_float(value: object, default: float = 0.0) -> float:
@@ -214,7 +241,9 @@ def _build_demo_overview() -> MarketOverviewResponse:
         top_losers=losers,
         tracked_stocks=movers,
         is_demo_data=True,
-        data_source="DEMO DATA (Live market feed unavailable)",
+        is_cached=False,
+        cache_status="demo",
+        data_source="DEMO DATA (Yahoo Finance unavailable)",
         last_updated=datetime.now(timezone.utc).isoformat(),
     )
 
@@ -259,7 +288,10 @@ def _build_demo_history(symbol: str, name: str, timeframe: str) -> StockHistoryR
         timeframe=timeframe,
         currency="INR",
         is_demo_data=True,
-        data_source="DEMO DATA (Live market feed unavailable)",
+        is_cached=False,
+        cache_status="demo",
+        data_source="DEMO DATA (Yahoo Finance unavailable)",
+        last_updated=datetime.now(timezone.utc).isoformat(),
         bars=bars,
     )
 
@@ -352,23 +384,76 @@ def _fetch_yf_quotes_batch(symbols: List[str]) -> Dict[str, dict]:
     return results
 
 
-def get_market_overview(force_refresh: bool = False) -> MarketOverviewResponse:
+class YahooFinanceProvider:
+    """Default free market-data provider backed by Yahoo Finance (delayed/non-exchange)."""
+
+    name = "Yahoo Finance (Delayed / Non-Exchange Feed)"
+
+    def fetch_quote(self, symbol: str) -> Optional[dict]:
+        return _fetch_yf_quote(symbol)
+
+    def fetch_quotes_batch(self, symbols: List[str]) -> Dict[str, dict]:
+        return _fetch_yf_quotes_batch(symbols)
+
+    def fetch_history_bars(self, symbol: str, period: str) -> List[HistoricalBar]:
+        def _call():
+            ticker = yf.Ticker(symbol)
+            return ticker.history(period=period, interval="1d", auto_adjust=False, timeout=YF_TIMEOUT_SECONDS)
+
+        hist = _with_retry(_call, f"yfinance history({symbol}, {period})")
+        try:
+            if hist is None or hist.empty:
+                return []
+            hist = hist.dropna(subset=["Close"])
+            bars: List[HistoricalBar] = []
+            for idx, row in hist.iterrows():
+                date_str = idx.strftime("%Y-%m-%d") if hasattr(idx, "strftime") else str(idx)[:10]
+                bars.append(
+                    HistoricalBar(
+                        date=date_str,
+                        open=round(_safe_float(row.get("Open")), 2),
+                        high=round(_safe_float(row.get("High")), 2),
+                        low=round(_safe_float(row.get("Low")), 2),
+                        close=round(_safe_float(row.get("Close")), 2),
+                        volume=_safe_int(row.get("Volume"), 0),
+                    )
+                )
+            return bars
+        except Exception as exc:
+            logger.warning("yfinance history parse failed for %s (%s): %s", symbol, period, exc)
+            return []
+
+
+_default_provider: MarketDataProvider = YahooFinanceProvider()
+
+
+def get_market_overview(
+    force_refresh: bool = False,
+    provider: Optional[MarketDataProvider] = None,
+) -> MarketOverviewResponse:
     """Return NIFTY/SENSEX indices and top NSE gainers/losers with thread-safe TTL caching."""
     global _overview_cache
+    active_provider = provider or _default_provider
     now = time.time()
     with _cache_lock:
         if not force_refresh and _overview_cache and (now - _overview_cache[0]) < CACHE_TTL_SECONDS:
-            return _overview_cache[1]
+            cached_resp = _overview_cache[1]
+            return cached_resp.model_copy(
+                update={
+                    "is_cached": True,
+                    "cache_status": "demo" if cached_resp.is_demo_data else "cached",
+                }
+            )
 
     all_symbols = [m["symbol"] for m in INDIAN_INDICES] + [m["symbol"] for m in TRACKED_NSE_STOCKS]
-    batch_quotes = _fetch_yf_quotes_batch(all_symbols)
+    batch_quotes = active_provider.fetch_quotes_batch(all_symbols)
 
     indices: List[IndexQuote] = []
     movers: List[StockMover] = []
     live_hits = 0
 
     for meta in INDIAN_INDICES:
-        quote = batch_quotes.get(meta["symbol"]) or _fetch_yf_quote(meta["symbol"])
+        quote = batch_quotes.get(meta["symbol"]) or active_provider.fetch_quote(meta["symbol"])
         if quote:
             live_hits += 1
             indices.append(
@@ -425,7 +510,9 @@ def get_market_overview(force_refresh: bool = False) -> MarketOverviewResponse:
         top_losers=losers,
         tracked_stocks=movers,
         is_demo_data=False,
-        data_source="Yahoo Finance (Delayed / Non-Exchange Feed)",
+        is_cached=False,
+        cache_status="retrieved",
+        data_source=active_provider.name,
         last_updated=datetime.now(timezone.utc).isoformat(),
     )
     with _cache_lock:
@@ -433,8 +520,13 @@ def get_market_overview(force_refresh: bool = False) -> MarketOverviewResponse:
     return response
 
 
-def get_stock_history(symbol: str, timeframe: str = "1M") -> StockHistoryResponse:
+def get_stock_history(
+    symbol: str,
+    timeframe: str = "1M",
+    provider: Optional[MarketDataProvider] = None,
+) -> StockHistoryResponse:
     """Return historical OHLCV bars for an Indian stock or index symbol."""
+    active_provider = provider or _default_provider
     clean_symbol = validate_symbol(symbol)
     clean_tf = timeframe.upper() if timeframe.upper() in TIMEFRAME_TO_PERIOD else "1M"
 
@@ -443,7 +535,13 @@ def get_stock_history(symbol: str, timeframe: str = "1M") -> StockHistoryRespons
     with _cache_lock:
         cached = _history_cache.get(cache_key)
         if cached and (now - cached[0]) < CACHE_TTL_SECONDS:
-            return cached[1]
+            cached_hist = cached[1]
+            return cached_hist.model_copy(
+                update={
+                    "is_cached": True,
+                    "cache_status": "demo" if cached_hist.is_demo_data else "cached",
+                }
+            )
 
     display_name = clean_symbol
     for item in INDIAN_INDICES + TRACKED_NSE_STOCKS:
@@ -452,45 +550,133 @@ def get_stock_history(symbol: str, timeframe: str = "1M") -> StockHistoryRespons
             break
 
     period = TIMEFRAME_TO_PERIOD[clean_tf]
-
-    def _call():
-        ticker = yf.Ticker(clean_symbol)
-        return ticker.history(period=period, interval="1d", auto_adjust=False, timeout=YF_TIMEOUT_SECONDS)
-
-    hist = _with_retry(_call, f"yfinance history({clean_symbol}, {clean_tf})")
-    try:
-        if hist is not None and not hist.empty:
-            hist = hist.dropna(subset=["Close"])
-            bars: List[HistoricalBar] = []
-            for idx, row in hist.iterrows():
-                date_str = idx.strftime("%Y-%m-%d") if hasattr(idx, "strftime") else str(idx)[:10]
-                bars.append(
-                    HistoricalBar(
-                        date=date_str,
-                        open=round(_safe_float(row.get("Open")), 2),
-                        high=round(_safe_float(row.get("High")), 2),
-                        low=round(_safe_float(row.get("Low")), 2),
-                        close=round(_safe_float(row.get("Close")), 2),
-                        volume=_safe_int(row.get("Volume"), 0),
-                    )
-                )
-            if bars:
-                result = StockHistoryResponse(
-                    symbol=clean_symbol,
-                    name=display_name,
-                    timeframe=clean_tf,
-                    currency="INR",
-                    is_demo_data=False,
-                    data_source="Yahoo Finance (Delayed / Non-Exchange Feed)",
-                    bars=bars,
-                )
-                with _cache_lock:
-                    _history_cache[cache_key] = (time.time(), result)
-                return result
-    except Exception as exc:
-        logger.warning("yfinance history parse failed for %s (%s): %s", clean_symbol, clean_tf, exc)
+    bars = active_provider.fetch_history_bars(clean_symbol, period)
+    if bars:
+        result = StockHistoryResponse(
+            symbol=clean_symbol,
+            name=display_name,
+            timeframe=clean_tf,
+            currency="INR",
+            is_demo_data=False,
+            is_cached=False,
+            cache_status="retrieved",
+            data_source=active_provider.name,
+            last_updated=datetime.now(timezone.utc).isoformat(),
+            bars=bars,
+        )
+        with _cache_lock:
+            _history_cache[cache_key] = (time.time(), result)
+        return result
 
     demo = _build_demo_history(clean_symbol, display_name, clean_tf)
     with _cache_lock:
         _history_cache[cache_key] = (time.time(), demo)
     return demo
+
+
+def search_symbols(query_str: str) -> Dict[str, Any]:
+    """Search across indices and tracked NSE stocks using cached overview data."""
+    overview = get_market_overview(force_refresh=False)
+    query = query_str.strip().lower()
+    results: List[Dict[str, Any]] = []
+
+    for idx in overview.indices:
+        if (
+            not query
+            or query in idx.symbol.lower()
+            or query in idx.name.lower()
+            or query in idx.exchange.lower()
+        ):
+            results.append(
+                {
+                    "kind": "index",
+                    "symbol": idx.symbol,
+                    "name": idx.name,
+                    "sector": idx.exchange,
+                    "price": idx.price,
+                    "change": idx.change,
+                    "change_percent": idx.change_percent,
+                    "sparkline": idx.sparkline,
+                }
+            )
+
+    for stk in overview.tracked_stocks:
+        if (
+            not query
+            or query in stk.symbol.lower()
+            or query in stk.name.lower()
+            or query in stk.sector.lower()
+        ):
+            results.append(
+                {
+                    "kind": "stock",
+                    "symbol": stk.symbol,
+                    "name": stk.name,
+                    "sector": stk.sector,
+                    "price": stk.price,
+                    "change": stk.change,
+                    "change_percent": stk.change_percent,
+                    "sparkline": stk.sparkline,
+                }
+            )
+
+    return {"query": query_str, "count": len(results), "results": results[:15]}
+
+
+def get_stock_quote_detail(symbol: str, fundamentals_map: Dict[str, Dict[str, Any]]) -> Optional[Dict[str, Any]]:
+    """Build a stock quote detail payload from overview or historical fallback."""
+    clean = validate_symbol(symbol)
+    overview = get_market_overview(force_refresh=False)
+
+    for idx in overview.indices:
+        if idx.symbol.upper() == clean:
+            return {
+                **idx.model_dump(),
+                "sector": idx.exchange,
+                "market_cap_cr": None,
+                "pe_ratio": None,
+                "data_source": overview.data_source,
+                "cache_status": overview.cache_status,
+                "last_updated": overview.last_updated,
+            }
+
+    for stk in overview.tracked_stocks:
+        if stk.symbol.upper() == clean:
+            fund = fundamentals_map.get(clean, {})
+            return {
+                **stk.model_dump(),
+                "market_cap_cr": fund.get("mcap_cr"),
+                "pe_ratio": fund.get("pe"),
+                "data_source": overview.data_source,
+                "cache_status": overview.cache_status,
+                "last_updated": overview.last_updated,
+            }
+
+    hist = get_stock_history(symbol=clean, timeframe="1M")
+    if not hist.bars:
+        return None
+    last = hist.bars[-1]
+    prev = hist.bars[-2] if len(hist.bars) >= 2 else last
+    chg = round(last.close - prev.close, 2)
+    pct = round((chg / prev.close) * 100.0, 2) if prev.close > 0 else 0.0
+    fund = fundamentals_map.get(clean, {})
+    return {
+        "symbol": hist.symbol,
+        "name": hist.name,
+        "sector": "BSE" if clean.endswith(".BO") else "NSE",
+        "exchange": "BSE" if clean.endswith(".BO") else "NSE",
+        "price": last.close,
+        "change": chg,
+        "change_percent": pct,
+        "volume": last.volume,
+        "day_high": last.high,
+        "day_low": last.low,
+        "sparkline": [b.close for b in hist.bars[-5:]],
+        "market_cap_cr": fund.get("mcap_cr"),
+        "pe_ratio": fund.get("pe"),
+        "is_demo_data": hist.is_demo_data,
+        "is_cached": hist.is_cached,
+        "cache_status": hist.cache_status,
+        "data_source": hist.data_source,
+        "last_updated": hist.last_updated,
+    }

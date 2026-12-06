@@ -43,7 +43,10 @@ export interface StockHistoryResponse {
   timeframe: Timeframe
   currency: string
   is_demo_data: boolean
+  is_cached?: boolean
+  cache_status?: 'retrieved' | 'cached' | 'demo' | 'unavailable'
   data_source: string
+  last_updated?: string | null
   bars: HistoricalBar[]
 }
 
@@ -53,6 +56,8 @@ export interface MarketOverviewResponse {
   top_losers: StockMover[]
   tracked_stocks: StockMover[]
   is_demo_data: boolean
+  is_cached?: boolean
+  cache_status?: 'retrieved' | 'cached' | 'demo' | 'unavailable'
   data_source: string
   last_updated: string
 }

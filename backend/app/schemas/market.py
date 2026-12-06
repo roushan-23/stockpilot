@@ -58,7 +58,10 @@ class StockHistoryResponse(BaseModel):
     timeframe: str
     currency: str = "INR"
     is_demo_data: bool = False
-    data_source: str = Field(description="Live API name or DEMO DATA")
+    is_cached: bool = False
+    cache_status: Literal["retrieved", "cached", "demo", "unavailable"] = "retrieved"
+    data_source: str = Field(description="Data provider name or DEMO DATA")
+    last_updated: Optional[str] = None
     bars: List[HistoricalBar]
 
 
@@ -70,6 +73,8 @@ class MarketOverviewResponse(BaseModel):
     top_losers: List[StockMover]
     tracked_stocks: List[StockMover]
     is_demo_data: bool = False
+    is_cached: bool = False
+    cache_status: Literal["retrieved", "cached", "demo", "unavailable"] = "retrieved"
     data_source: str
     last_updated: str
 

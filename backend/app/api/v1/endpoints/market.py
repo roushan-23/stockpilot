@@ -11,6 +11,8 @@ from app.services.market_data import (
     TRACKED_NSE_STOCKS,
     get_market_overview,
     get_stock_history,
+    get_stock_quote_detail,
+    search_symbols,
     validate_symbol,
 )
 from app.services.phase6_service import EXTRA_FUNDAMENTALS as FUNDAMENTALS
@@ -57,109 +59,20 @@ async def stream_market_ticks(
 def search_market_symbols(
     q: str = Query(default="", min_length=0, max_length=64, description="Search symbol, name, or sector"),
 ) -> dict:
-    """Instant Groww-style server-side search across indices and tracked NSE stocks."""
-    overview = get_market_overview(force_refresh=False)
-    query = q.strip().lower()
-    results = []
-
-    for idx in overview.indices:
-        if (
-            not query
-            or query in idx.symbol.lower()
-            or query in idx.name.lower()
-            or query in idx.exchange.lower()
-        ):
-            results.append(
-                {
-                    "kind": "index",
-                    "symbol": idx.symbol,
-                    "name": idx.name,
-                    "sector": idx.exchange,
-                    "price": idx.price,
-                    "change": idx.change,
-                    "change_percent": idx.change_percent,
-                    "sparkline": idx.sparkline,
-                }
-            )
-
-    for stk in overview.tracked_stocks:
-        if (
-            not query
-            or query in stk.symbol.lower()
-            or query in stk.name.lower()
-            or query in stk.sector.lower()
-        ):
-            results.append(
-                {
-                    "kind": "stock",
-                    "symbol": stk.symbol,
-                    "name": stk.name,
-                    "sector": stk.sector,
-                    "price": stk.price,
-                    "change": stk.change,
-                    "change_percent": stk.change_percent,
-                    "sparkline": stk.sparkline,
-                }
-            )
-
-    return {"query": q, "count": len(results), "results": results[:15]}
+    """Server-side search across indices and tracked NSE stocks."""
+    return search_symbols(q)
 
 
 @router.get("/quote/{symbol}")
 def read_stock_quote(symbol: str) -> dict:
     """Return a stock quote with price, day range, and fundamentals."""
     try:
-        clean = validate_symbol(symbol)
+        detail = get_stock_quote_detail(symbol, FUNDAMENTALS)
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
-
-    overview = get_market_overview(force_refresh=False)
-    for idx in overview.indices:
-        if idx.symbol.upper() == clean:
-            return {
-                **idx.model_dump(),
-                "sector": idx.exchange,
-                "market_cap_cr": None,
-                "pe_ratio": None,
-                "data_source": overview.data_source,
-            }
-
-    for stk in overview.tracked_stocks:
-        if stk.symbol.upper() == clean:
-            fund = FUNDAMENTALS.get(clean, {})
-            return {
-                **stk.model_dump(),
-                "market_cap_cr": fund.get("mcap_cr"),
-                "pe_ratio": fund.get("pe"),
-                "data_source": overview.data_source,
-            }
-
-    # Fallback: look up history if symbol is not in default tracked list
-    hist = get_stock_history(symbol=clean, timeframe="1M")
-    if not hist.bars:
-        raise HTTPException(status_code=404, detail=f"Quote unavailable for {clean}.")
-    last = hist.bars[-1]
-    prev = hist.bars[-2] if len(hist.bars) >= 2 else last
-    chg = round(last.close - prev.close, 2)
-    pct = round((chg / prev.close) * 100.0, 2) if prev.close > 0 else 0.0
-    fund = FUNDAMENTALS.get(clean, {})
-    return {
-        "symbol": hist.symbol,
-        "name": hist.name,
-        "sector": "NSE",
-        "exchange": "NSE",
-        "price": last.close,
-        "change": chg,
-        "change_percent": pct,
-        "volume": last.volume,
-        "day_high": last.high,
-        "day_low": last.low,
-        "sparkline": [b.close for b in hist.bars[-5:]],
-        "market_cap_cr": fund.get("mcap_cr"),
-        "pe_ratio": fund.get("pe"),
-        "is_demo_data": hist.is_demo_data,
-        "data_source": hist.data_source,
-    }
+    if detail is None:
+        raise HTTPException(status_code=404, detail=f"Quote unavailable for {symbol.strip().upper()}.")
+    return detail
 
 
 @router.get("/stocks")

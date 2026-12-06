@@ -79,3 +79,80 @@ def test_protected_endpoints_require_authentication() -> None:
     assert client.get("/api/v1/virtual/summary").status_code == 401
     assert client.get("/api/v1/portfolio").status_code == 401
     assert client.get("/api/v1/watchlist").status_code == 401
+
+
+def test_symbol_normalization_nse_bse() -> None:
+    assert market_data.validate_symbol("reliance") == "RELIANCE.NS"
+    assert market_data.validate_symbol("NSE:TCS") == "TCS.NS"
+    assert market_data.validate_symbol("BSE:INFY") == "INFY.BO"
+    assert market_data.validate_symbol("^NSEI") == "^NSEI"
+
+
+def test_rate_limit_stops_retries_immediately() -> None:
+    calls = 0
+
+    def _rate_limited_fn():
+        nonlocal calls
+        calls += 1
+        raise RuntimeError("429 Too Many Requests")
+
+    res = market_data._with_retry(_rate_limited_fn, "test_rate_limit", retries=2)
+    assert res is None
+    assert calls == 1
+
+
+def test_modular_provider_and_cache_status() -> None:
+    class MockProvider:
+        name = "Mock Free Provider"
+
+        def fetch_quote(self, symbol: str):
+            return {
+                "price": 24000.0,
+                "previous_close": 23900.0,
+                "change": 100.0,
+                "change_percent": 0.42,
+                "day_high": 24100.0,
+                "day_low": 23850.0,
+                "volume": 1000,
+                "sparkline": [23900.0, 24000.0],
+            }
+
+        def fetch_quotes_batch(self, symbols):
+            return {
+                s: {
+                    "price": 1500.0,
+                    "previous_close": 1480.0,
+                    "change": 20.0,
+                    "change_percent": 1.35,
+                    "day_high": 1510.0,
+                    "day_low": 1475.0,
+                    "volume": 5000,
+                    "sparkline": [1480.0, 1500.0],
+                }
+                for s in symbols
+            }
+
+        def fetch_history_bars(self, symbol: str, period: str):
+            return [
+                HistoricalBar(
+                    date="2026-12-01", open=1480.0, high=1510.0, low=1475.0, close=1500.0, volume=5000
+                )
+            ]
+
+    market_data.clear_market_caches()
+    first = market_data.get_market_overview(force_refresh=True, provider=MockProvider())
+    assert first.is_demo_data is False
+    assert first.is_cached is False
+    assert first.cache_status == "retrieved"
+    assert first.data_source == "Mock Free Provider"
+
+    second = market_data.get_market_overview(force_refresh=False, provider=MockProvider())
+    assert second.is_cached is True
+    assert second.cache_status == "cached"
+
+    hist_first = market_data.get_stock_history("RELIANCE.NS", "1M", provider=MockProvider())
+    assert hist_first.cache_status == "retrieved"
+    hist_second = market_data.get_stock_history("RELIANCE.NS", "1M", provider=MockProvider())
+    assert hist_second.is_cached is True
+    assert hist_second.cache_status == "cached"
+    market_data.clear_market_caches()

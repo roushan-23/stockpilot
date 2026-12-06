@@ -2,6 +2,7 @@ import { AnimatePresence, MotionConfig, motion } from 'framer-motion'
 import { Bell, Command, LogIn, LogOut, Menu, Moon, Sun, User as UserIcon, X } from 'lucide-react'
 import { Suspense, lazy, useEffect, useState } from 'react'
 import { AuthModal } from './components/AuthModal'
+import { Cinematic3DBackdrop } from './components/Cinematic3DBackdrop'
 import { CommandPalette } from './components/CommandPalette'
 import { FloatingCopilot } from './components/FloatingCopilot'
 import { MarketTicker } from './components/MarketTicker'
@@ -231,7 +232,9 @@ export default function App() {
 
   return (
     <MotionConfig reducedMotion="user">
-      <div className="flex min-h-screen bg-[var(--sp-bg)] text-[var(--sp-text)]">
+      <div className="relative min-h-screen text-[var(--sp-text)]">
+        <Cinematic3DBackdrop />
+        <div className="relative z-10 flex min-h-screen">
         <WorkspaceSidebar
           activeTab={activeTab}
           onSelectTab={setActiveTab}
@@ -346,14 +349,15 @@ export default function App() {
 
           <MarketTicker onSelectSymbol={(sym) => handleSelectStock(sym, 'dashboard')} />
 
-          <main className="mx-auto w-full max-w-[1440px] flex-1 px-4 py-5 sm:px-6">
+          <main className="mx-auto w-full max-w-[1440px] flex-1 px-4 py-5 sm:px-6" style={{ perspective: '1400px' }}>
             <AnimatePresence mode="wait">
               <motion.div
                 key={activeTab}
-                initial={{ opacity: 0, y: 8 }}
-                animate={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0, y: -6 }}
-                transition={{ duration: 0.2, ease: [0.16, 1, 0.3, 1] }}
+                initial={{ opacity: 0, y: 18, scale: 0.975, rotateX: 3.5 }}
+                animate={{ opacity: 1, y: 0, scale: 1, rotateX: 0 }}
+                exit={{ opacity: 0, y: -12, scale: 0.985, rotateX: -2 }}
+                transition={{ duration: 0.34, ease: [0.16, 1, 0.3, 1] }}
+                style={{ transformStyle: 'preserve-3d' }}
               >
                 <Suspense fallback={<DashboardSkeleton />}>{renderContent()}</Suspense>
               </motion.div>
@@ -416,6 +420,7 @@ export default function App() {
           onClose={() => setAuthOpen(false)}
           onSuccess={(profile) => setUser(profile)}
         />
+        </div>
       </div>
     </MotionConfig>
   )

@@ -3,6 +3,7 @@ import { Gamepad2, Lock, RotateCcw, Trophy } from 'lucide-react'
 import { useCallback, useEffect, useState, type FormEvent } from 'react'
 import { AnimatedNumber } from '../components/AnimatedNumber'
 import {
+  getMarketOverview,
   getStockQuote,
   getVirtualLeaderboard,
   getVirtualSummary,
@@ -25,6 +26,7 @@ export function VirtualTrading({ user, onOpenAuth, initialSymbol = 'RELIANCE.NS'
   const [summary, setSummary] = useState<VirtualSummaryResponse | null>(null)
   const [leaderboard, setLeaderboard] = useState<LeaderboardEntry[]>([])
   const [symbol, setSymbol] = useState(safeInit)
+  const [availableSymbols, setAvailableSymbols] = useState<string[]>(QUICK_SYMBOLS)
   const [side, setSide] = useState<'BUY' | 'SELL'>('BUY')
   const [orderMode, setOrderMode] = useState<'amount' | 'shares'>('amount')
   const [investAmount, setInvestAmount] = useState('10000')
@@ -34,6 +36,16 @@ export function VirtualTrading({ user, onOpenAuth, initialSymbol = 'RELIANCE.NS'
   const [submitting, setSubmitting] = useState(false)
   const [resetting, setResetting] = useState(false)
   const [error, setError] = useState<string | null>(null)
+
+  useEffect(() => {
+    void getMarketOverview(false)
+      .then((ov) => {
+        if (ov.tracked_stocks.length > 0) {
+          setAvailableSymbols(ov.tracked_stocks.map((s) => s.symbol))
+        }
+      })
+      .catch(() => {})
+  }, [])
 
   useEffect(() => {
     void getStockQuote(symbol)
@@ -200,9 +212,9 @@ export function VirtualTrading({ user, onOpenAuth, initialSymbol = 'RELIANCE.NS'
                   onChange={(e) => setSymbol(e.target.value)}
                   className="w-full rounded-xl border border-white/10 bg-[#0D0E12] px-3 py-2 text-sm text-white focus:border-[#00B386] focus:outline-none"
                 >
-                  {QUICK_SYMBOLS.map((s) => (
+                  {availableSymbols.map((s) => (
                     <option key={s} value={s}>
-                      {s}
+                      {s.replace('.NS', '')} ({s})
                     </option>
                   ))}
                 </select>

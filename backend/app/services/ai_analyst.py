@@ -91,6 +91,19 @@ SYMBOL_ALIASES: Dict[str, str] = {
     "ongc": "ONGC.NS",
     "titan": "TITAN.NS",
     "asian paints": "ASIANPAINT.NS",
+    "zomato": "ETERNAL.NS",
+    "eternal": "ETERNAL.NS",
+    "adani ports": "ADANIPORTS.NS",
+    "adani ent": "ADANIENT.NS",
+    "trent": "TRENT.NS",
+    "bel": "BEL.NS",
+    "jio finance": "JIOFIN.NS",
+    "ultratech": "ULTRACEMCO.NS",
+    "coal india": "COALINDIA.NS",
+    "nestle": "NESTLEIND.NS",
+    "apollo": "APOLLOHOSP.NS",
+    "britannia": "BRITANNIA.NS",
+    "eicher": "EICHERMOT.NS",
 }
 
 for _item in TRACKED_NSE_STOCKS:

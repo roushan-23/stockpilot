@@ -65,6 +65,8 @@ export function MarketDashboard({
   const [watchedSymbols, setWatchedSymbols] = useState<Set<string>>(new Set())
   const [stockQuery, setStockQuery] = useState<string>('')
   const [sectorFilter, setSectorFilter] = useState<string>('All')
+  const [sortBy, setSortBy] = useState<'default' | 'gainers' | 'losers'>('default')
+  const [showAllStocks, setShowAllStocks] = useState<boolean>(false)
   const [quoteDetail, setQuoteDetail] = useState<StockQuoteDetail | null>(null)
   const [error, setError] = useState<string | null>(null)
 
@@ -230,10 +232,18 @@ export function MarketDashboard({
       s.sector.toLowerCase().includes(q)
     return matchesSector && matchesQuery
   })
-  const visibleCards =
-    stockQuery.trim() || sectorFilter !== 'All'
-      ? filteredStocks.slice(0, 8)
-      : filteredStocks.slice(0, 4)
+  const sortedStocks =
+    sortBy === 'gainers'
+      ? [...filteredStocks].sort((a, b) => b.change_percent - a.change_percent)
+      : sortBy === 'losers'
+        ? [...filteredStocks].sort((a, b) => a.change_percent - b.change_percent)
+        : filteredStocks
+
+  const visibleCards = showAllStocks
+    ? sortedStocks
+    : stockQuery.trim() || sectorFilter !== 'All' || sortBy !== 'default'
+      ? sortedStocks.slice(0, 8)
+      : sortedStocks.slice(0, 4)
   const advancers = stocks.filter((s) => s.change_percent >= 0).length
   const decliners = stocks.length - advancers
   const advancePct = stocks.length > 0 ? Math.round((advancers / stocks.length) * 100) : 50
@@ -337,6 +347,28 @@ export function MarketDashboard({
                 </div>
 
                 <div className="flex flex-wrap items-center gap-2">
+                  <div className="flex rounded-lg border border-[var(--sp-border)] bg-[var(--sp-surface)] p-0.5 text-[11px] font-semibold">
+                    {(
+                      [
+                        { id: 'default', label: 'Popular' },
+                        { id: 'gainers', label: 'Top Gainers' },
+                        { id: 'losers', label: 'Top Losers' },
+                      ] as const
+                    ).map((opt) => (
+                      <button
+                        key={opt.id}
+                        type="button"
+                        onClick={() => setSortBy(opt.id)}
+                        className={`rounded-md px-2.5 py-1 transition-colors ${
+                          sortBy === opt.id
+                            ? 'bg-[#00B386] text-white'
+                            : 'text-[var(--sp-text-muted)] hover:text-[var(--sp-text)]'
+                        }`}
+                      >
+                        {opt.label}
+                      </button>
+                    ))}
+                  </div>
                   <div className="relative">
                     <Search className="pointer-events-none absolute top-1/2 left-2.5 h-3.5 w-3.5 -translate-y-1/2 text-[var(--sp-text-muted)]" />
                     <input
@@ -430,6 +462,20 @@ export function MarketDashboard({
                     </Tilt3DCard>
                   )
                 })}
+                </div>
+              )}
+
+              {sortedStocks.length > 4 && (
+                <div className="flex justify-center pt-1">
+                  <button
+                    type="button"
+                    onClick={() => setShowAllStocks((prev) => !prev)}
+                    className="rounded-xl border border-[var(--sp-border)] bg-[var(--sp-surface)] px-4 py-1.5 text-xs font-semibold text-[#00B386] transition-colors hover:border-[#00B386]/50 hover:bg-[#00B386]/10"
+                  >
+                    {showAllStocks
+                      ? 'Show Less'
+                      : `Show All ${sortedStocks.length} Groww / NSE Stocks`}
+                  </button>
                 </div>
               )}
             </div>

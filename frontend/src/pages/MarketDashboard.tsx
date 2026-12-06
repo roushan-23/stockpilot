@@ -653,7 +653,7 @@ export function MarketDashboard({
                           <input
                             type="number"
                             min={100}
-                            step={500}
+                            step={1}
                             value={investAmount}
                             onChange={(e) => setInvestAmount(e.target.value)}
                             aria-label="Investment amount in INR"

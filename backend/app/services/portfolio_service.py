@@ -337,6 +337,17 @@ def execute_virtual_trade(
     return get_virtual_summary(db, user)
 
 
+def reset_virtual_account(db: Session, user: User) -> VirtualSummaryResponse:
+    """Reset user's virtual trading balance back to ₹1,00,000 and clear virtual positions."""
+    portfolio = _get_or_create_portfolio(db, user, is_virtual=True)
+    db.query(PortfolioHolding).filter(PortfolioHolding.portfolio_id == portfolio.id).delete()
+    db.query(Transaction).filter(Transaction.portfolio_id == portfolio.id).delete()
+    user.virtual_cash_balance = 100_000.0
+    db.commit()
+    db.refresh(user)
+    return get_virtual_summary(db, user)
+
+
 def get_virtual_leaderboard(db: Session) -> List[LeaderboardEntry]:
     users = db.query(User).filter(User.is_active.is_(True)).all()
     all_holdings = (

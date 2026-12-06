@@ -22,6 +22,7 @@ from app.services.portfolio_service import (
     get_virtual_leaderboard,
     get_virtual_summary,
     remove_portfolio_holding,
+    reset_virtual_account,
 )
 
 router = APIRouter(tags=["Portfolio & Virtual Trading"])
@@ -88,6 +89,15 @@ def submit_virtual_trade(
         )
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+
+@router.post("/virtual/reset", response_model=VirtualSummaryResponse)
+def reset_virtual_portfolio(
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+) -> VirtualSummaryResponse:
+    """Reset the signed-in user's virtual trading balance back to ₹1,00,000."""
+    return reset_virtual_account(db, current_user)
 
 
 @router.get("/virtual/leaderboard", response_model=List[LeaderboardEntry])

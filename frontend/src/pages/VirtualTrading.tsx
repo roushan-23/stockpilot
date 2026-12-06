@@ -1,8 +1,14 @@
 import { motion } from 'framer-motion'
-import { Gamepad2, Lock, Trophy } from 'lucide-react'
+import { Gamepad2, Lock, RotateCcw, Trophy } from 'lucide-react'
 import { useCallback, useEffect, useState, type FormEvent } from 'react'
 import { AnimatedNumber } from '../components/AnimatedNumber'
-import { getVirtualLeaderboard, getVirtualSummary, submitVirtualTrade } from '../services/api'
+import {
+  getStockQuote,
+  getVirtualLeaderboard,
+  getVirtualSummary,
+  resetVirtualAccount,
+  submitVirtualTrade,
+} from '../services/api'
 import type { UserProfile } from '../types/analysis'
 import type { LeaderboardEntry, VirtualSummaryResponse } from '../types/phase4'
 
@@ -20,10 +26,27 @@ export function VirtualTrading({ user, onOpenAuth, initialSymbol = 'RELIANCE.NS'
   const [leaderboard, setLeaderboard] = useState<LeaderboardEntry[]>([])
   const [symbol, setSymbol] = useState(safeInit)
   const [side, setSide] = useState<'BUY' | 'SELL'>('BUY')
+  const [orderMode, setOrderMode] = useState<'amount' | 'shares'>('amount')
+  const [investAmount, setInvestAmount] = useState('10000')
   const [quantity, setQuantity] = useState('5')
+  const [livePrice, setLivePrice] = useState<number>(0)
   const [loading, setLoading] = useState(false)
   const [submitting, setSubmitting] = useState(false)
+  const [resetting, setResetting] = useState(false)
   const [error, setError] = useState<string | null>(null)
+
+  useEffect(() => {
+    void getStockQuote(symbol)
+      .then((q) => setLivePrice(q.price))
+      .catch(() => setLivePrice(0))
+  }, [symbol])
+
+  const effectiveQty =
+    orderMode === 'amount'
+      ? livePrice > 0
+        ? Math.floor((parseFloat(investAmount) || 0) / livePrice)
+        : 0
+      : Math.max(0, Number(quantity) || 0)
 
   const loadData = useCallback(async () => {
     setLoading(true)
@@ -47,8 +70,11 @@ export function VirtualTrading({ user, onOpenAuth, initialSymbol = 'RELIANCE.NS'
 
   const handleTrade = async (e: FormEvent) => {
     e.preventDefault()
-    const qty = Number(quantity)
-    if (!symbol.trim() || qty <= 0) return
+    const qty = effectiveQty
+    if (!symbol.trim() || qty <= 0) {
+      setError('Enter an amount at least equal to 1 share price.')
+      return
+    }
     setSubmitting(true)
     setError(null)
     try {
@@ -63,20 +89,49 @@ export function VirtualTrading({ user, onOpenAuth, initialSymbol = 'RELIANCE.NS'
     }
   }
 
+  const handleResetWallet = async () => {
+    setResetting(true)
+    setError(null)
+    try {
+      const updated = await resetVirtualAccount()
+      setSummary(updated)
+      const lb = await getVirtualLeaderboard()
+      setLeaderboard(lb)
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Unable to reset virtual account.')
+    } finally {
+      setResetting(false)
+    }
+  }
+
   const isPositive = (summary?.total_pnl ?? 0) >= 0
 
   return (
     <div className="space-y-6">
-      <div>
-        <span className="text-[11px] font-semibold tracking-widest text-[#00B386] uppercase">
-          Paper Execution Desk
-        </span>
-        <h1 className="mt-1 text-2xl font-bold tracking-tight text-white">
-          Virtual <span className="font-editorial font-normal italic text-[#00B386]">Trading</span>
-        </h1>
-        <p className="text-xs text-slate-400">
-          Practice NSE execution with ₹1,00,000 virtual capital and compete on the leaderboard.
-        </p>
+      <div className="flex flex-wrap items-end justify-between gap-3">
+        <div>
+          <span className="text-[11px] font-semibold tracking-widest text-[#00B386] uppercase">
+            Paper Execution Desk
+          </span>
+          <h1 className="mt-1 text-2xl font-bold tracking-tight text-white">
+            Virtual <span className="font-editorial font-normal italic text-[#00B386]">Trading</span>
+          </h1>
+          <p className="text-xs text-slate-400">
+            Practice NSE execution with ₹1,00,000 virtual capital and compete on the leaderboard.
+          </p>
+        </div>
+
+        {user && summary && (
+          <button
+            type="button"
+            disabled={resetting}
+            onClick={() => void handleResetWallet()}
+            className="inline-flex items-center gap-1.5 rounded-xl border border-[var(--sp-border)] bg-[var(--sp-surface)] px-3.5 py-2 text-xs font-semibold text-[var(--sp-text-secondary)] transition-colors hover:border-rose-500/40 hover:text-rose-500 disabled:opacity-50"
+          >
+            <RotateCcw className={`h-3.5 w-3.5 ${resetting ? 'animate-spin' : ''}`} />
+            {resetting ? 'Resetting...' : 'Reset ₹1,00,000 Capital'}
+          </button>
+        )}
       </div>
 
       {!user ? (
@@ -178,29 +233,87 @@ export function VirtualTrading({ user, onOpenAuth, initialSymbol = 'RELIANCE.NS'
               </div>
 
               <div>
-                <label className="mb-1 block text-[11px] font-medium text-slate-400">Quantity</label>
-                <input
-                  type="number"
-                  min="1"
-                  step="1"
-                  value={quantity}
-                  onChange={(e) => setQuantity(e.target.value)}
-                  className="w-full rounded-xl border border-white/10 bg-[#0D0E12] px-3 py-2 text-sm text-white focus:border-[#00B386] focus:outline-none"
-                />
+                <div className="mb-1 flex items-center justify-between">
+                  <label className="text-[11px] font-medium text-slate-400">
+                    {orderMode === 'amount' ? 'Amount (₹)' : 'Quantity'}
+                  </label>
+                  <div className="flex gap-1 text-[10px] font-semibold">
+                    <button
+                      type="button"
+                      onClick={() => setOrderMode('amount')}
+                      className={`rounded px-1.5 py-0.5 ${
+                        orderMode === 'amount' ? 'bg-[#00B386] text-white' : 'text-slate-400'
+                      }`}
+                    >
+                      ₹
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setOrderMode('shares')}
+                      className={`rounded px-1.5 py-0.5 ${
+                        orderMode === 'shares' ? 'bg-[#00B386] text-white' : 'text-slate-400'
+                      }`}
+                    >
+                      Qty
+                    </button>
+                  </div>
+                </div>
+                {orderMode === 'amount' ? (
+                  <div className="space-y-1.5">
+                    <input
+                      type="number"
+                      min="100"
+                      step="1"
+                      value={investAmount}
+                      onChange={(e) => setInvestAmount(e.target.value)}
+                      className="w-full rounded-xl border border-white/10 bg-[#0D0E12] px-3 py-2 text-sm text-white font-mono-num focus:border-[#00B386] focus:outline-none"
+                    />
+                    <div className="flex gap-1">
+                      {(['5000', '10000', '25000', '50000'] as const).map((amt) => (
+                        <button
+                          key={amt}
+                          type="button"
+                          onClick={() => setInvestAmount(amt)}
+                          className={`flex-1 rounded border py-0.5 text-[10px] font-mono-num ${
+                            investAmount === amt
+                              ? 'border-[#00B386] bg-[#00B386]/15 text-[#00B386]'
+                              : 'border-[var(--sp-border)] text-[var(--sp-text-muted)]'
+                          }`}
+                        >
+                          ₹{Number(amt) / 1000}K
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                ) : (
+                  <input
+                    type="number"
+                    min="1"
+                    step="1"
+                    value={quantity}
+                    onChange={(e) => setQuantity(e.target.value)}
+                    className="w-full rounded-xl border border-white/10 bg-[#0D0E12] px-3 py-2 text-sm text-white focus:border-[#00B386] focus:outline-none"
+                  />
+                )}
               </div>
 
-              <div className="flex items-end">
+              <div className="flex flex-col justify-end gap-1">
+                {livePrice > 0 && (
+                  <span className="text-right text-[10px] font-mono-num text-[var(--sp-text-muted)]">
+                    LTP ₹{livePrice.toLocaleString('en-IN')} · {effectiveQty} sh
+                  </span>
+                )}
                 <motion.button
                   type="submit"
                   whileTap={{ scale: 0.96 }}
-                  disabled={submitting}
+                  disabled={submitting || effectiveQty < 1}
                   className={`w-full rounded-full px-4 py-2 text-sm font-bold transition-colors disabled:opacity-50 ${
                     side === 'BUY'
                       ? 'bg-[#00B386] text-white hover:bg-[#00C493]'
                       : 'bg-rose-500 text-white hover:bg-rose-400'
                   }`}
                 >
-                  {submitting ? 'Executing...' : `Place Virtual ${side}`}
+                  {submitting ? 'Executing...' : `${side} ${effectiveQty} sh`}
                 </motion.button>
               </div>
             </form>

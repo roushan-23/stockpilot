@@ -242,6 +242,16 @@ export function getVirtualLeaderboard(): Promise<LeaderboardEntry[]> {
   return fetchJson<LeaderboardEntry[]>(`${API_BASE}/virtual/leaderboard`)
 }
 
+export function resetVirtualAccount(): Promise<VirtualSummaryResponse> {
+  return fetchJson<VirtualSummaryResponse>(`${API_BASE}/virtual/reset`, {
+    method: 'POST',
+  })
+}
+
+export function getTriggeredAlerts(): Promise<AlertView[]> {
+  return fetchJson<AlertView[]>(`${API_BASE}/alerts/triggered`)
+}
+
 export function compareStocks(symbols: string[]): Promise<StockComparisonResponse> {
   const joined = encodeURIComponent(symbols.join(','))
   return fetchJson<StockComparisonResponse>(`${API_BASE}/compare?symbols=${joined}`)

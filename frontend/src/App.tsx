@@ -1,5 +1,5 @@
 import { AnimatePresence, MotionConfig, motion } from 'framer-motion'
-import { Command, LogIn, LogOut, Menu, Moon, Sun, User as UserIcon } from 'lucide-react'
+import { Bell, Command, LogIn, LogOut, Menu, Moon, Sun, User as UserIcon, X } from 'lucide-react'
 import { Suspense, lazy, useEffect, useState } from 'react'
 import { AuthModal } from './components/AuthModal'
 import { CommandPalette } from './components/CommandPalette'
@@ -8,8 +8,23 @@ import { MarketTicker } from './components/MarketTicker'
 import { DashboardSkeleton } from './components/Skeletons'
 import { WorkspaceSidebar } from './components/WorkspaceSidebar'
 import { HUBS, MODULES } from './navigation/modules'
-import { getCurrentUser } from './services/api'
+import { getCurrentUser, getTriggeredAlerts } from './services/api'
 import type { UserProfile } from './types/analysis'
+import type { AlertView } from './types/phase6'
+
+function isNseMarketOpenIST(): boolean {
+  try {
+    const now = new Date()
+    const istStr = now.toLocaleString('en-US', { timeZone: 'Asia/Kolkata' })
+    const ist = new Date(istStr)
+    const day = ist.getDay()
+    if (day === 0 || day === 6) return false
+    const mins = ist.getHours() * 60 + ist.getMinutes()
+    return mins >= 9 * 60 + 15 && mins <= 15 * 60 + 30
+  } catch {
+    return false
+  }
+}
 
 const MarketDashboard = lazy(() =>
   import('./pages/MarketDashboard').then((m) => ({ default: m.MarketDashboard })),
@@ -59,6 +74,9 @@ export default function App() {
   const [mobileMenuOpen, setMobileMenuOpen] = useState<boolean>(false)
   const [user, setUser] = useState<UserProfile | null>(null)
   const [aiQueuedPrompt, setAiQueuedPrompt] = useState<string | null>(null)
+  const [triggeredAlerts, setTriggeredAlerts] = useState<AlertView[]>([])
+  const [alertDismissed, setAlertDismissed] = useState<boolean>(false)
+  const [nseOpen] = useState<boolean>(() => isNseMarketOpenIST())
   const [theme, setTheme] = useState<'light' | 'dark'>(() => {
     const saved = localStorage.getItem('stockpilot_theme')
     return saved === 'dark' ? 'dark' : 'light'
@@ -105,6 +123,24 @@ export default function App() {
     window.addEventListener('keydown', onShortcut)
     return () => window.removeEventListener('keydown', onShortcut)
   }, [])
+
+  useEffect(() => {
+    if (!user) {
+      setTriggeredAlerts([])
+      return
+    }
+    const check = () => {
+      void getTriggeredAlerts()
+        .then((list) => {
+          setTriggeredAlerts(list)
+          if (list.length > 0) setAlertDismissed(false)
+        })
+        .catch(() => {})
+    }
+    check()
+    const timer = window.setInterval(check, 30_000)
+    return () => window.clearInterval(timer)
+  }, [user])
 
   const handleLogout = () => {
     localStorage.removeItem('stockpilot_token')
@@ -230,6 +266,20 @@ export default function App() {
             </div>
 
             <div className="flex items-center gap-2">
+              <span
+                className={`hidden items-center gap-1.5 rounded-xl border px-2.5 py-1.5 text-[11px] font-semibold sm:inline-flex ${
+                  nseOpen
+                    ? 'border-[#00B386]/40 bg-[#00B386]/10 text-[#00B386]'
+                    : 'border-[var(--sp-border)] bg-[var(--sp-surface-muted)] text-[var(--sp-text-muted)]'
+                }`}
+                title="NSE Regular Session: 09:15–15:30 IST (Mon–Fri)"
+              >
+                <span
+                  className={`h-1.5 w-1.5 rounded-full ${nseOpen ? 'animate-pulse bg-[#00B386]' : 'bg-slate-400'}`}
+                />
+                {nseOpen ? 'NSE Open' : 'After Hours'}
+              </span>
+
               {/* Theme Switcher */}
               <button
                 type="button"
@@ -312,6 +362,41 @@ export default function App() {
             activeSymbol={activeSymbol}
             onOpenFullAnalyst={() => setActiveTab('analyst')}
           />
+        )}
+
+        {triggeredAlerts.length > 0 && !alertDismissed && (
+          <div className="fixed bottom-5 left-5 z-50 flex max-w-sm items-center gap-3 rounded-2xl border border-amber-400/50 bg-[var(--sp-surface)] px-4 py-3 shadow-xl">
+            <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-amber-400/15 text-amber-500">
+              <Bell className="h-4 w-4" />
+            </div>
+            <div className="min-w-0 flex-1">
+              <div className="text-xs font-bold text-[var(--sp-text)]">
+                {triggeredAlerts.length} Price Alert{triggeredAlerts.length > 1 ? 's' : ''} Triggered
+              </div>
+              <div className="truncate text-[11px] text-[var(--sp-text-muted)]">
+                {triggeredAlerts[0].symbol.replace('.NS', '')} {triggeredAlerts[0].condition} ₹
+                {triggeredAlerts[0].target_price.toLocaleString('en-IN')}
+              </div>
+            </div>
+            <button
+              type="button"
+              onClick={() => {
+                setAlertDismissed(true)
+                setActiveTab('watchlist')
+              }}
+              className="rounded-lg bg-[#00B386] px-2.5 py-1 text-[11px] font-bold text-white hover:bg-[#009973]"
+            >
+              View
+            </button>
+            <button
+              type="button"
+              onClick={() => setAlertDismissed(true)}
+              className="rounded p-1 text-[var(--sp-text-muted)] hover:text-[var(--sp-text)]"
+              aria-label="Dismiss alert"
+            >
+              <X className="h-3.5 w-3.5" />
+            </button>
+          </div>
         )}
 
         <CommandPalette

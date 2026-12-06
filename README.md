@@ -1,37 +1,97 @@
 # StockPilot — Alpha Equity Research Terminal
 
-StockPilot is a full-stack **NSE / BSE** financial research, ML forecasting, and paper-trading platform built with **FastAPI**, **SQLAlchemy**, **Scikit-learn / XGBoost / TensorFlow**, and **React + TypeScript + Tailwind CSS + Recharts + Framer Motion**.
+![Python](https://img.shields.io/badge/Python-3.12%2B-3776AB?logo=python&logoColor=white)
+![FastAPI](https://img.shields.io/badge/FastAPI-0.115%2B-009688?logo=fastapi&logoColor=white)
+![React](https://img.shields.io/badge/React-19-61DAFB?logo=react&logoColor=111)
+![TypeScript](https://img.shields.io/badge/TypeScript-5.x-3178C6?logo=typescript&logoColor=white)
+![TailwindCSS](https://img.shields.io/badge/Tailwind_CSS-v4-06B6D4?logo=tailwindcss&logoColor=white)
+![Tests](https://img.shields.io/badge/Pytest-22_Passing-00B386)
+
+**StockPilot** is an institutional-grade, full-stack **NSE / BSE** equity research, machine-learning forecasting, and paper-trading terminal built with **FastAPI**, **SQLAlchemy**, **Scikit-learn / XGBoost / TensorFlow**, and **React + TypeScript + Recharts + Framer Motion**.
 
 ---
 
-## What's New
-- **Groww-Inspired Workstation UI**: Collapsible Left Workspace Sidebar (`Pulse`, `AI Desk`, `Capital`, `Quant Lab`), Sticky Top Command Bar, `#00B386` Mint Green / `#EB5B3C` Coral Red palette, and a 1-click **Light / Dark** theme switcher.
-- **Interactive Market Dashboard**:
-  - **Index Cards & Most Active on NSE** with live 5-day close **SVG Sparklines** from `/api/v1/market/overview`.
-  - **MarketChart** with Period High (`H`), Period Low (`L`), Avg Volume (`Avg Vol`), and `1W`–`1Y` timeframe switcher.
-  - **Quick Desk Panel** with `AI Research` (`7D / 30D / 90D` horizon) and in-place **`Order Ticket`** (`BUY / SELL` paper trades) plus a **1-click Watchlist Star** toggle.
-- **Global Stock Continuity & `Ctrl K` Search**: Selecting any stock carries across Dashboard, ML Forecast, Technical Signals, News Sentiment, Risk Analysis, and Virtual Trading, with URL hash routing (`#dashboard`, `#analyst`, `#prediction`, etc.) and live stock + module search in `Ctrl K`.
-- **Upgraded StockPilot Quant-AI Copilot**:
-  - **8-Stage Agent Execution Timeline**: Real-time backend tool status (`success`, `failed`, `skipped`, `running`) and per-step latency.
-  - **5 Structured Financial Response Cards**: `StockPredictionCard`, `TechnicalAnalysisCard`, `StockComparisonCard`, `RiskAnalysisCard`, and `NewsSentimentCard`.
-  - **Multi-Tool Deep Research Workflow**: End-to-end 30-day research reports combining price telemetry, ML forecasts, technicals, news sentiment, and risk metrics.
-  - **Conversation History & Memory Controls**: Persistent `localStorage` research sessions, `History` drawer, `Memory: On / Off` toggle, active symbol pill, `Export` (`.md`), and follow-up suggestions.
+## Key Highlights
+
+- **Groww-Inspired 3D Workstation UI**: Collapsible Left Workspace Sidebar (`Pulse`, `AI Desk`, `Capital`, `Quant Lab`), Sticky Top Command Bar, `#00B386` Mint Green / `#EB5B3C` Coral Red palette, **1-click Light / Dark theme switcher**, interactive **3D Market Globe**, **3D Sector Pillars**, and cursor-tracked **3D Tilt cards**.
+- **Live SSE Market Streaming**: Real-time tick streaming via `GET /api/v1/market/stream`, clickable scrolling `MarketTicker`, 5-day close **SVG Sparklines**, and `MarketChart` with Period High (`H`), Period Low (`L`), Avg Volume, and `1W`–`1Y` timeframes.
+- **Interactive `Quick Desk` & 1-Click Demo Investing**: Inspect any NSE stock to view live Market Cap & P/E fundamentals, toggle Watchlist Stars, run 7/30/90-day AI research, or execute **`BUY` / `SELL`** paper trades directly beside the chart.
+- **StockPilot Quant-AI Copilot**: Autonomous multi-tool research assistant with **live SSE 8-stage Execution Timeline**, **5 structured financial response cards**, natural-language **Stock Screener**, **Voice Input**, and persistent multi-turn **Research Sessions**.
+- **Global Stock Continuity**: Selecting any symbol on the Dashboard or via **`Ctrl + K` Quick Jump** carries that stock seamlessly across ML Forecast, Technical Signals, News Sentiment, Risk Analysis, and Virtual Trading with URL hash routing (`#dashboard`, `#analyst`, `#prediction`, etc.).
 
 ---
 
-## Core Modules
-- **Market Dashboard**: NIFTY 50, BSE SENSEX, NIFTY BANK, and NIFTY IT index cards, 5D Sparklines, Most Active on NSE, Top Gainers & Losers, Market Sentiment Ring, and OHLCV + Volume charts with clearly labeled `DEMO DATA` fallback if live feeds are unavailable.
-- **AI Stock Analyst (Quant-AI)**: 7-tool conversational research agent grounded in live Yahoo Finance data, ML forecasts, technicals, news sentiment, and portfolio/risk telemetry with explicit non-advice disclaimers.
-- **AI Stock Prediction**: Forecast **7, 15, or 30 days** using **Random Forest**, **XGBoost**, or **TensorFlow/Keras LSTM** with chronological splits, `MAE`/`RMSE`/`MAPE` metrics, and forecast uncertainty bands.
-- **Buy / Sell / Hold Signals**: Explainable analytical signals powered by RSI(14), MACD (12, 26, 9), SMA-20/50, EMA-20, and 20-day Volume Ratio.
-- **Portfolio Management**: JWT-protected holdings tracker with weighted cost basis, live P&L, allocation donut chart, and 1-month portfolio value history.
-- **Stock Comparison**: Compare 2–5 stocks on Market Cap, P/E Ratio, Revenue, Net Profit, and normalized 1-year returns (`base = 100`).
-- **News Sentiment Analysis**: Financial headlines via Yahoo Finance with polarity scoring (`positive` / `neutral` / `negative`).
-- **Risk Analysis**: Annualized Volatility, 1Y Maximum Drawdown chart, Daily 95% VaR, and Low / Medium / High risk classification.
-- **Stock Screener**: Multi-factor NSE stock filter by sector, price range, market cap, P/E ratio, and daily performance.
-- **Watchlist & Alerts**: Save favorite stocks and configure `ABOVE` / `BELOW` price trigger alerts.
-- **Virtual Trading**: Paper trading simulator with **₹1,00,000** starting capital, BUY/SELL execution, order history, and trader leaderboard.
-- **Market Heatmap**: Sector-wise color-coded performance tiles across 10 NSE sectors.
+## System Architecture
+
+```mermaid
+flowchart LR
+    UI["React + TypeScript Workstation\n(3D Globe · Charts · Quick Desk · Quant-AI)"] -->|REST + SSE| API["FastAPI API Gateway (/api/v1)"]
+    API --> MD["Market Data & Screener\n(Yahoo Finance NSE/BSE + DEMO fallback)"]
+    API --> ML["ML Forecasting Engine\n(Random Forest · XGBoost · Keras LSTM)"]
+    API --> TA["Technical & Risk Engine\n(RSI · MACD · SMA/EMA · VaR · MaxDD)"]
+    API --> AI["Quant-AI Copilot\n(Multi-Tool Router + SSE Timeline)"]
+    API --> DB[("SQLAlchemy DB\n(Users · Portfolios · Virtual Trades · Watchlist)")]
+```
+
+---
+
+## Tech Stack
+
+| Layer | Technologies |
+| :--- | :--- |
+| **Frontend** | React 19, TypeScript, Vite, Tailwind CSS v4, Framer Motion, Recharts, Lucide Icons |
+| **Backend** | Python 3.12+, FastAPI, Uvicorn, Pydantic v2, SQLAlchemy, JWT (`python-jose`, `passlib`) |
+| **ML & Quant** | Scikit-learn (Random Forest), XGBoost, TensorFlow / Keras (LSTM), Pandas, NumPy |
+| **Market Data** | `yfinance` (NSE / BSE live feeds & headlines) with clearly labeled `DEMO DATA` fallback |
+| **DevOps & QA** | Pytest (22 automated API & ML tests), Docker Compose, GitHub Actions CI |
+
+---
+
+## Quant-AI Copilot Architecture
+
+The **AI Stock Analyst** ([AIAnalyst.tsx](frontend/src/pages/AIAnalyst.tsx) + [ai_analyst.py](backend/app/services/ai_analyst.py)) orchestrates quant and ML tools and streams real-time progress over `POST /api/v1/analyst/chat/stream`:
+
+1. **8-Stage Live Execution Timeline**: `Understanding user request` → `Resolving stock symbols` → `Fetching market data` → `Running technical analysis` → `Executing ML models` → `Analyzing news sentiment` → `Evaluating financial risk` → `Generating final response` (with real `success`, `running`, `failed`, and `skipped` states).
+2. **5 Structured Financial Response Cards**:
+   - **Stock Prediction Card** (historical vs. forecast chart, model name, MAE/RMSE/MAPE, 95% uncertainty band)
+   - **Technical Analysis Card** (RSI-14, MACD, SMA-20/50, Volume Ratio, BUY/SELL/HOLD consensus)
+   - **Stock Comparison Card** (multi-stock fundamentals, technicals, risk, and 1Y return)
+   - **Risk Analysis Card** (annualized volatility, max drawdown, 95% daily VaR, rule breakdown)
+   - **News Sentiment Card** (positive/neutral/negative counts, headline polarity, publisher, source links)
+3. **Trust & Financial Safety**: Clearly distinguishes live/historical prices from statistical model forecasts, surfaces data timestamps and model limitations, and never guarantees returns.
+
+---
+
+## API Reference (`/api/v1`)
+
+| Domain | Method & Endpoint | Description |
+| :--- | :--- | :--- |
+| **Market & Stream** | `GET /market/overview` | Indices (`NIFTY 50`, `SENSEX`, `BANK`, `IT`), gainers, losers & 5D sparklines |
+| | `GET /market/stream` | Server-Sent Events (SSE) live market tick stream |
+| | `GET /market/search?q=...` | Instant server-side search across indices & tracked NSE stocks |
+| | `GET /market/quote/{symbol}` | Live quote snapshot with Market Cap, P/E, day range & sparkline |
+| | `GET /market/stocks/{symbol}/history` | Historical OHLCV + Volume bars (`1W`, `1M`, `3M`, `6M`, `1Y`) |
+| **Quant-AI & News** | `POST /analyst/chat` | Multi-tool conversational equity research response |
+| | `POST /analyst/chat/stream` | SSE stream of live 8-stage execution timeline + final report |
+| | `GET /news/sentiment` | Financial headline collection & sentiment polarity scoring |
+| **Forecast & Quant** | `POST /analysis/predict` | 7 / 15 / 30-day Random Forest, XGBoost, or Keras LSTM forecast |
+| | `GET /analysis/signals/{symbol}` | Explainable RSI, MACD, SMA/EMA & volume consensus |
+| | `POST /compare` | Multi-stock fundamental & normalized 1Y return comparison |
+| | `GET /risk/{symbol}` | Volatility, Max Drawdown & 95% Daily VaR risk profile |
+| **Capital & Screener** | `GET /screener` | Filter NSE stocks by sector, price, market cap, P/E & performance |
+| | `GET/POST/DELETE /portfolio` | JWT-protected holdings tracker with live P&L |
+| | `GET/POST /virtual/trade` | Paper trading engine (**₹1,00,000** capital) & leaderboard |
+| | `GET/POST/DELETE /watchlist` & `/alerts` | Saved watchlist, price alerts & `/alerts/triggered` check |
+
+---
+
+## Demo Investor Account (1-Click Investing)
+
+Test paper trading, watchlists, price alerts, and portfolio tracking immediately with **₹1,00,000** virtual capital:
+
+- **1-Click UI Login**: Click **`Sign In`** → **`Continue with Demo Investor Account (₹1,00,000)`**
+- **Email**: `demo@stockpilot.in`
+- **Password**: `Demo@1234`
 
 ---
 
@@ -41,8 +101,8 @@ StockPilot is a full-stack **NSE / BSE** financial research, ML forecasting, and
 ```bash
 docker compose up --build
 ```
-- Frontend: http://localhost:3000
-- Backend API Docs: http://localhost:8000/docs
+- **Frontend**: http://localhost:3000
+- **Backend API Docs**: http://localhost:8000/docs
 
 ### Option 2: Local Development
 
@@ -56,7 +116,7 @@ pip install -r requirements.txt
 alembic upgrade head
 uvicorn app.main:app --reload --port 8000
 ```
-API Docs: http://127.0.0.1:8000/docs
+- **Swagger / OpenAPI Docs**: http://127.0.0.1:8000/docs
 
 #### 2. Frontend
 ```bash
@@ -64,16 +124,24 @@ cd frontend
 npm install
 npm run dev
 ```
-App URL: http://localhost:5173
+- **App URL**: http://localhost:5173
 
-#### 3. Tests & CI
+---
+
+## Testing & CI/CD
+
 ```bash
-# Backend (21 tests)
+# Backend test suite (22 tests)
 cd backend
 .\.venv\Scripts\pytest -v
 
-# Frontend production build
+# Frontend type-check & production build
 cd frontend
 npm run build
 ```
-Automated CI runs `pytest -v` and `npm run build` via [.github/workflows/ci.yml](.github/workflows/ci.yml).
+
+Automated CI runs `pytest -v` and `npm run build` on every push and pull request to `main` via [.github/workflows/ci.yml](.github/workflows/ci.yml).
+
+---
+
+> **Disclaimer**: StockPilot is an educational and quantitative research platform. All ML forecasts, technical signals, and AI-generated research reports are for informational purposes only and do not constitute investment or financial advice.

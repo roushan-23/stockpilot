@@ -124,7 +124,7 @@ export function WorkspaceSidebar({
                         if (isMobile) onCloseMobile()
                       }}
                       title={isCompact ? mod.label : undefined}
-                      className={`group relative flex w-full items-center gap-2.5 rounded-xl px-2.5 py-2 text-xs font-medium transition-all ${
+                      className={`group relative flex w-full items-center gap-2.5 rounded-xl px-2.5 py-2.5 text-xs font-medium transition-all ${
                         isCompact ? 'justify-center' : ''
                       } ${
                         active

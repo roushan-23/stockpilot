@@ -43,14 +43,14 @@ export function IndexCard({ index, selected, onSelect, delayMs = 0 }: IndexCardP
 
       <div className="flex items-center justify-between">
         <div>
-          <span className="text-[11px] font-semibold tracking-wider text-slate-400 uppercase">
+          <span className="text-[11px] font-semibold tracking-wider text-[var(--sp-text-muted)] uppercase">
             {index.exchange}
           </span>
-          <h3 className="text-sm font-semibold text-white">{index.name}</h3>
+          <h3 className="text-sm font-bold text-[var(--sp-text)]">{index.name}</h3>
         </div>
         <span
-          className={`inline-flex items-center gap-0.5 rounded-md px-2 py-0.5 text-xs font-semibold font-mono-num ${
-            isPositive ? 'bg-emerald-500/15 text-emerald-400' : 'bg-rose-500/15 text-rose-400'
+          className={`inline-flex items-center gap-0.5 rounded-lg px-2 py-0.5 text-xs font-semibold font-mono-num ${
+            isPositive ? 'bg-[#00B386]/12 text-[#00B386]' : 'bg-[#EB5B3C]/12 text-[#EB5B3C]'
           }`}
         >
           {isPositive ? <ArrowUpRight className="h-3.5 w-3.5" /> : <ArrowDownRight className="h-3.5 w-3.5" />}
@@ -61,8 +61,8 @@ export function IndexCard({ index, selected, onSelect, delayMs = 0 }: IndexCardP
 
       <div className="mt-3 flex items-end justify-between gap-2">
         <div>
-          <AnimatedNumber value={index.price} className="text-xl font-bold text-white" />
-          <div className={`text-xs font-medium font-mono-num ${isPositive ? 'text-[#00B386]' : 'text-[#EB5B3C]'}`}>
+          <AnimatedNumber value={index.price} className="text-xl font-bold text-[var(--sp-text)]" />
+          <div className={`text-xs font-semibold font-mono-num ${isPositive ? 'text-[#00B386]' : 'text-[#EB5B3C]'}`}>
             {isPositive ? '+' : ''}
             {index.change.toFixed(2)}
           </div>
@@ -85,7 +85,7 @@ export function IndexCard({ index, selected, onSelect, delayMs = 0 }: IndexCardP
               className={`h-full rounded-full ${isPositive ? 'bg-[#00B386]' : 'bg-[#EB5B3C]'}`}
             />
           </div>
-          <div className="mt-1.5 flex items-center justify-between text-[11px] text-slate-400 font-mono-num">
+          <div className="mt-1.5 flex items-center justify-between text-[11px] text-[var(--sp-text-muted)] font-mono-num">
             <span>L: {index.day_low.toLocaleString('en-IN')}</span>
             <span>H: {index.day_high.toLocaleString('en-IN')}</span>
           </div>

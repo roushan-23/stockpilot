@@ -240,7 +240,7 @@ export default function App() {
 
         <div className="flex min-w-0 flex-1 flex-col">
           {/* Top Command Bar */}
-          <header className="sticky top-0 z-30 flex h-16 items-center justify-between border-b border-[var(--sp-border)] bg-[var(--sp-surface)]/95 px-4 backdrop-blur-md sm:px-6">
+          <header className="sticky top-0 z-30 flex h-16 items-center justify-between border-b border-[var(--sp-border)] bg-[var(--sp-surface)]/95 px-4 shadow-2xs backdrop-blur-md sm:px-6">
             <div className="flex min-w-0 items-center gap-3">
               <button
                 type="button"
@@ -253,8 +253,8 @@ export default function App() {
 
               <div className="min-w-0">
                 <div className="flex items-center gap-1.5 text-xs font-medium text-[var(--sp-text-muted)]">
-                  <span>{currentHub?.label}</span>
-                  <span>/</span>
+                  <span className="hidden sm:inline">{currentHub?.label}</span>
+                  <span className="hidden sm:inline text-[var(--sp-border-strong)]">/</span>
                   <span className="truncate font-semibold text-[var(--sp-text)]">
                     {currentModule.label}
                   </span>
@@ -265,7 +265,7 @@ export default function App() {
               </div>
             </div>
 
-            <div className="flex items-center gap-2">
+            <div className="flex items-center gap-1.5 sm:gap-2">
               <span
                 className={`hidden items-center gap-1.5 rounded-xl border px-2.5 py-1.5 text-[11px] font-semibold sm:inline-flex ${
                   nseOpen

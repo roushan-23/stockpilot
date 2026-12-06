@@ -1,4 +1,5 @@
-import { useEffect, useRef } from 'react'
+import { Pause, Play, RotateCcw } from 'lucide-react'
+import { useEffect, useRef, useState } from 'react'
 import type { StockMover } from '../types/market'
 
 interface Hero3DMarketStageProps {
@@ -15,8 +16,15 @@ export function Hero3DMarketStage({
   const canvasRef = useRef<HTMLCanvasElement | null>(null)
   const rotRef = useRef({ yaw: 0.4, pitch: 0.28, dragging: false, lastX: 0, lastY: 0 })
   const hitNodesRef = useRef<Array<{ x: number; y: number; r: number; symbol: string }>>([])
+  const [autoSpin, setAutoSpin] = useState(true)
+  const autoSpinRef = useRef(true)
 
-  const nodes = stocks.slice(0, 8)
+  useEffect(() => {
+    autoSpinRef.current = autoSpin
+  }, [autoSpin])
+
+  const nodes = stocks.slice(0, 10)
+  const activeNode = stocks.find((s) => s.symbol === selectedSymbol) ?? nodes[0]
 
   useEffect(() => {
     const canvas = canvasRef.current
@@ -28,8 +36,8 @@ export function Hero3DMarketStage({
 
     const render = () => {
       const dpr = window.devicePixelRatio || 1
-      const w = canvas.clientWidth || 340
-      const h = canvas.clientHeight || 200
+      const w = canvas.clientWidth || 420
+      const h = canvas.clientHeight || 270
       if (canvas.width !== Math.round(w * dpr) || canvas.height !== Math.round(h * dpr)) {
         canvas.width = Math.round(w * dpr)
         canvas.height = Math.round(h * dpr)
@@ -37,7 +45,7 @@ export function Hero3DMarketStage({
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
       ctx.clearRect(0, 0, w, h)
 
-      if (!rotRef.current.dragging) {
+      if (autoSpinRef.current && !rotRef.current.dragging) {
         rotRef.current.yaw += 0.0055
       }
 
@@ -47,13 +55,17 @@ export function Hero3DMarketStage({
       const cosP = Math.cos(pitch)
       const sinP = Math.sin(pitch)
 
+      const minDim = Math.min(w, h)
+      const globeR = Math.max(42, Math.min(74, minDim * 0.25))
+      const orbitR = Math.max(72, Math.min(132, minDim * 0.42, w * 0.31))
+
       const project = (x: number, y: number, z: number) => {
         const x1 = x * cosY - z * sinY
         const z1 = x * sinY + z * cosY
         const y2 = y * cosP - z1 * sinP
         const z2 = y * sinP + z1 * cosP
-        const fov = 320
-        const scale = fov / Math.max(100, 290 + z2)
+        const fov = 340
+        const scale = fov / Math.max(110, 300 + z2)
         return {
           sx: w / 2 + x1 * scale,
           sy: h / 2 + y2 * scale,
@@ -63,7 +75,20 @@ export function Hero3DMarketStage({
       }
 
       const isDark = document.documentElement.getAttribute('data-theme') === 'dark'
-      const globeR = 54
+
+      // Outer subtle equatorial orbit ring
+      ctx.beginPath()
+      for (let i = 0; i <= 64; i++) {
+        const a = (i / 64) * Math.PI * 2
+        const p = project(Math.cos(a) * orbitR, 0, Math.sin(a) * orbitR)
+        if (i === 0) ctx.moveTo(p.sx, p.sy)
+        else ctx.lineTo(p.sx, p.sy)
+      }
+      ctx.strokeStyle = isDark ? 'rgba(0, 179, 134, 0.14)' : 'rgba(0, 179, 134, 0.18)'
+      ctx.lineWidth = 1
+      ctx.setLineDash([4, 4])
+      ctx.stroke()
+      ctx.setLineDash([])
 
       // Draw 3D Wireframe Globe (latitude & longitude rings)
       ctx.lineWidth = 1
@@ -72,21 +97,21 @@ export function Hero3DMarketStage({
         const rRing = Math.cos(lat) * globeR
         const yRing = Math.sin(lat) * globeR
         ctx.beginPath()
-        for (let i = 0; i <= 36; i++) {
-          const a = (i / 36) * Math.PI * 2
+        for (let i = 0; i <= 40; i++) {
+          const a = (i / 40) * Math.PI * 2
           const p = project(Math.cos(a) * rRing, yRing, Math.sin(a) * rRing)
           if (i === 0) ctx.moveTo(p.sx, p.sy)
           else ctx.lineTo(p.sx, p.sy)
         }
-        ctx.strokeStyle = isDark ? 'rgba(0, 179, 134, 0.25)' : 'rgba(0, 179, 134, 0.30)'
+        ctx.strokeStyle = isDark ? 'rgba(0, 179, 134, 0.28)' : 'rgba(0, 179, 134, 0.34)'
         ctx.stroke()
       }
 
       for (let lon = 0; lon < 6; lon++) {
         const phi = (lon / 6) * Math.PI
         ctx.beginPath()
-        for (let i = 0; i <= 36; i++) {
-          const t = (i / 36) * Math.PI * 2
+        for (let i = 0; i <= 40; i++) {
+          const t = (i / 40) * Math.PI * 2
           const x = Math.cos(t) * Math.cos(phi) * globeR
           const y = Math.sin(t) * globeR
           const z = Math.cos(t) * Math.sin(phi) * globeR
@@ -94,24 +119,24 @@ export function Hero3DMarketStage({
           if (i === 0) ctx.moveTo(p.sx, p.sy)
           else ctx.lineTo(p.sx, p.sy)
         }
-        ctx.strokeStyle = isDark ? 'rgba(37, 99, 235, 0.22)' : 'rgba(37, 99, 235, 0.20)'
+        ctx.strokeStyle = isDark ? 'rgba(37, 99, 235, 0.24)' : 'rgba(37, 99, 235, 0.22)'
         ctx.stroke()
       }
 
       // Draw inner 3D core glow
-      const coreGrad = ctx.createRadialGradient(w / 2, h / 2, 4, w / 2, h / 2, globeR * 1.1)
-      coreGrad.addColorStop(0, 'rgba(0, 179, 134, 0.24)')
+      const coreGrad = ctx.createRadialGradient(w / 2, h / 2, 4, w / 2, h / 2, globeR * 1.2)
+      coreGrad.addColorStop(0, 'rgba(0, 179, 134, 0.28)')
+      coreGrad.addColorStop(0.6, 'rgba(37, 99, 235, 0.08)')
       coreGrad.addColorStop(1, 'rgba(0, 179, 134, 0)')
       ctx.fillStyle = coreGrad
       ctx.beginPath()
-      ctx.arc(w / 2, h / 2, globeR * 1.1, 0, Math.PI * 2)
+      ctx.arc(w / 2, h / 2, globeR * 1.2, 0, Math.PI * 2)
       ctx.fill()
 
       // Orbiting 3D stock satellites
-      const orbitR = 92
       const projectedNodes = nodes.map((s, i) => {
         const theta = (i / Math.max(1, nodes.length)) * Math.PI * 2
-        const yOff = Math.sin(i * 1.7) * 32
+        const yOff = Math.sin(i * 1.7) * (globeR * 0.58)
         const p = project(Math.cos(theta) * orbitR, yOff, Math.sin(theta) * orbitR)
         return { s, p }
       })
@@ -123,20 +148,29 @@ export function Hero3DMarketStage({
         const isSel = s.symbol === selectedSymbol
         const pos = s.change_percent >= 0
         const color = isSel ? '#2563EB' : pos ? '#00B386' : '#EB5B3C'
-        const depthAlpha = Math.max(0.45, Math.min(1, 0.78 - p.depth / 220))
-        const radius = (isSel ? 7 : 5) * p.scale
+        const depthAlpha = Math.max(0.45, Math.min(1, 0.8 - p.depth / 220))
+        const radius = (isSel ? 7.5 : 5.2) * p.scale
 
         // Tether line from globe center
         ctx.beginPath()
         ctx.moveTo(w / 2, h / 2)
         ctx.lineTo(p.sx, p.sy)
         ctx.strokeStyle = isSel
-          ? 'rgba(37, 99, 235, 0.45)'
+          ? 'rgba(37, 99, 235, 0.48)'
           : isDark
-            ? 'rgba(255,255,255,0.08)'
-            : 'rgba(15,23,42,0.08)'
-        ctx.lineWidth = 1
+            ? 'rgba(255,255,255,0.09)'
+            : 'rgba(15,23,42,0.09)'
+        ctx.lineWidth = isSel ? 1.4 : 1
         ctx.stroke()
+
+        // Selected halo ring
+        if (isSel) {
+          ctx.beginPath()
+          ctx.arc(p.sx, p.sy, radius + 4, 0, Math.PI * 2)
+          ctx.strokeStyle = 'rgba(37, 99, 235, 0.45)'
+          ctx.lineWidth = 1.5
+          ctx.stroke()
+        }
 
         // 3D Sphere node
         ctx.save()
@@ -157,14 +191,15 @@ export function Hero3DMarketStage({
         ctx.arc(p.sx, p.sy, radius, 0, Math.PI * 2)
         ctx.fill()
 
-        // Floating ticker label
-        ctx.font = `${isSel ? '700' : '600'} ${Math.round(9.5 * Math.max(0.85, p.scale))}px Inter, sans-serif`
+        // Floating ticker label (clamped to avoid edge clipping on mobile)
+        ctx.font = `${isSel ? '700' : '600'} ${Math.round(10 * Math.max(0.88, p.scale))}px Inter, sans-serif`
         ctx.textAlign = 'center'
-        ctx.fillStyle = isDark ? '#F1F5F9' : '#1B1E28'
-        ctx.fillText(s.symbol.replace('.NS', ''), p.sx, p.sy - radius - 4)
+        ctx.fillStyle = isSel ? '#2563EB' : isDark ? '#F1F5F9' : '#1B1E28'
+        const labelX = Math.max(26, Math.min(w - 26, p.sx))
+        ctx.fillText(s.symbol.replace('.NS', ''), labelX, p.sy - radius - 5)
         ctx.restore()
 
-        hits.push({ x: p.sx, y: p.sy, r: Math.max(14, radius + 8), symbol: s.symbol })
+        hits.push({ x: p.sx, y: p.sy, r: Math.max(15, radius + 9), symbol: s.symbol })
       }
 
       hitNodesRef.current = hits
@@ -176,42 +211,106 @@ export function Hero3DMarketStage({
   }, [nodes, selectedSymbol])
 
   return (
-    <div className="relative flex flex-col items-center">
-      <canvas
-        ref={canvasRef}
-        onPointerDown={(e) => {
-          rotRef.current.dragging = true
-          rotRef.current.lastX = e.clientX
-          rotRef.current.lastY = e.clientY
-        }}
-        onPointerMove={(e) => {
-          if (!rotRef.current.dragging) return
-          const dx = e.clientX - rotRef.current.lastX
-          const dy = e.clientY - rotRef.current.lastY
-          rotRef.current.lastX = e.clientX
-          rotRef.current.lastY = e.clientY
-          rotRef.current.yaw += dx * 0.01
-          rotRef.current.pitch = Math.max(-0.8, Math.min(0.8, rotRef.current.pitch + dy * 0.008))
-        }}
-        onPointerUp={(e) => {
-          rotRef.current.dragging = false
-          const rect = e.currentTarget.getBoundingClientRect()
-          const cx = e.clientX - rect.left
-          const cy = e.clientY - rect.top
-          const hit = hitNodesRef.current.find(
-            (n) => Math.hypot(n.x - cx, n.y - cy) <= n.r,
-          )
-          if (hit) onSelectSymbol(hit.symbol)
-        }}
-        onPointerLeave={() => {
-          rotRef.current.dragging = false
-        }}
-        className="h-44 w-full cursor-grab rounded-xl active:cursor-grabbing sm:w-80"
-        title="Drag to spin 3D Market Globe · Click any stock node"
-      />
-      <span className="mt-1 text-[10px] font-semibold tracking-wide text-[var(--sp-text-muted)]">
-        3D Market Globe · Drag to orbit · Click node
-      </span>
+    <div className="relative flex w-full flex-col overflow-hidden rounded-2xl border border-[var(--sp-border)] bg-[var(--sp-surface)]/80 shadow-inner backdrop-blur-sm">
+      {/* Top Globe HUD */}
+      <div className="flex items-center justify-between border-b border-[var(--sp-border)]/70 px-3.5 py-2">
+        <div className="flex items-center gap-2">
+          <span className="h-2 w-2 animate-pulse rounded-full bg-[#00B386]" />
+          <span className="text-[11px] font-bold tracking-wider text-[var(--sp-text)] uppercase">
+            3D Market Globe
+          </span>
+          <span className="hidden rounded bg-[#00B386]/12 px-1.5 py-0.5 text-[10px] font-semibold text-[#00B386] sm:inline-block">
+            {nodes.length} Orbiting Nodes
+          </span>
+        </div>
+
+        <div className="flex items-center gap-1.5">
+          <button
+            type="button"
+            onClick={() => setAutoSpin((prev) => !prev)}
+            className="inline-flex items-center gap-1 rounded-lg border border-[var(--sp-border)] bg-[var(--sp-surface-muted)] px-2 py-1 text-[10px] font-semibold text-[var(--sp-text-secondary)] transition-colors hover:border-[#00B386]/40 hover:text-[#00B386]"
+            title={autoSpin ? 'Pause globe rotation' : 'Resume globe rotation'}
+          >
+            {autoSpin ? <Pause className="h-3 w-3" /> : <Play className="h-3 w-3" />}
+            <span className="hidden sm:inline">{autoSpin ? 'Auto' : 'Paused'}</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              rotRef.current.yaw = 0.4
+              rotRef.current.pitch = 0.28
+            }}
+            className="inline-flex items-center rounded-lg border border-[var(--sp-border)] bg-[var(--sp-surface-muted)] p-1 text-[var(--sp-text-muted)] transition-colors hover:border-[#00B386]/40 hover:text-[#00B386]"
+            title="Reset globe orientation"
+            aria-label="Reset globe orientation"
+          >
+            <RotateCcw className="h-3 w-3" />
+          </button>
+        </div>
+      </div>
+
+      {/* Interactive 3D Canvas */}
+      <div className="relative">
+        <canvas
+          ref={canvasRef}
+          onPointerDown={(e) => {
+            rotRef.current.dragging = true
+            rotRef.current.lastX = e.clientX
+            rotRef.current.lastY = e.clientY
+          }}
+          onPointerMove={(e) => {
+            if (!rotRef.current.dragging) return
+            const dx = e.clientX - rotRef.current.lastX
+            const dy = e.clientY - rotRef.current.lastY
+            rotRef.current.lastX = e.clientX
+            rotRef.current.lastY = e.clientY
+            rotRef.current.yaw += dx * 0.01
+            rotRef.current.pitch = Math.max(-0.8, Math.min(0.8, rotRef.current.pitch + dy * 0.008))
+          }}
+          onPointerUp={(e) => {
+            rotRef.current.dragging = false
+            const rect = e.currentTarget.getBoundingClientRect()
+            const cx = e.clientX - rect.left
+            const cy = e.clientY - rect.top
+            const hit = hitNodesRef.current.find(
+              (n) => Math.hypot(n.x - cx, n.y - cy) <= n.r,
+            )
+            if (hit) onSelectSymbol(hit.symbol)
+          }}
+          onPointerLeave={() => {
+            rotRef.current.dragging = false
+          }}
+          className="h-60 w-full cursor-grab touch-none active:cursor-grabbing sm:h-72"
+          title="Drag to spin 3D Market Globe · Click any stock node"
+        />
+      </div>
+
+      {/* Bottom Telemetry Strip */}
+      <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[var(--sp-border)]/70 bg-[var(--sp-surface-muted)]/60 px-3.5 py-2 text-[11px]">
+        {activeNode ? (
+          <div className="flex items-center gap-2 font-mono-num">
+            <span className="font-bold text-[var(--sp-text)]">
+              {activeNode.symbol.replace('.NS', '')}
+            </span>
+            <span className="text-[var(--sp-text-secondary)]">
+              ₹{activeNode.price.toLocaleString('en-IN', { minimumFractionDigits: 2 })}
+            </span>
+            <span
+              className={`font-semibold ${
+                activeNode.change_percent >= 0 ? 'text-[#00B386]' : 'text-[#EB5B3C]'
+              }`}
+            >
+              {activeNode.change_percent >= 0 ? '+' : ''}
+              {activeNode.change_percent.toFixed(2)}%
+            </span>
+          </div>
+        ) : (
+          <span className="text-[var(--sp-text-muted)]">Live Equity Nodes</span>
+        )}
+        <span className="text-[10px] font-medium text-[var(--sp-text-muted)]">
+          Drag to orbit · Click node
+        </span>
+      </div>
     </div>
   )
 }

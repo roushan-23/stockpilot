@@ -21,16 +21,16 @@ export function MoversTable({
 
   return (
     <div className="atelier-panel rounded-2xl p-5">
-      <div className="mb-4 flex items-center justify-between">
+      <div className="mb-4 flex items-center justify-between border-b border-[var(--sp-border)] pb-3">
         <div className="flex items-center gap-2">
-          <span className={`h-2 w-2 rounded-full ${isGainers ? 'bg-[#00B386]' : 'bg-rose-400'}`} />
-          <h3 className="text-sm font-bold text-white">{title}</h3>
+          <span className={`h-2 w-2 rounded-full ${isGainers ? 'bg-[#00B386]' : 'bg-[#EB5B3C]'}`} />
+          <h3 className="text-sm font-bold text-[var(--sp-text)]">{title}</h3>
         </div>
-        <span className="text-[11px] text-slate-500">Click row to plot</span>
+        <span className="text-[11px] font-medium text-[var(--sp-text-muted)]">Click row to plot</span>
       </div>
 
       {stocks.length === 0 ? (
-        <div className="py-10 text-center text-sm text-slate-400">No stocks in this category.</div>
+        <div className="py-10 text-center text-sm text-[var(--sp-text-muted)]">No stocks in this category.</div>
       ) : (
         <div className="space-y-2">
           {stocks.map((stock) => {
@@ -45,34 +45,34 @@ export function MoversTable({
                 onClick={() => onSelectSymbol(stock.symbol)}
                 className={`relative flex w-full items-center justify-between overflow-hidden rounded-xl border px-3.5 py-2.5 text-left transition-all ${
                   isSelected
-                    ? 'border-[#00B386]/50 bg-[#00B386]/10'
-                    : 'border-white/[0.06] bg-[#0D0E12]/75 hover:border-white/15 hover:bg-white/[0.03]'
+                    ? 'border-[#00B386] bg-[#00B386]/10 ring-1 ring-[#00B386]/20'
+                    : 'border-[var(--sp-border)] bg-[var(--sp-surface-muted)]/60 hover:border-[#00B386]/40 hover:bg-[var(--sp-surface-hover)]'
                 }`}
               >
                 <div
-                  className={`pointer-events-none absolute inset-y-0 left-0 opacity-15 transition-all duration-500 ${
-                    positive ? 'bg-[#00B386]' : 'bg-rose-500'
+                  className={`pointer-events-none absolute inset-y-0 left-0 opacity-12 transition-all duration-500 ${
+                    positive ? 'bg-[#00B386]' : 'bg-[#EB5B3C]'
                   }`}
                   style={{ width: `${barWidth}%` }}
                 />
 
                 <div className="relative z-10 min-w-0 pr-3">
                   <div className="flex items-center gap-2">
-                    <span className="text-xs font-bold text-white">{stock.symbol.replace('.NS', '')}</span>
-                    <span className="rounded bg-white/[0.06] px-1.5 py-0.5 text-[10px] text-slate-300">
+                    <span className="text-xs font-bold text-[var(--sp-text)]">{stock.symbol.replace('.NS', '')}</span>
+                    <span className="rounded bg-[var(--sp-surface)] px-1.5 py-0.5 text-[10px] font-medium text-[var(--sp-text-muted)]">
                       {stock.sector}
                     </span>
                   </div>
-                  <div className="max-w-[180px] truncate text-[11px] text-slate-400">{stock.name}</div>
+                  <div className="max-w-[180px] truncate text-[11px] text-[var(--sp-text-muted)]">{stock.name}</div>
                 </div>
 
                 <div className="relative z-10 flex items-center gap-3">
-                  <span className="text-xs font-semibold text-slate-100 font-mono-num">
+                  <span className="text-xs font-semibold text-[var(--sp-text)] font-mono-num">
                     ₹{stock.price.toLocaleString('en-IN', { minimumFractionDigits: 2 })}
                   </span>
                   <span
-                    className={`inline-flex items-center gap-0.5 rounded-full px-2 py-0.5 text-[11px] font-bold font-mono-num ${
-                      positive ? 'bg-[#00B386]/15 text-[#00B386]' : 'bg-rose-500/15 text-rose-400'
+                    className={`inline-flex items-center gap-0.5 rounded-lg px-2 py-0.5 text-[11px] font-bold font-mono-num ${
+                      positive ? 'bg-[#00B386]/15 text-[#00B386]' : 'bg-[#EB5B3C]/15 text-[#EB5B3C]'
                     }`}
                   >
                     {positive ? <ArrowUpRight className="h-3 w-3" /> : <ArrowDownRight className="h-3 w-3" />}

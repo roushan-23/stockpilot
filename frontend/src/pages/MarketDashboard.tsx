@@ -1,5 +1,16 @@
 import { motion } from 'framer-motion'
-import { AlertTriangle, ArrowRight, CheckCircle2, Flame, Radio, RefreshCw, Search, Star } from 'lucide-react'
+import {
+  Activity,
+  AlertTriangle,
+  ArrowRight,
+  CheckCircle2,
+  Flame,
+  Radio,
+  RefreshCw,
+  Search,
+  Star,
+  Wallet,
+} from 'lucide-react'
 import { useCallback, useEffect, useState } from 'react'
 import { AnimatedNumber } from '../components/AnimatedNumber'
 import { Hero3DMarketStage } from '../components/Hero3DMarketStage'
@@ -268,71 +279,128 @@ export function MarketDashboard({
 
   return (
     <div className="space-y-6">
-      {/* 3D Interactive Hero Market Banner */}
-      <div className="atelier-panel relative overflow-hidden rounded-2xl bg-gradient-to-r from-[#00B386]/[0.08] via-[var(--sp-surface)] to-[#2563EB]/[0.05] p-5">
-        <div className="flex flex-col gap-5 lg:flex-row lg:items-center lg:justify-between">
-          <div className="space-y-3">
-            <div className="flex flex-wrap items-center gap-2">
-              <span className="inline-flex items-center gap-1.5 rounded-full bg-[#00B386]/12 px-2.5 py-0.5 text-[11px] font-bold tracking-wide text-[#00B386] uppercase">
-                <span className="h-1.5 w-1.5 rounded-full bg-[#00B386]" />
+      {/* Hero Market Command Center with Central 3D Market Globe */}
+      <div className="atelier-panel relative overflow-hidden rounded-2xl bg-gradient-to-br from-[#00B386]/[0.07] via-[var(--sp-surface)] to-[#2563EB]/[0.05] p-5 sm:p-6">
+        <div className="grid grid-cols-1 gap-6 lg:grid-cols-12 lg:items-center">
+          <div className="space-y-4 lg:col-span-6">
+            <div className="flex flex-wrap items-center gap-2.5">
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-[#00B386]/12 px-2.5 py-1 text-[11px] font-bold tracking-wide text-[#00B386] uppercase">
+                <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-[#00B386]" />
                 Live NSE · BSE
               </span>
-              {stocks.length > 0 && (
-                <span className="text-xs font-medium text-[var(--sp-text-muted)]">
-                  Breadth: <strong className="text-[#00B386]">{advancers}↑</strong> ·{' '}
-                  <strong className="text-[#EB5B3C]">{decliners}↓</strong>
-                </span>
-              )}
-            </div>
-            <h1 className="font-display text-2xl font-bold tracking-tight text-[var(--sp-text)] sm:text-3xl">
-              Alpha Equity <span className="text-[#00B386]">3D Terminal</span>
-            </h1>
-
-            <div className="flex flex-wrap items-center gap-2.5">
               {overview && (
                 <span
-                  className={`rounded-lg px-3 py-1.5 text-xs font-semibold ${
+                  className={`rounded-full px-2.5 py-1 text-[11px] font-semibold ${
                     overview.is_demo_data
                       ? 'bg-amber-500/15 text-amber-600 ring-1 ring-amber-500/30'
-                      : 'bg-[#00B386]/10 text-[#00B386] ring-1 ring-[#00B386]/30'
+                      : 'bg-[#00B386]/10 text-[#00B386] ring-1 ring-[#00B386]/25'
                   }`}
                 >
                   {overview.is_demo_data ? 'DEMO DATA' : `Feed: ${overview.data_source}`}
                 </span>
               )}
-              <motion.button
-                type="button"
-                whileTap={{ scale: 0.97 }}
-                onClick={() => setAutoRefresh((prev) => !prev)}
-                className={`inline-flex items-center gap-1.5 rounded-lg border px-3.5 py-1.5 text-xs font-semibold transition-colors ${
-                  autoRefresh
-                    ? 'border-[#00B386]/40 bg-[#00B386]/10 text-[#00B386]'
-                    : 'border-[var(--sp-border)] bg-[var(--sp-surface-muted)] text-[var(--sp-text-muted)]'
-                }`}
-              >
-                <Radio className={`h-3.5 w-3.5 ${autoRefresh ? 'animate-pulse text-[#00B386]' : ''}`} />
-                {autoRefresh ? 'Live 30s' : 'Paused'}
-              </motion.button>
-              <motion.button
-                type="button"
-                whileTap={{ scale: 0.95 }}
-                onClick={() => void loadOverview(true)}
-                disabled={loadingOverview}
-                className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--sp-border)] bg-[var(--sp-surface-muted)] px-3.5 py-1.5 text-xs font-semibold text-[var(--sp-text)] transition-colors hover:border-[#00B386]/40 disabled:opacity-50"
-              >
-                <RefreshCw className={`h-3.5 w-3.5 ${loadingOverview ? 'animate-spin' : ''}`} />
-                Sync
-              </motion.button>
+            </div>
+
+            <div>
+              <h1 className="font-display text-2xl font-bold tracking-tight text-[var(--sp-text)] sm:text-3xl">
+                Alpha Equity <span className="text-[#00B386]">3D Terminal</span>
+              </h1>
+              <p className="mt-1 text-xs leading-relaxed text-[var(--sp-text-muted)] sm:text-sm">
+                Real-time Indian equity intelligence, interactive 3D market orbit, and simulated paper execution.
+              </p>
+            </div>
+
+            {/* NIFTY 50 & SENSEX Quick Snapshot Pills */}
+            {overview && overview.indices.length > 0 && (
+              <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+                {overview.indices.slice(0, 2).map((idx) => {
+                  const pos = idx.change >= 0
+                  const active = selectedSymbol === idx.symbol
+                  return (
+                    <button
+                      key={idx.symbol}
+                      type="button"
+                      onClick={() => setSelectedSymbol(idx.symbol)}
+                      className={`flex items-center justify-between rounded-xl border px-3.5 py-2.5 text-left transition-all ${
+                        active
+                          ? 'border-[#00B386] bg-[#00B386]/10 shadow-xs'
+                          : 'border-[var(--sp-border)] bg-[var(--sp-surface-muted)]/75 hover:border-[#00B386]/40'
+                      }`}
+                    >
+                      <div className="min-w-0">
+                        <div className="truncate text-[10px] font-bold tracking-wider text-[var(--sp-text-muted)] uppercase">
+                          {idx.name}
+                        </div>
+                        <div className="mt-0.5 text-sm font-bold text-[var(--sp-text)] font-mono-num">
+                          {idx.price.toLocaleString('en-IN', { maximumFractionDigits: 2 })}
+                        </div>
+                      </div>
+                      <span
+                        className={`rounded-lg px-2 py-0.5 text-[11px] font-bold font-mono-num ${
+                          pos ? 'bg-[#00B386]/15 text-[#00B386]' : 'bg-[#EB5B3C]/15 text-[#EB5B3C]'
+                        }`}
+                      >
+                        {pos ? '+' : ''}
+                        {idx.change_percent.toFixed(2)}%
+                      </span>
+                    </button>
+                  )
+                })}
+              </div>
+            )}
+
+            {/* Market Breadth Bar + Live Controls */}
+            <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
+              {stocks.length > 0 && (
+                <div className="flex items-center gap-2.5 text-xs font-medium text-[var(--sp-text-muted)]">
+                  <span>
+                    Breadth: <strong className="text-[#00B386]">{advancers}↑</strong> ·{' '}
+                    <strong className="text-[#EB5B3C]">{decliners}↓</strong>
+                  </span>
+                  <div className="hidden h-1.5 w-20 overflow-hidden rounded-full bg-[#EB5B3C]/25 sm:block">
+                    <div
+                      className="h-full rounded-full bg-[#00B386] transition-all duration-500"
+                      style={{ width: `${advancePct}%` }}
+                    />
+                  </div>
+                </div>
+              )}
+
+              <div className="flex items-center gap-2">
+                <motion.button
+                  type="button"
+                  whileTap={{ scale: 0.97 }}
+                  onClick={() => setAutoRefresh((prev) => !prev)}
+                  className={`inline-flex items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-semibold transition-colors ${
+                    autoRefresh
+                      ? 'border-[#00B386]/40 bg-[#00B386]/10 text-[#00B386]'
+                      : 'border-[var(--sp-border)] bg-[var(--sp-surface-muted)] text-[var(--sp-text-muted)]'
+                  }`}
+                >
+                  <Radio className={`h-3.5 w-3.5 ${autoRefresh ? 'animate-pulse text-[#00B386]' : ''}`} />
+                  {autoRefresh ? 'Live Stream' : 'Paused'}
+                </motion.button>
+                <motion.button
+                  type="button"
+                  whileTap={{ scale: 0.95 }}
+                  onClick={() => void loadOverview(true)}
+                  disabled={loadingOverview}
+                  className="inline-flex items-center gap-1.5 rounded-xl border border-[var(--sp-border)] bg-[var(--sp-surface-muted)] px-3 py-1.5 text-xs font-semibold text-[var(--sp-text)] transition-colors hover:border-[#00B386]/40 disabled:opacity-50"
+                >
+                  <RefreshCw className={`h-3.5 w-3.5 ${loadingOverview ? 'animate-spin' : ''}`} />
+                  Sync
+                </motion.button>
+              </div>
             </div>
           </div>
 
-          {stocks.length > 0 && (
+          <div className="lg:col-span-6">
             <Hero3DMarketStage
               stocks={stocks}
               selectedSymbol={selectedSymbol}
               onSelectSymbol={setSelectedSymbol}
             />
-          )}
+          </div>
         </div>
       </div>
 
@@ -497,21 +565,45 @@ export function MarketDashboard({
             </div>
           )}
 
-          {/* Asymmetric 12-Col Bento: Market Chart + Groww Action Panel & Breadth */}
+          {/* Asymmetric 12-Col Bento: Market Chart + Movers (8 cols) & Quick Desk + 3D Momentum + Sentiment (4 cols) */}
           <div className="grid grid-cols-1 gap-6 xl:grid-cols-12">
-            <motion.div
-              initial={{ opacity: 0, y: 14 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.36, delay: 0.14 }}
-              className="xl:col-span-8"
-            >
-              <MarketChart
-                history={history}
-                timeframe={timeframe}
-                onTimeframeChange={setTimeframe}
-                loading={loadingChart}
-              />
-            </motion.div>
+            <div className="space-y-6 xl:col-span-8">
+              <motion.div
+                initial={{ opacity: 0, y: 14 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.36, delay: 0.14 }}
+              >
+                <MarketChart
+                  history={history}
+                  timeframe={timeframe}
+                  onTimeframeChange={setTimeframe}
+                  loading={loadingChart}
+                />
+              </motion.div>
+
+              {/* Gainers & Losers */}
+              <motion.div
+                initial={{ opacity: 0, y: 14 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.36, delay: 0.2 }}
+                className="grid grid-cols-1 gap-5 md:grid-cols-2"
+              >
+                <MoversTable
+                  title="Top Gainers"
+                  stocks={overview.top_gainers}
+                  selectedSymbol={selectedSymbol}
+                  onSelectSymbol={setSelectedSymbol}
+                  variant="gainers"
+                />
+                <MoversTable
+                  title="Top Losers"
+                  stocks={overview.top_losers}
+                  selectedSymbol={selectedSymbol}
+                  onSelectSymbol={setSelectedSymbol}
+                  variant="losers"
+                />
+              </motion.div>
+            </div>
 
             <div className="space-y-5 xl:col-span-4">
               {/* Groww-Style Sticky Action & Order Card */}
@@ -865,16 +957,16 @@ export function MarketDashboard({
               <div>
                 <div className="flex items-center justify-between">
                   <div>
-                    <span className="text-[11px] font-semibold tracking-widest text-slate-400 uppercase">
+                    <span className="text-[11px] font-semibold tracking-widest text-[var(--sp-text-muted)] uppercase">
                       NIFTY 50 Breadth
                     </span>
-                    <h2 className="mt-0.5 text-base font-bold text-white">Market Sentiment Ring</h2>
+                    <h2 className="mt-0.5 text-base font-bold text-[var(--sp-text)]">Market Sentiment Ring</h2>
                   </div>
                   {onNavigate && (
                     <button
                       type="button"
                       onClick={() => onNavigate('heatmap')}
-                      className="inline-flex items-center gap-1 rounded-full border border-white/10 px-2.5 py-1 text-[11px] font-semibold text-[#00B386] hover:border-[#00B386]/40"
+                      className="inline-flex items-center gap-1 rounded-full border border-[var(--sp-border)] bg-[var(--sp-surface-muted)] px-2.5 py-1 text-[11px] font-semibold text-[#00B386] transition-colors hover:border-[#00B386]/40"
                     >
                       <Flame className="h-3 w-3" />
                       Heatmap
@@ -891,7 +983,7 @@ export function MarketDashboard({
                         cy="50"
                         r="44"
                         fill="none"
-                        stroke="rgba(255,77,109,0.28)"
+                        stroke="rgba(235,91,60,0.24)"
                         strokeWidth="8"
                       />
                       <motion.circle
@@ -913,9 +1005,9 @@ export function MarketDashboard({
                         value={advancePct}
                         decimals={0}
                         suffix="%"
-                        className="text-xl font-bold text-white"
+                        className="text-xl font-bold text-[var(--sp-text)]"
                       />
-                      <span className="text-[10px] tracking-wider text-slate-400 uppercase">
+                      <span className="text-[10px] tracking-wider text-[var(--sp-text-muted)] uppercase">
                         Advancing
                       </span>
                     </div>
@@ -923,14 +1015,14 @@ export function MarketDashboard({
 
                   <div className="space-y-3 text-xs">
                     <div>
-                      <div className="text-slate-400">Gainers</div>
+                      <div className="text-[var(--sp-text-muted)]">Gainers</div>
                       <div className="text-lg font-bold text-[#00B386] font-mono-num">
                         ▲ {advancers}
                       </div>
                     </div>
                     <div>
-                      <div className="text-slate-400">Decliners</div>
-                      <div className="text-lg font-bold text-rose-400 font-mono-num">
+                      <div className="text-[var(--sp-text-muted)]">Decliners</div>
+                      <div className="text-lg font-bold text-[#EB5B3C] font-mono-num">
                         ▼ {decliners}
                       </div>
                     </div>
@@ -940,11 +1032,11 @@ export function MarketDashboard({
 
               {/* Quick AI Desk Jump Card */}
               {onNavigate && (
-                <div className="rounded-xl border border-white/[0.08] bg-[#0D0E12]/80 p-3.5">
+                <div className="rounded-xl border border-[var(--sp-border)] bg-[var(--sp-surface-muted)] p-3.5">
                   <div className="flex items-center justify-between">
                     <div>
-                      <div className="text-xs font-semibold text-white">Run Quant Forecast</div>
-                      <div className="text-[11px] text-slate-400">
+                      <div className="text-xs font-semibold text-[var(--sp-text)]">Run Quant Forecast</div>
+                      <div className="text-[11px] text-[var(--sp-text-muted)]">
                         RF · XGBoost · Keras LSTM (7/15/30D)
                       </div>
                     </div>
@@ -965,9 +1057,10 @@ export function MarketDashboard({
             </div>
           </div>
 
-          {/* Portfolio & Watchlist Summary (when signed in) */}
-          {user && virtualSummary && (
-            <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
+          {/* Portfolio Summary, Watchlist & Recent Activity */}
+          {user && virtualSummary ? (
+            <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
+              {/* Portfolio Summary */}
               <div className="atelier-panel rounded-2xl p-5">
                 <div className="flex items-center justify-between border-b border-[var(--sp-border)] pb-3">
                   <div>
@@ -986,7 +1079,7 @@ export function MarketDashboard({
                     </button>
                   )}
                 </div>
-                <div className="mt-4 grid grid-cols-3 gap-3 text-xs font-mono-num">
+                <div className="mt-4 grid grid-cols-2 gap-3 text-xs font-mono-num">
                   <div className="rounded-xl border border-[var(--sp-border)] bg-[var(--sp-surface-muted)] p-3">
                     <div className="text-[10px] text-[var(--sp-text-muted)]">Total Equity</div>
                     <div className="mt-1 text-sm font-bold text-[var(--sp-text)]">
@@ -1000,7 +1093,18 @@ export function MarketDashboard({
                     </div>
                   </div>
                   <div className="rounded-xl border border-[var(--sp-border)] bg-[var(--sp-surface-muted)] p-3">
-                    <div className="text-[10px] text-[var(--sp-text-muted)]">Positions</div>
+                    <div className="text-[10px] text-[var(--sp-text-muted)]">Net P&amp;L</div>
+                    <div
+                      className={`mt-1 text-sm font-bold ${
+                        virtualSummary.total_pnl >= 0 ? 'text-[#00B386]' : 'text-[#EB5B3C]'
+                      }`}
+                    >
+                      {virtualSummary.total_pnl >= 0 ? '+' : ''}₹
+                      {virtualSummary.total_pnl.toLocaleString('en-IN', { maximumFractionDigits: 0 })}
+                    </div>
+                  </div>
+                  <div className="rounded-xl border border-[var(--sp-border)] bg-[var(--sp-surface-muted)] p-3">
+                    <div className="text-[10px] text-[var(--sp-text-muted)]">Open Positions</div>
                     <div className="mt-1 text-sm font-bold text-[var(--sp-text)]">
                       {virtualSummary.holdings.length}
                     </div>
@@ -1008,6 +1112,7 @@ export function MarketDashboard({
                 </div>
               </div>
 
+              {/* Saved Watchlist */}
               <div className="atelier-panel rounded-2xl p-5">
                 <div className="flex items-center justify-between border-b border-[var(--sp-border)] pb-3">
                   <div>
@@ -1029,27 +1134,87 @@ export function MarketDashboard({
                   )}
                 </div>
                 {watchlistItems.length === 0 ? (
-                  <p className="mt-4 text-xs text-[var(--sp-text-muted)]">
+                  <p className="mt-4 text-xs leading-relaxed text-[var(--sp-text-muted)]">
                     Click the Star icon in Quick Desk to track your favorite NSE stocks here.
                   </p>
                 ) : (
-                  <div className="mt-3 flex flex-wrap gap-2">
-                    {watchlistItems.slice(0, 6).map((w) => {
+                  <div className="mt-3 space-y-2">
+                    {watchlistItems.slice(0, 4).map((w) => {
                       const pos = w.change_percent >= 0
                       return (
                         <button
                           key={w.symbol}
                           type="button"
                           onClick={() => setSelectedSymbol(w.symbol)}
-                          className="inline-flex items-center gap-2 rounded-xl border border-[var(--sp-border)] bg-[var(--sp-surface-muted)] px-3 py-1.5 text-xs font-mono-num hover:border-[#00B386]/50"
+                          className="flex w-full items-center justify-between rounded-xl border border-[var(--sp-border)] bg-[var(--sp-surface-muted)] px-3 py-2 text-xs font-mono-num transition-colors hover:border-[#00B386]/50"
                         >
                           <span className="font-bold text-[var(--sp-text)]">
                             {w.symbol.replace('.NS', '')}
                           </span>
-                          <span className={pos ? 'text-[#00B386]' : 'text-[#EB5B3C]'}>
-                            {pos ? '+' : ''}
-                            {w.change_percent.toFixed(2)}%
-                          </span>
+                          <div className="flex items-center gap-2.5">
+                            <span className="text-[var(--sp-text-secondary)]">
+                              ₹{w.price.toLocaleString('en-IN', { maximumFractionDigits: 2 })}
+                            </span>
+                            <span className={pos ? 'font-semibold text-[#00B386]' : 'font-semibold text-[#EB5B3C]'}>
+                              {pos ? '+' : ''}
+                              {w.change_percent.toFixed(2)}%
+                            </span>
+                          </div>
+                        </button>
+                      )
+                    })}
+                  </div>
+                )}
+              </div>
+
+              {/* Recent Activity */}
+              <div className="atelier-panel rounded-2xl p-5">
+                <div className="flex items-center justify-between border-b border-[var(--sp-border)] pb-3">
+                  <div>
+                    <span className="text-[11px] font-semibold tracking-wider text-[#00B386] uppercase">
+                      Paper Execution Log
+                    </span>
+                    <h3 className="text-base font-bold text-[var(--sp-text)]">Recent Activity</h3>
+                  </div>
+                  <Activity className="h-4 w-4 text-[#00B386]" />
+                </div>
+                {virtualSummary.transactions.length === 0 ? (
+                  <p className="mt-4 text-xs leading-relaxed text-[var(--sp-text-muted)]">
+                    No virtual trades executed yet. Use Order Ticket in Quick Desk to place your first simulated order.
+                  </p>
+                ) : (
+                  <div className="mt-3 space-y-2">
+                    {virtualSummary.transactions.slice(0, 4).map((tx) => {
+                      const isBuy = tx.side === 'BUY'
+                      return (
+                        <button
+                          key={tx.id}
+                          type="button"
+                          onClick={() => setSelectedSymbol(tx.symbol)}
+                          className="flex w-full items-center justify-between rounded-xl border border-[var(--sp-border)] bg-[var(--sp-surface-muted)] px-3 py-2 text-left text-xs transition-colors hover:border-[#00B386]/40"
+                        >
+                          <div className="flex items-center gap-2">
+                            <span
+                              className={`rounded-md px-1.5 py-0.5 text-[10px] font-bold ${
+                                isBuy ? 'bg-[#00B386]/15 text-[#00B386]' : 'bg-[#EB5B3C]/15 text-[#EB5B3C]'
+                              }`}
+                            >
+                              {tx.side}
+                            </span>
+                            <div>
+                              <div className="font-bold text-[var(--sp-text)]">
+                                {tx.symbol.replace('.NS', '')}
+                              </div>
+                              <div className="text-[10px] text-[var(--sp-text-muted)] font-mono-num">
+                                {tx.quantity} sh · ₹{tx.price.toLocaleString('en-IN', { maximumFractionDigits: 2 })}
+                              </div>
+                            </div>
+                          </div>
+                          <div className="text-right font-mono-num">
+                            <div className="font-semibold text-[var(--sp-text)]">
+                              ₹{tx.total_amount.toLocaleString('en-IN', { maximumFractionDigits: 0 })}
+                            </div>
+                          </div>
                         </button>
                       )
                     })}
@@ -1057,30 +1222,32 @@ export function MarketDashboard({
                 )}
               </div>
             </div>
+          ) : (
+            <div className="atelier-panel flex flex-col items-start justify-between gap-4 rounded-2xl p-5 sm:flex-row sm:items-center">
+              <div className="flex items-center gap-3.5">
+                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#00B386]/12 text-[#00B386]">
+                  <Wallet className="h-5 w-5" />
+                </div>
+                <div>
+                  <h3 className="text-sm font-bold text-[var(--sp-text)]">
+                    Virtual Paper Portfolio, Watchlist &amp; Activity Log
+                  </h3>
+                  <p className="text-xs text-[var(--sp-text-muted)]">
+                    Sign in or launch the isolated Demo Investor sandbox to track virtual positions, watchlist alerts, and recent paper trades.
+                  </p>
+                </div>
+              </div>
+              {onOpenAuth && (
+                <button
+                  type="button"
+                  onClick={onOpenAuth}
+                  className="shrink-0 rounded-xl bg-[#00B386] px-4 py-2 text-xs font-bold text-white shadow-sm transition-colors hover:bg-[#009973]"
+                >
+                  Sign In / Demo Sandbox
+                </button>
+              )}
+            </div>
           )}
-
-          {/* Gainers & Losers */}
-          <motion.div
-            initial={{ opacity: 0, y: 14 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.36, delay: 0.26 }}
-            className="grid grid-cols-1 gap-6 lg:grid-cols-2"
-          >
-            <MoversTable
-              title="Top Gainers"
-              stocks={overview.top_gainers}
-              selectedSymbol={selectedSymbol}
-              onSelectSymbol={setSelectedSymbol}
-              variant="gainers"
-            />
-            <MoversTable
-              title="Top Losers"
-              stocks={overview.top_losers}
-              selectedSymbol={selectedSymbol}
-              onSelectSymbol={setSelectedSymbol}
-              variant="losers"
-            />
-          </motion.div>
         </>
       )}
     </div>

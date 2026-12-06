@@ -37,6 +37,26 @@ export function AuthModal({ open, onClose, onSuccess }: AuthModalProps) {
     }
   }
 
+  const handleDemoLogin = async () => {
+    setLoading(true)
+    setError(null)
+    try {
+      let res
+      try {
+        res = await loginUser('demo@stockpilot.in', 'Demo@1234')
+      } catch {
+        res = await registerUser('demo@stockpilot.in', 'Demo Investor', 'Demo@1234')
+      }
+      localStorage.setItem('stockpilot_token', res.access_token)
+      onSuccess(res.user, res.access_token)
+      onClose()
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Demo login failed.')
+    } finally {
+      setLoading(false)
+    }
+  }
+
   return (
     <AnimatePresence>
       {open && (
@@ -52,14 +72,14 @@ export function AuthModal({ open, onClose, onSuccess }: AuthModalProps) {
             animate={{ opacity: 1, scale: 1, y: 0 }}
             exit={{ opacity: 0, scale: 0.94, y: 12 }}
             transition={{ type: 'spring', stiffness: 360, damping: 28 }}
-            className="w-full max-w-md rounded-2xl border border-slate-800 bg-[#111827] p-6 shadow-2xl"
+            className="atelier-panel w-full max-w-md rounded-2xl p-6 shadow-2xl"
           >
-            <div className="flex items-center justify-between border-b border-slate-800 pb-4">
+            <div className="flex items-center justify-between border-b border-[var(--sp-border)] pb-4">
               <div>
-                <h2 className="text-lg font-bold text-white">
+                <h2 className="text-lg font-bold text-[var(--sp-text)]">
                   {mode === 'login' ? 'Sign in to StockPilot' : 'Create StockPilot Account'}
                 </h2>
-                <p className="text-xs text-slate-400">
+                <p className="text-xs text-[var(--sp-text-muted)]">
                   {mode === 'login'
                     ? 'Access your saved watchlists, predictions, and virtual portfolio.'
                     : 'Start with ₹1,00,000 virtual trading capital.'}
@@ -68,14 +88,29 @@ export function AuthModal({ open, onClose, onSuccess }: AuthModalProps) {
               <button
                 type="button"
                 onClick={onClose}
-                className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-800 hover:text-white"
+                className="rounded-lg p-1.5 text-[var(--sp-text-muted)] hover:bg-[var(--sp-surface-hover)] hover:text-[var(--sp-text)]"
                 aria-label="Close modal"
               >
                 <X className="h-5 w-5" />
               </button>
             </div>
 
-            <form onSubmit={handleSubmit} className="mt-5 space-y-4">
+            <button
+              type="button"
+              disabled={loading}
+              onClick={() => void handleDemoLogin()}
+              className="mt-4 flex w-full items-center justify-center gap-2 rounded-xl border border-[#00B386]/40 bg-[#00B386]/10 py-2.5 text-xs font-bold text-[#00B386] transition-colors hover:bg-[#00B386]/20 disabled:opacity-50"
+            >
+              Continue with Demo Investor Account (₹1,00,000)
+            </button>
+
+            <div className="my-4 flex items-center gap-3 text-[10px] font-semibold tracking-wider text-[var(--sp-text-muted)] uppercase">
+              <div className="h-px flex-1 bg-[var(--sp-border)]" />
+              <span>or use email</span>
+              <div className="h-px flex-1 bg-[var(--sp-border)]" />
+            </div>
+
+            <form onSubmit={handleSubmit} className="space-y-4">
               {mode === 'register' && (
                 <div>
                   <label className="mb-1.5 block text-xs font-medium text-slate-300">Full Name</label>
@@ -135,7 +170,7 @@ export function AuthModal({ open, onClose, onSuccess }: AuthModalProps) {
                 type="submit"
                 whileTap={{ scale: 0.98 }}
                 disabled={loading}
-                className="w-full rounded-lg bg-emerald-500 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-emerald-400 disabled:opacity-50"
+                className="w-full rounded-xl bg-[#00B386] py-2.5 text-sm font-semibold text-white transition-colors hover:bg-[#009973] disabled:opacity-50"
               >
                 {loading ? 'Please wait...' : mode === 'login' ? 'Sign In' : 'Create Account'}
               </motion.button>

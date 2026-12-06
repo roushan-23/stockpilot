@@ -125,13 +125,32 @@ export function Hero3DMarketStage({
 
       // Draw inner 3D core glow
       const coreGrad = ctx.createRadialGradient(w / 2, h / 2, 4, w / 2, h / 2, globeR * 1.2)
-      coreGrad.addColorStop(0, 'rgba(0, 179, 134, 0.28)')
-      coreGrad.addColorStop(0.6, 'rgba(37, 99, 235, 0.08)')
+      coreGrad.addColorStop(0, 'rgba(0, 179, 134, 0.34)')
+      coreGrad.addColorStop(0.6, 'rgba(37, 99, 235, 0.12)')
       coreGrad.addColorStop(1, 'rgba(0, 179, 134, 0)')
       ctx.fillStyle = coreGrad
       ctx.beginPath()
       ctx.arc(w / 2, h / 2, globeR * 1.2, 0, Math.PI * 2)
       ctx.fill()
+
+      // Rotating sci-fi HUD targeting reticles around the globe
+      ctx.save()
+      ctx.translate(w / 2, h / 2)
+      ctx.lineWidth = 1.4
+      ctx.strokeStyle = isDark ? 'rgba(0, 245, 184, 0.38)' : 'rgba(0, 179, 134, 0.42)'
+      for (let seg = 0; seg < 4; seg++) {
+        const startA = yaw * 1.1 + seg * (Math.PI / 2)
+        ctx.beginPath()
+        ctx.arc(0, 0, globeR * 1.32, startA, startA + 0.55)
+        ctx.stroke()
+      }
+      ctx.strokeStyle = isDark ? 'rgba(56, 189, 248, 0.32)' : 'rgba(37, 99, 235, 0.32)'
+      ctx.setLineDash([4, 6])
+      ctx.beginPath()
+      ctx.arc(0, 0, globeR * 1.46, -yaw * 0.8, -yaw * 0.8 + Math.PI * 1.4)
+      ctx.stroke()
+      ctx.setLineDash([])
+      ctx.restore()
 
       // Orbiting 3D stock satellites
       const projectedNodes = nodes.map((s, i) => {
@@ -211,7 +230,12 @@ export function Hero3DMarketStage({
   }, [nodes, selectedSymbol])
 
   return (
-    <div className="relative flex w-full flex-col overflow-hidden rounded-2xl border border-[var(--sp-border)] bg-[var(--sp-surface)]/80 shadow-inner backdrop-blur-sm">
+    <div className="relative flex w-full flex-col overflow-hidden rounded-2xl border border-[#00B386]/35 bg-[var(--sp-surface)]/80 shadow-[0_0_28px_-6px_rgba(0,179,134,0.28)] backdrop-blur-md">
+      {/* Sci-Fi Corner Reticles */}
+      <span className="pointer-events-none absolute top-1.5 left-1.5 z-20 h-2.5 w-2.5 border-t-2 border-l-2 border-[#00B386]" />
+      <span className="pointer-events-none absolute top-1.5 right-1.5 z-20 h-2.5 w-2.5 border-t-2 border-r-2 border-[#00B386]" />
+      <span className="pointer-events-none absolute bottom-1.5 left-1.5 z-20 h-2.5 w-2.5 border-b-2 border-l-2 border-[#00B386]" />
+      <span className="pointer-events-none absolute right-1.5 bottom-1.5 z-20 h-2.5 w-2.5 border-r-2 border-b-2 border-[#00B386]" />
       {/* Top Globe HUD */}
       <div className="flex items-center justify-between border-b border-[var(--sp-border)]/70 px-3.5 py-2">
         <div className="flex items-center gap-2">

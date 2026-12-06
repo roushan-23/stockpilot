@@ -247,7 +247,7 @@ export default function App() {
 
         <div className="flex min-w-0 flex-1 flex-col">
           {/* Top Command Bar */}
-          <header className="sticky top-0 z-30 flex h-16 items-center justify-between border-b border-[var(--sp-border)] bg-[var(--sp-surface)]/95 px-4 shadow-2xs backdrop-blur-md sm:px-6">
+          <header className="sticky top-0 z-30 flex h-16 items-center justify-between border-b border-[#00B386]/25 bg-[var(--sp-surface)]/80 px-4 shadow-[0_6px_24px_-8px_rgba(0,179,134,0.22)] backdrop-blur-xl sm:px-6">
             <div className="flex min-w-0 items-center gap-3">
               <button
                 type="button"
@@ -260,9 +260,11 @@ export default function App() {
 
               <div className="min-w-0">
                 <div className="flex items-center gap-1.5 text-xs font-medium text-[var(--sp-text-muted)]">
-                  <span className="hidden sm:inline">{currentHub?.label}</span>
-                  <span className="hidden sm:inline text-[var(--sp-border-strong)]">/</span>
-                  <span className="truncate font-semibold text-[var(--sp-text)]">
+                  <span className="hidden rounded bg-[#00B386]/15 px-1.5 py-0.5 text-[10px] font-bold tracking-wider text-[#00B386] uppercase sm:inline">
+                    HUD // {currentHub?.label}
+                  </span>
+                  <span className="hidden text-[var(--sp-border-strong)] sm:inline">/</span>
+                  <span className="truncate font-bold tracking-tight text-[var(--sp-text)]">
                     {currentModule.label}
                   </span>
                 </div>

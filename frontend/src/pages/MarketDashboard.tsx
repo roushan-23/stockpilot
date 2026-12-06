@@ -299,13 +299,15 @@ export function MarketDashboard({
   return (
     <div className="space-y-6">
       {/* Hero Market Command Center with Central 3D Market Globe */}
-      <div className="atelier-panel relative overflow-hidden rounded-2xl bg-gradient-to-br from-[#00B386]/[0.07] via-[var(--sp-surface)] to-[#2563EB]/[0.05] p-5 sm:p-6">
+      <div className="atelier-panel relative overflow-hidden rounded-2xl bg-gradient-to-br from-[#00B386]/[0.12] via-[var(--sp-surface)] to-[#2563EB]/[0.10] p-5 sm:p-6">
+        <span className="pointer-events-none absolute top-2 right-2 h-3 w-3 border-t-2 border-r-2 border-[#00B386]/70" />
+        <span className="pointer-events-none absolute bottom-2 left-2 h-3 w-3 border-b-2 border-l-2 border-[#38BDF8]/70" />
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-12 lg:items-center">
           <div className="space-y-4 lg:col-span-6">
-            <div className="flex flex-wrap items-center gap-2.5">
-              <span className="inline-flex items-center gap-1.5 rounded-full bg-[#00B386]/12 px-2.5 py-1 text-[11px] font-bold tracking-wide text-[#00B386] uppercase">
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-[#00B386]/15 px-2.5 py-1 text-[11px] font-bold tracking-wider text-[#00B386] uppercase ring-1 ring-[#00B386]/35">
                 <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-[#00B386]" />
-                NSE · BSE (Yahoo Feed)
+                COCKPIT ONLINE · NSE/BSE
               </span>
               {overview && (
                 <span
@@ -332,12 +334,41 @@ export function MarketDashboard({
             </div>
 
             <div>
-              <h1 className="font-display text-2xl font-bold tracking-tight text-[var(--sp-text)] sm:text-3xl">
+              <span className="text-[10px] font-bold tracking-[0.22em] text-[#00B386] uppercase">
+                Command Deck // Mission Control
+              </span>
+              <h1 className="font-display mt-0.5 text-2xl font-bold tracking-tight text-[var(--sp-text)] sm:text-3xl">
                 Alpha Equity <span className="text-[#00B386]">3D Terminal</span>
               </h1>
               <p className="mt-1 text-xs leading-relaxed text-[var(--sp-text-muted)] sm:text-sm">
-                Real-time Indian equity intelligence, interactive 3D market orbit, and simulated paper execution.
+                Interactive 3D holographic equity orbit, market telemetry, and simulated paper execution.
               </p>
+            </div>
+
+            {/* Real-Data Game HUD Telemetry Strip */}
+            <div className="grid grid-cols-3 gap-2 text-[11px] font-mono-num">
+              <div className="rounded-xl border border-[#00B386]/25 bg-[var(--sp-surface-muted)]/85 px-2.5 py-2">
+                <div className="text-[9px] font-bold tracking-wider text-[var(--sp-text-muted)] uppercase">
+                  Radar Nodes
+                </div>
+                <div className="mt-0.5 text-sm font-bold text-[var(--sp-text)]">{stocks.length}</div>
+              </div>
+              <div className="rounded-xl border border-[#00B386]/25 bg-[var(--sp-surface-muted)]/85 px-2.5 py-2">
+                <div className="text-[9px] font-bold tracking-wider text-[var(--sp-text-muted)] uppercase">
+                  Advancers
+                </div>
+                <div className="mt-0.5 text-sm font-bold text-[#00B386]">▲ {advancers}</div>
+              </div>
+              <div className="rounded-xl border border-[#2563EB]/25 bg-[var(--sp-surface-muted)]/85 px-2.5 py-2">
+                <div className="text-[9px] font-bold tracking-wider text-[var(--sp-text-muted)] uppercase">
+                  {user ? 'Virtual Cash' : 'Sandbox'}
+                </div>
+                <div className="mt-0.5 truncate text-sm font-bold text-[#00B386]">
+                  {cashBalance !== null
+                    ? `₹${cashBalance.toLocaleString('en-IN', { maximumFractionDigits: 0 })}`
+                    : '₹1,00,000'}
+                </div>
+              </div>
             </div>
 
             {/* NIFTY 50 & SENSEX Quick Snapshot Pills */}

@@ -1,15 +1,10 @@
 import { useEffect, useRef } from 'react'
 
-interface DepthOrb {
+interface StarParticle {
   x: number
   y: number
   z: number
-  vx: number
-  vy: number
-  vz: number
-  r: number
-  hue: 'mint' | 'blue' | 'coral'
-  alpha: number
+  color: 'mint' | 'cyan' | 'coral'
 }
 
 export function Cinematic3DBackdrop() {
@@ -35,17 +30,12 @@ export function Cinematic3DBackdrop() {
     let rafId = 0
     let t = 0
 
-    // Seed 3D floating orbs in [-1..1] normalized space + Z depth [0.15..1.5]
-    const orbs: DepthOrb[] = Array.from({ length: 34 }, (_, i) => ({
-      x: ((Math.sin(i * 12.9898) * 43758.5453) % 1) * 2 - 1,
-      y: ((Math.cos(i * 78.233) * 19341.123) % 1) * 2 - 1,
-      z: 0.25 + ((i * 0.037) % 1.25),
-      vx: (((i % 5) - 2) * 0.00025),
-      vy: (((i % 3) - 1) * 0.00022),
-      vz: 0.0014 + (i % 4) * 0.00035,
-      r: i % 6 === 0 ? 58 : 8 + (i % 5) * 6,
-      hue: i % 3 === 0 ? 'mint' : i % 3 === 1 ? 'blue' : 'coral',
-      alpha: i % 6 === 0 ? 0.22 : 0.48,
+    // Seed warp-speed 3D particles
+    const stars: StarParticle[] = Array.from({ length: 72 }, (_, i) => ({
+      x: (((Math.sin(i * 45.164) * 43758.5453) % 1) * 2 - 1) * 1.4,
+      y: (((Math.cos(i * 91.732) * 19341.123) % 1) * 2 - 1) * 1.1,
+      z: 0.1 + (i / 72) * 1.8,
+      color: i % 3 === 0 ? 'mint' : i % 3 === 1 ? 'cyan' : 'coral',
     }))
 
     const render = () => {
@@ -60,68 +50,94 @@ export function Cinematic3DBackdrop() {
 
       const isDark = document.documentElement.getAttribute('data-theme') === 'dark'
 
-      // Smooth pointer parallax interpolation
-      mouseRef.current.nx += (mouseRef.current.tx - mouseRef.current.nx) * 0.05
-      mouseRef.current.ny += (mouseRef.current.ty - mouseRef.current.ny) * 0.05
+      // Smooth cockpit camera parallax
+      mouseRef.current.nx += (mouseRef.current.tx - mouseRef.current.nx) * 0.06
+      mouseRef.current.ny += (mouseRef.current.ty - mouseRef.current.ny) * 0.06
       const px = mouseRef.current.nx
       const py = mouseRef.current.ny
 
-      // Base sky / studio atmospheric gradient
-      const bgGrad = ctx.createLinearGradient(0, 0, w, h)
+      // Atmospheric background sky
+      const bg = ctx.createLinearGradient(0, 0, 0, h)
       if (isDark) {
-        bgGrad.addColorStop(0, '#070b14')
-        bgGrad.addColorStop(0.5, '#0b1324')
-        bgGrad.addColorStop(1, '#09141d')
+        bg.addColorStop(0, '#040814')
+        bg.addColorStop(0.55, '#09152b')
+        bg.addColorStop(1, '#050b18')
       } else {
-        bgGrad.addColorStop(0, '#d5e4f8')
-        bgGrad.addColorStop(0.5, '#e2f4ef')
-        bgGrad.addColorStop(1, '#d8e3f7')
+        bg.addColorStop(0, '#d8e9ff')
+        bg.addColorStop(0.54, '#e6f9f4')
+        bg.addColorStop(1, '#cde0fa')
       }
-      ctx.fillStyle = bgGrad
+      ctx.fillStyle = bg
       ctx.fillRect(0, 0, w, h)
 
-      // Volumetric animated 3D aurora glows
-      const glow1X = w * (0.2 + Math.sin(t * 0.35) * 0.08 - px * 0.04)
-      const glow1Y = h * (0.18 + Math.cos(t * 0.28) * 0.06 - py * 0.04)
-      const g1 = ctx.createRadialGradient(glow1X, glow1Y, 10, glow1X, glow1Y, Math.max(w, h) * 0.46)
-      g1.addColorStop(0, isDark ? 'rgba(0, 179, 134, 0.22)' : 'rgba(0, 179, 134, 0.26)')
-      g1.addColorStop(1, 'rgba(0, 179, 134, 0)')
-      ctx.fillStyle = g1
-      ctx.fillRect(0, 0, w, h)
+      const horizonY = h * 0.56 - py * 26
+      const vanishX = w * 0.5 - px * 55
 
-      const glow2X = w * (0.82 + Math.cos(t * 0.31) * 0.07 + px * 0.05)
-      const glow2Y = h * (0.24 + Math.sin(t * 0.25) * 0.07 + py * 0.04)
-      const g2 = ctx.createRadialGradient(glow2X, glow2Y, 10, glow2X, glow2Y, Math.max(w, h) * 0.44)
-      g2.addColorStop(0, isDark ? 'rgba(37, 99, 235, 0.22)' : 'rgba(37, 99, 235, 0.22)')
-      g2.addColorStop(1, 'rgba(37, 99, 235, 0)')
-      ctx.fillStyle = g2
-      ctx.fillRect(0, 0, w, h)
+      // Glowing Cyber Sun / Core Portal at the Horizon
+      const sunR = Math.min(w, h) * 0.22
+      const sunGrad = ctx.createRadialGradient(vanishX, horizonY, 4, vanishX, horizonY, sunR * 1.9)
+      sunGrad.addColorStop(0, isDark ? 'rgba(0, 245, 184, 0.36)' : 'rgba(0, 179, 134, 0.34)')
+      sunGrad.addColorStop(0.45, isDark ? 'rgba(56, 189, 248, 0.18)' : 'rgba(37, 99, 235, 0.20)')
+      sunGrad.addColorStop(1, 'rgba(0, 0, 0, 0)')
+      ctx.fillStyle = sunGrad
+      ctx.beginPath()
+      ctx.arc(vanishX, horizonY, sunR * 1.9, 0, Math.PI * 2)
+      ctx.fill()
 
-      // Receding 3D Perspective Floor Grid (animated forward motion)
-      const horizonY = h * 0.62 - py * 18
-      const vanishX = w * 0.5 - px * 35
+      // Rotating wireframe horizon rings (sci-fi portal)
+      ctx.save()
+      ctx.translate(vanishX, horizonY)
+      ctx.strokeStyle = isDark ? 'rgba(0, 245, 184, 0.22)' : 'rgba(0, 179, 134, 0.24)'
+      ctx.lineWidth = 1.25
+      ctx.setLineDash([12, 10])
+      ctx.rotate(t * 0.18)
+      ctx.beginPath()
+      ctx.arc(0, 0, sunR * 0.85, 0, Math.PI * 2)
+      ctx.stroke()
+      ctx.rotate(-t * 0.32)
+      ctx.strokeStyle = isDark ? 'rgba(56, 189, 248, 0.18)' : 'rgba(37, 99, 235, 0.20)'
+      ctx.beginPath()
+      ctx.arc(0, 0, sunR * 1.15, 0, Math.PI * 2)
+      ctx.stroke()
+      ctx.restore()
+
+      // Synthwave / Arcade 3D Perspective Grid Floor
       ctx.save()
       ctx.beginPath()
       ctx.rect(0, horizonY, w, h - horizonY)
       ctx.clip()
 
-      ctx.strokeStyle = isDark ? 'rgba(0, 179, 134, 0.14)' : 'rgba(37, 99, 235, 0.12)'
-      ctx.lineWidth = 1
+      // Horizon glow band
+      const floorGlow = ctx.createLinearGradient(0, horizonY, 0, h)
+      floorGlow.addColorStop(0, isDark ? 'rgba(0, 245, 184, 0.18)' : 'rgba(0, 179, 134, 0.14)')
+      floorGlow.addColorStop(0.35, 'rgba(37, 99, 235, 0.04)')
+      floorGlow.addColorStop(1, 'rgba(0, 0, 0, 0)')
+      ctx.fillStyle = floorGlow
+      ctx.fillRect(0, horizonY, w, h - horizonY)
 
-      // Vertical receding perspective rays
-      for (let i = -14; i <= 14; i++) {
+      // Receding perspective laser lines
+      ctx.lineWidth = 1.2
+      for (let i = -18; i <= 18; i++) {
+        ctx.strokeStyle =
+          Math.abs(i) % 3 === 0
+            ? isDark
+              ? 'rgba(0, 245, 184, 0.26)'
+              : 'rgba(0, 179, 134, 0.24)'
+            : isDark
+              ? 'rgba(56, 189, 248, 0.14)'
+              : 'rgba(37, 99, 235, 0.12)'
         ctx.beginPath()
-        ctx.moveTo(vanishX + i * 24, horizonY)
-        ctx.lineTo(vanishX + i * 195, h + 40)
+        ctx.moveTo(vanishX + i * 18, horizonY)
+        ctx.lineTo(vanishX + i * 210, h + 60)
         ctx.stroke()
       }
 
-      // Horizontal depth lines scrolling forward
-      const speed = reducedMotion ? 0 : (t * 0.38) % 1
-      for (let r = 0; r < 14; r++) {
-        const norm = (r + speed) / 14
-        const y = horizonY + Math.pow(norm, 2.35) * (h - horizonY + 30)
-        ctx.globalAlpha = Math.min(0.85, norm * 0.9)
+      // Fast-scrolling horizontal laser grid waves
+      const speed = reducedMotion ? 0 : (t * 0.85) % 1
+      for (let r = 0; r < 16; r++) {
+        const norm = (r + speed) / 16
+        const y = horizonY + Math.pow(norm, 2.4) * (h - horizonY + 40)
+        ctx.strokeStyle = isDark ? `rgba(0, 245, 184, ${0.06 + norm * 0.28})` : `rgba(37, 99, 235, ${0.05 + norm * 0.22})`
         ctx.beginPath()
         ctx.moveTo(0, y)
         ctx.lineTo(w, y)
@@ -129,51 +145,63 @@ export function Cinematic3DBackdrop() {
       }
       ctx.restore()
 
-      // Sort & render 3D floating spheres / bokeh orbs
-      const palette = {
-        mint: isDark ? [0, 212, 160] : [0, 179, 134],
-        blue: isDark ? [59, 130, 246] : [37, 99, 235],
-        coral: isDark ? [244, 113, 85] : [235, 91, 60],
+      // Low-poly 3D wireframe peaks flanking the horizon
+      ctx.save()
+      ctx.strokeStyle = isDark ? 'rgba(56, 189, 248, 0.25)' : 'rgba(37, 99, 235, 0.22)'
+      ctx.fillStyle = isDark ? 'rgba(9, 20, 42, 0.55)' : 'rgba(210, 228, 252, 0.45)'
+      ctx.lineWidth = 1.2
+      ctx.beginPath()
+      ctx.moveTo(0, horizonY)
+      const peaks = [0.06, 0.14, 0.23, 0.34, 0.44, 0.56, 0.68, 0.78, 0.88, 0.96]
+      const heights = [48, 92, 38, 66, 22, 20, 62, 102, 44, 72]
+      for (let i = 0; i < peaks.length; i++) {
+        const peakX = peaks[i] * w - px * 16
+        const peakY = horizonY - heights[i] - Math.sin(t * 0.8 + i) * 3
+        ctx.lineTo(peakX, peakY)
+      }
+      ctx.lineTo(w, horizonY)
+      ctx.closePath()
+      ctx.fill()
+      ctx.stroke()
+      ctx.restore()
+
+      // 3D Warp-speed particles flying past the camera
+      const colors = {
+        mint: isDark ? '0, 245, 184' : '0, 179, 134',
+        cyan: isDark ? '56, 189, 248' : '37, 99, 235',
+        coral: isDark ? '255, 107, 74' : '235, 91, 60',
       }
 
-      for (const orb of orbs) {
+      for (const s of stars) {
+        const prevZ = s.z
         if (!reducedMotion) {
-          orb.x += orb.vx
-          orb.y += orb.vy
-          orb.z -= orb.vz
-          if (orb.z <= 0.14) {
-            orb.z = 1.5
-            orb.x = ((Math.sin(t * 7 + orb.r) * 1.3) % 1.4) - 0.7
-            orb.y = ((Math.cos(t * 5 + orb.r) * 1.3) % 1.4) - 0.7
+          s.z -= 0.0085
+          if (s.z <= 0.08) {
+            s.z = 1.9
+            s.x = (((Math.sin(t * 17 + s.y * 50) * 1.4) % 1.4) - 0.7) * 2
+            s.y = (((Math.cos(t * 13 + s.x * 50) * 1.1) % 1.1) - 0.55) * 2
           }
-          if (orb.x > 1.3 || orb.x < -1.3) orb.vx *= -1
-          if (orb.y > 1.3 || orb.y < -1.3) orb.vy *= -1
         }
+        const k1 = 1 / s.z
+        const k0 = 1 / prevZ
+        const x1 = vanishX + (s.x - px * 0.25) * w * 0.48 * k1
+        const y1 = horizonY * 0.88 + (s.y - py * 0.22) * h * 0.45 * k1
+        const x0 = vanishX + (s.x - px * 0.25) * w * 0.48 * k0
+        const y0 = horizonY * 0.88 + (s.y - py * 0.22) * h * 0.45 * k0
 
-        const scale = 1 / orb.z
-        const sx = w * 0.5 + (orb.x - px * 0.14) * w * 0.45 * scale
-        const sy = h * 0.46 + (orb.y - py * 0.12) * h * 0.42 * scale
-        const radius = Math.max(2, orb.r * scale * 0.55)
-        if (sx < -radius || sx > w + radius || sy < -radius || sy > h + radius) continue
-
-        const [rC, gC, bC] = palette[orb.hue]
-        const depthFade = Math.max(0.08, Math.min(0.7, (1.55 - orb.z) * orb.alpha))
-
-        const grad = ctx.createRadialGradient(
-          sx - radius * 0.28,
-          sy - radius * 0.28,
-          radius * 0.08,
-          sx,
-          sy,
-          radius,
-        )
-        grad.addColorStop(0, `rgba(255, 255, 255, ${depthFade * 0.95})`)
-        grad.addColorStop(0.35, `rgba(${rC}, ${gC}, ${bC}, ${depthFade})`)
-        grad.addColorStop(1, `rgba(${rC}, ${gC}, ${bC}, 0)`)
-
-        ctx.fillStyle = grad
+        if (x1 < -50 || x1 > w + 50 || y1 < -50 || y1 > h + 50) continue
+        const alpha = Math.max(0.15, Math.min(0.85, (1.9 - s.z) * 0.55))
+        ctx.strokeStyle = `rgba(${colors[s.color]}, ${alpha})`
+        ctx.lineWidth = Math.max(1.2, (1.9 - s.z) * 2.1)
         ctx.beginPath()
-        ctx.arc(sx, sy, radius, 0, Math.PI * 2)
+        ctx.moveTo(x0, y0)
+        ctx.lineTo(x1, y1)
+        ctx.stroke()
+
+        // Glowing particle head
+        ctx.fillStyle = `rgba(${colors[s.color]}, ${Math.min(1, alpha + 0.2)})`
+        ctx.beginPath()
+        ctx.arc(x1, y1, Math.max(1.3, (1.9 - s.z) * 1.4), 0, Math.PI * 2)
         ctx.fill()
       }
 

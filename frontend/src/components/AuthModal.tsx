@@ -1,7 +1,7 @@
 import { AnimatePresence, motion } from 'framer-motion'
 import { Lock, Mail, User, X } from 'lucide-react'
 import { useState, type FormEvent } from 'react'
-import { loginUser, registerUser } from '../services/api'
+import { loginDemoUser, loginUser, registerUser } from '../services/api'
 import type { UserProfile } from '../types/analysis'
 
 interface AuthModalProps {
@@ -41,12 +41,7 @@ export function AuthModal({ open, onClose, onSuccess }: AuthModalProps) {
     setLoading(true)
     setError(null)
     try {
-      let res
-      try {
-        res = await loginUser('demo@stockpilot.in', 'Demo@1234')
-      } catch {
-        res = await registerUser('demo@stockpilot.in', 'Demo Investor', 'Demo@1234')
-      }
+      const res = await loginDemoUser()
       localStorage.setItem('stockpilot_token', res.access_token)
       onSuccess(res.user, res.access_token)
       onClose()

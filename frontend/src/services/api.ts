@@ -106,6 +106,12 @@ export function loginUser(email: string, password: string): Promise<TokenRespons
   })
 }
 
+export function loginDemoUser(): Promise<TokenResponse> {
+  return fetchJson<TokenResponse>(`${API_BASE}/auth/demo`, {
+    method: 'POST',
+  })
+}
+
 export function getCurrentUser(): Promise<UserProfile> {
   return fetchJson<UserProfile>(`${API_BASE}/auth/me`)
 }

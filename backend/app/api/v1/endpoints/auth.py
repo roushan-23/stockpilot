@@ -1,5 +1,7 @@
 """Authentication endpoints: register, login, and current user profile."""
 
+import secrets
+
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.orm import Session
 
@@ -63,3 +65,28 @@ def login_user(payload: UserLoginRequest, db: Session = Depends(get_db)) -> Toke
 def read_current_user(current_user: User = Depends(get_current_user)) -> UserResponse:
     """Return the currently authenticated user's profile."""
     return UserResponse.model_validate(current_user)
+
+
+@router.post("/demo", response_model=TokenResponse)
+def login_demo_user(db: Session = Depends(get_db)) -> TokenResponse:
+    """Issue a scoped JWT for the isolated public Demo Investor sandbox account."""
+    demo_email = "demo@stockpilot.app"
+    user = db.query(User).filter(User.email == demo_email).first()
+    if not user:
+        user = User(
+            email=demo_email,
+            full_name="Demo Investor",
+            hashed_password=hash_password(secrets.token_urlsafe(32)),
+            role="demo",
+            is_active=True,
+            virtual_cash_balance=100000.00,
+        )
+        db.add(user)
+        db.commit()
+        db.refresh(user)
+
+    token = create_access_token(
+        subject=str(user.id),
+        extra_claims={"role": "demo", "is_demo": True},
+    )
+    return TokenResponse(access_token=token, user=UserResponse.model_validate(user))

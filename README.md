@@ -85,13 +85,11 @@ The **AI Stock Analyst** ([AIAnalyst.tsx](frontend/src/pages/AIAnalyst.tsx) + [a
 
 ---
 
-## Demo Investor Account (1-Click Investing)
+## Demo Investor Sandbox (1-Click Isolated Mode)
 
-Test paper trading, watchlists, price alerts, and portfolio tracking immediately with **₹1,00,000** virtual capital:
+Test paper trading, watchlists, price alerts, and portfolio tracking immediately with **₹1,00,000** virtual capital in an isolated sandbox account:
 
-- **1-Click UI Login**: Click **`Sign In`** → **`Continue with Demo Investor Account (₹1,00,000)`**
-- **Email**: `demo@stockpilot.in`
-- **Password**: `Demo@1234`
+- **1-Click UI Login**: Click **`Sign In`** → **`Continue with Demo Investor Account (₹1,00,000)`** (`POST /api/v1/auth/demo` issues a scoped demo JWT without exposing real user data or requiring hardcoded client credentials).
 
 ---
 

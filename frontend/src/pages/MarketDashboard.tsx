@@ -23,6 +23,8 @@ import {
 } from '../services/api'
 import type { UserProfile } from '../types/analysis'
 import type { MarketOverviewResponse, StockHistoryResponse, Timeframe } from '../types/market'
+import type { VirtualSummaryResponse } from '../types/phase4'
+import type { WatchlistItemView } from '../types/phase6'
 
 interface MarketDashboardProps {
   user?: UserProfile | null
@@ -60,6 +62,9 @@ export function MarketDashboard({
   const [investAmount, setInvestAmount] = useState<string>('10000')
   const [orderQty, setOrderQty] = useState<string>('5')
   const [cashBalance, setCashBalance] = useState<number | null>(null)
+  const [virtualSummary, setVirtualSummary] = useState<VirtualSummaryResponse | null>(null)
+  const [watchlistItems, setWatchlistItems] = useState<WatchlistItemView[]>([])
+  const [confirmingOrder, setConfirmingOrder] = useState<boolean>(false)
   const [tradeStatus, setTradeStatus] = useState<{ ok: boolean; msg: string } | null>(null)
   const [submittingTrade, setSubmittingTrade] = useState<boolean>(false)
   const [watchedSymbols, setWatchedSymbols] = useState<Set<string>>(new Set())
@@ -73,14 +78,22 @@ export function MarketDashboard({
   useEffect(() => {
     if (!user) {
       setWatchedSymbols(new Set())
+      setWatchlistItems([])
       setCashBalance(null)
+      setVirtualSummary(null)
       return
     }
     void getWatchlist()
-      .then((items) => setWatchedSymbols(new Set(items.map((w) => w.symbol))))
+      .then((items) => {
+        setWatchlistItems(items)
+        setWatchedSymbols(new Set(items.map((w) => w.symbol)))
+      })
       .catch(() => {})
     void getVirtualSummary()
-      .then((sum) => setCashBalance(sum.cash_balance))
+      .then((sum) => {
+        setVirtualSummary(sum)
+        setCashBalance(sum.cash_balance)
+      })
       .catch(() => {})
   }, [user])
 
@@ -93,6 +106,7 @@ export function MarketDashboard({
       const updated = watchedSymbols.has(sym)
         ? await removeFromWatchlist(sym)
         : await addToWatchlist(sym)
+      setWatchlistItems(updated)
       setWatchedSymbols(new Set(updated.map((w) => w.symbol)))
     } catch {
       // ignore transient error
@@ -129,7 +143,9 @@ export function MarketDashboard({
     setTradeStatus(null)
     try {
       const updated = await submitVirtualTrade(tradeSym, orderSide, qty)
+      setVirtualSummary(updated)
       setCashBalance(updated.cash_balance)
+      setConfirmingOrder(false)
       setTradeStatus({
         ok: true,
         msg: `${orderSide} ${qty} × ${tradeSym.replace('.NS', '')} (₹${(qty * activeStockPrice).toLocaleString('en-IN', { maximumFractionDigits: 0 })}) executed`,
@@ -753,24 +769,60 @@ export function MarketDashboard({
                       )}
                     </div>
 
-                    <button
-                      type="button"
-                      disabled={submittingTrade || effectiveOrderQty < 1}
-                      onClick={() => void handlePlacePaperOrder()}
-                      className={`flex w-full items-center justify-center gap-2 rounded-xl py-2.5 text-sm font-bold text-white shadow-sm transition-colors disabled:opacity-50 ${
-                        orderSide === 'BUY'
-                          ? 'bg-[#00B386] hover:bg-[#009973]'
-                          : 'bg-rose-600 hover:bg-rose-700'
-                      }`}
-                    >
-                      {user
-                        ? submittingTrade
-                          ? 'Placing...'
-                          : orderSide === 'BUY'
+                    {confirmingOrder && user ? (
+                      <div className="space-y-2 rounded-xl border border-amber-400/50 bg-amber-400/10 p-3">
+                        <div className="text-[11px] font-bold text-[var(--sp-text)]">
+                          Confirm Virtual {orderSide} · {effectiveOrderQty} ×{' '}
+                          {selectedSymbol.replace('.NS', '')}
+                        </div>
+                        <div className="text-[10px] text-[var(--sp-text-muted)]">
+                          Est. ₹{(effectiveOrderQty * activeStockPrice).toLocaleString('en-IN', { maximumFractionDigits: 2 })} · Simulated paper order (no real money)
+                        </div>
+                        <div className="grid grid-cols-2 gap-2">
+                          <button
+                            type="button"
+                            disabled={submittingTrade}
+                            onClick={() => void handlePlacePaperOrder()}
+                            className={`rounded-lg py-1.5 text-xs font-bold text-white ${
+                              orderSide === 'BUY' ? 'bg-[#00B386] hover:bg-[#009973]' : 'bg-rose-600 hover:bg-rose-700'
+                            }`}
+                          >
+                            {submittingTrade ? 'Executing...' : `Confirm ${orderSide}`}
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => setConfirmingOrder(false)}
+                            className="rounded-lg border border-[var(--sp-border)] bg-[var(--sp-surface)] py-1.5 text-xs font-semibold text-[var(--sp-text-secondary)]"
+                          >
+                            Cancel
+                          </button>
+                        </div>
+                      </div>
+                    ) : (
+                      <button
+                        type="button"
+                        disabled={submittingTrade || effectiveOrderQty < 1}
+                        onClick={() => {
+                          if (!user) {
+                            onOpenAuth?.()
+                            return
+                          }
+                          setTradeStatus(null)
+                          setConfirmingOrder(true)
+                        }}
+                        className={`flex w-full items-center justify-center gap-2 rounded-xl py-2.5 text-sm font-bold text-white shadow-sm transition-colors disabled:opacity-50 ${
+                          orderSide === 'BUY'
+                            ? 'bg-[#00B386] hover:bg-[#009973]'
+                            : 'bg-rose-600 hover:bg-rose-700'
+                        }`}
+                      >
+                        {user
+                          ? orderSide === 'BUY'
                             ? `Invest ₹${(effectiveOrderQty * activeStockPrice).toLocaleString('en-IN', { maximumFractionDigits: 0 })} (${effectiveOrderQty} sh)`
                             : `Sell ${effectiveOrderQty} Shares`
-                        : `Sign In to Invest`}
-                    </button>
+                          : `Sign In to Invest`}
+                      </button>
+                    )}
 
                     {tradeStatus && (
                       <div
@@ -912,6 +964,100 @@ export function MarketDashboard({
             </motion.div>
             </div>
           </div>
+
+          {/* Portfolio & Watchlist Summary (when signed in) */}
+          {user && virtualSummary && (
+            <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
+              <div className="atelier-panel rounded-2xl p-5">
+                <div className="flex items-center justify-between border-b border-[var(--sp-border)] pb-3">
+                  <div>
+                    <span className="text-[11px] font-semibold tracking-wider text-[#00B386] uppercase">
+                      Virtual Paper Portfolio
+                    </span>
+                    <h3 className="text-base font-bold text-[var(--sp-text)]">Account Summary</h3>
+                  </div>
+                  {onNavigate && (
+                    <button
+                      type="button"
+                      onClick={() => onNavigate('virtual')}
+                      className="text-xs font-semibold text-[#00B386] hover:underline"
+                    >
+                      Virtual Desk →
+                    </button>
+                  )}
+                </div>
+                <div className="mt-4 grid grid-cols-3 gap-3 text-xs font-mono-num">
+                  <div className="rounded-xl border border-[var(--sp-border)] bg-[var(--sp-surface-muted)] p-3">
+                    <div className="text-[10px] text-[var(--sp-text-muted)]">Total Equity</div>
+                    <div className="mt-1 text-sm font-bold text-[var(--sp-text)]">
+                      ₹{virtualSummary.total_equity.toLocaleString('en-IN', { maximumFractionDigits: 0 })}
+                    </div>
+                  </div>
+                  <div className="rounded-xl border border-[var(--sp-border)] bg-[var(--sp-surface-muted)] p-3">
+                    <div className="text-[10px] text-[var(--sp-text-muted)]">Available Cash</div>
+                    <div className="mt-1 text-sm font-bold text-[#00B386]">
+                      ₹{virtualSummary.cash_balance.toLocaleString('en-IN', { maximumFractionDigits: 0 })}
+                    </div>
+                  </div>
+                  <div className="rounded-xl border border-[var(--sp-border)] bg-[var(--sp-surface-muted)] p-3">
+                    <div className="text-[10px] text-[var(--sp-text-muted)]">Positions</div>
+                    <div className="mt-1 text-sm font-bold text-[var(--sp-text)]">
+                      {virtualSummary.holdings.length}
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <div className="atelier-panel rounded-2xl p-5">
+                <div className="flex items-center justify-between border-b border-[var(--sp-border)] pb-3">
+                  <div>
+                    <span className="text-[11px] font-semibold tracking-wider text-[#00B386] uppercase">
+                      Saved Watchlist
+                    </span>
+                    <h3 className="text-base font-bold text-[var(--sp-text)]">
+                      Tracked Stocks ({watchlistItems.length})
+                    </h3>
+                  </div>
+                  {onNavigate && (
+                    <button
+                      type="button"
+                      onClick={() => onNavigate('watchlist')}
+                      className="text-xs font-semibold text-[#00B386] hover:underline"
+                    >
+                      Manage Alerts →
+                    </button>
+                  )}
+                </div>
+                {watchlistItems.length === 0 ? (
+                  <p className="mt-4 text-xs text-[var(--sp-text-muted)]">
+                    Click the Star icon in Quick Desk to track your favorite NSE stocks here.
+                  </p>
+                ) : (
+                  <div className="mt-3 flex flex-wrap gap-2">
+                    {watchlistItems.slice(0, 6).map((w) => {
+                      const pos = w.change_percent >= 0
+                      return (
+                        <button
+                          key={w.symbol}
+                          type="button"
+                          onClick={() => setSelectedSymbol(w.symbol)}
+                          className="inline-flex items-center gap-2 rounded-xl border border-[var(--sp-border)] bg-[var(--sp-surface-muted)] px-3 py-1.5 text-xs font-mono-num hover:border-[#00B386]/50"
+                        >
+                          <span className="font-bold text-[var(--sp-text)]">
+                            {w.symbol.replace('.NS', '')}
+                          </span>
+                          <span className={pos ? 'text-[#00B386]' : 'text-[#EB5B3C]'}>
+                            {pos ? '+' : ''}
+                            {w.change_percent.toFixed(2)}%
+                          </span>
+                        </button>
+                      )
+                    })}
+                  </div>
+                )}
+              </div>
+            </div>
+          )}
 
           {/* Gainers & Losers */}
           <motion.div

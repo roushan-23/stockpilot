@@ -168,7 +168,7 @@ export function WorkspaceSidebar({
     <>
       {/* Desktop Sticky Sidebar */}
       <aside
-        className={`hidden shrink-0 border-r border-[var(--sp-border)] bg-[var(--sp-surface)] transition-all duration-200 lg:sticky lg:top-0 lg:block lg:h-screen ${
+        className={`hidden shrink-0 border-r border-[var(--sp-border)] bg-[var(--sp-surface)] backdrop-blur-xl transition-all duration-200 lg:sticky lg:top-0 lg:block lg:h-screen ${
           collapsed ? 'w-[72px]' : 'w-[244px]'
         }`}
       >

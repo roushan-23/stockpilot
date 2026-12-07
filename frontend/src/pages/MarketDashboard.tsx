@@ -300,14 +300,36 @@ export function MarketDashboard({
   return (
     <div className="space-y-6">
       {/* Hero Market Command Center with Central 3D Market Globe */}
-      <div className="atelier-panel relative overflow-hidden rounded-2xl bg-gradient-to-br from-[#00B386]/[0.12] via-[var(--sp-surface)] to-[#2563EB]/[0.10] p-5 sm:p-6">
-        <span className="pointer-events-none absolute top-2 right-2 h-3 w-3 border-t-2 border-r-2 border-[#00B386]/70" />
-        <span className="pointer-events-none absolute bottom-2 left-2 h-3 w-3 border-b-2 border-l-2 border-[#38BDF8]/70" />
+      <div
+        className="atelier-panel relative overflow-hidden rounded-2xl p-5 sm:p-6"
+        style={{
+          backgroundImage:
+            'linear-gradient(135deg, color-mix(in srgb, var(--sp-ui) 14%, transparent), var(--sp-surface), color-mix(in srgb, var(--sp-ui-2) 12%, transparent))',
+        }}
+      >
+        <span
+          className="pointer-events-none absolute top-2 right-2 h-3 w-3 border-t-2 border-r-2"
+          style={{ borderColor: 'var(--sp-ui)' }}
+        />
+        <span
+          className="pointer-events-none absolute bottom-2 left-2 h-3 w-3 border-b-2 border-l-2"
+          style={{ borderColor: 'var(--sp-ui-2)' }}
+        />
         <div className="grid grid-cols-1 gap-6 md:grid-cols-12 md:items-center">
           <div className="space-y-4 md:col-span-5">
             <div className="flex flex-wrap items-center gap-2">
-              <span className="inline-flex items-center gap-1.5 rounded-full bg-[#00B386]/15 px-2.5 py-1 text-[11px] font-bold tracking-wider text-[#00B386] uppercase ring-1 ring-[#00B386]/35">
-                <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-[#00B386]" />
+              <span
+                className="inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-bold tracking-wider uppercase"
+                style={{
+                  backgroundColor: 'var(--sp-ui-soft)',
+                  color: 'var(--sp-ui)',
+                  border: '1px solid color-mix(in srgb, var(--sp-ui) 40%, transparent)',
+                }}
+              >
+                <span
+                  className="h-1.5 w-1.5 animate-pulse rounded-full"
+                  style={{ backgroundColor: 'var(--sp-ui)' }}
+                />
                 COCKPIT ONLINE · NSE/BSE
               </span>
               {overview && (
@@ -335,11 +357,14 @@ export function MarketDashboard({
             </div>
 
             <div>
-              <span className="text-[10px] font-bold tracking-[0.22em] text-[#00B386] uppercase">
+              <span
+                className="text-[10px] font-bold tracking-[0.22em] uppercase"
+                style={{ color: 'var(--sp-ui)' }}
+              >
                 Command Deck // Mission Control
               </span>
               <h1 className="font-display mt-0.5 text-2xl font-bold tracking-tight text-[var(--sp-text)] sm:text-3xl">
-                Alpha Equity <span className="text-[#00B386]">3D Terminal</span>
+                Alpha Equity <span style={{ color: 'var(--sp-ui)' }}>3D Terminal</span>
               </h1>
               <p className="mt-1 text-xs leading-relaxed text-[var(--sp-text-muted)] sm:text-sm">
                 Interactive 3D holographic equity orbit, market telemetry, and simulated paper execution.

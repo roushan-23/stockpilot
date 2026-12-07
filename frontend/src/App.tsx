@@ -100,6 +100,10 @@ export default function App() {
     const saved = localStorage.getItem('stockpilot_theme')
     return saved === 'light' ? 'light' : 'dark'
   })
+  const [uiColor, setUiColor] = useState<'violet' | 'cyan' | 'gold' | 'emerald'>(() => {
+    const saved = localStorage.getItem('stockpilot_ui_color')
+    return saved === 'cyan' || saved === 'gold' || saved === 'emerald' ? saved : 'violet'
+  })
   const [sfxEnabled, setSfxEnabled] = useState<boolean>(true)
 
   const setActiveTab = (tabId: string) => {
@@ -125,6 +129,11 @@ export default function App() {
     document.documentElement.setAttribute('data-theme', theme)
     localStorage.setItem('stockpilot_theme', theme)
   }, [theme])
+
+  useEffect(() => {
+    document.documentElement.setAttribute('data-ui-color', uiColor)
+    localStorage.setItem('stockpilot_ui_color', uiColor)
+  }, [uiColor])
 
   useEffect(() => {
     const token = localStorage.getItem('stockpilot_token')
@@ -264,15 +273,22 @@ export default function App() {
 
         <div className="flex min-w-0 flex-1 flex-col">
           {/* Top Tactical Game HUD Header */}
-          <header className="sticky top-0 z-30 flex h-16 items-center justify-between border-b border-[#00B386]/30 bg-[var(--sp-surface)]/80 px-4 shadow-[0_8px_28px_-8px_rgba(0,179,134,0.28)] backdrop-blur-xl sm:px-6">
-            <div className="flex min-w-0 items-center gap-3">
+          <header
+            className="sticky top-0 z-30 flex h-16 items-center justify-between gap-2 border-b bg-[var(--sp-surface)]/80 px-3 backdrop-blur-xl sm:px-6"
+            style={{
+              borderColor: 'color-mix(in srgb, var(--sp-ui) 35%, transparent)',
+              boxShadow: '0 8px 28px -8px var(--sp-ui-glow)',
+            }}
+          >
+            <div className="flex min-w-0 flex-1 items-center gap-2.5">
               <button
                 type="button"
                 onClick={() => {
                   playHudSfx('click', sfxEnabled)
                   setMobileMenuOpen(true)
                 }}
-                className="inline-flex h-9 w-9 items-center justify-center rounded-xl border border-[#00B386]/35 bg-[var(--sp-surface-muted)] text-[var(--sp-text)] transition-colors hover:border-[#00B386] hover:text-[#00B386]"
+                className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border bg-[var(--sp-surface-muted)] text-[var(--sp-text)] transition-colors"
+                style={{ borderColor: 'color-mix(in srgb, var(--sp-ui) 38%, transparent)' }}
                 aria-label="Open navigation drawer"
                 title="All 13 Modules"
               >
@@ -282,30 +298,62 @@ export default function App() {
               <button
                 type="button"
                 onClick={() => setActiveTab('dashboard')}
-                className="flex items-center gap-2.5 text-left"
+                className="flex min-w-0 items-center gap-2 text-left"
               >
-                <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#00B386] text-white shadow-sm">
+                <div className="ui-btn-accent flex h-9 w-9 shrink-0 items-center justify-center rounded-xl text-white">
                   <BarChart3 className="h-5 w-5" />
                 </div>
                 <div className="min-w-0">
                   <div className="flex items-center gap-1.5">
-                    <span className="font-display text-sm font-bold tracking-tight text-[var(--sp-text)]">
+                    <span className="font-display truncate text-sm font-bold tracking-tight text-[var(--sp-text)]">
                       StockPilot
                     </span>
-                    <span className="rounded bg-[#00B386]/15 px-1.5 py-0.5 text-[9px] font-bold tracking-wider text-[#00B386] uppercase">
+                    <span
+                      className="hidden shrink-0 rounded px-1.5 py-0.5 text-[9px] font-bold tracking-wider uppercase sm:inline-block"
+                      style={{ backgroundColor: 'var(--sp-ui-soft)', color: 'var(--sp-ui)' }}
+                    >
                       3D HUD
                     </span>
                   </div>
-                  <div className="hidden items-center gap-1 text-[10px] font-medium text-[var(--sp-text-muted)] sm:flex">
+                  <div className="hidden items-center gap-1 truncate text-[10px] font-medium text-[var(--sp-text-muted)] lg:flex">
                     <span>{currentHub?.label}</span>
                     <span>/</span>
-                    <span className="font-semibold text-[var(--sp-text)]">{currentModule.label}</span>
+                    <span className="truncate font-semibold text-[var(--sp-text)]">{currentModule.label}</span>
                   </div>
                 </div>
               </button>
             </div>
 
-            <div className="flex items-center gap-1.5 sm:gap-2">
+            <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
+              {/* 1-Click UI Accent Color Switcher */}
+              <div
+                className="flex items-center gap-1 rounded-xl border border-[var(--sp-border)] bg-[var(--sp-surface-muted)] px-2 py-1.5"
+                title="Change UI Theme Color"
+              >
+                {(
+                  [
+                    { id: 'violet', label: 'Violet', hex: '#8b5cf6' },
+                    { id: 'cyan', label: 'Cyan', hex: '#06b6d4' },
+                    { id: 'gold', label: 'Gold', hex: '#f59e0b' },
+                    { id: 'emerald', label: 'Emerald', hex: '#00b386' },
+                  ] as const
+                ).map((c) => (
+                  <button
+                    key={c.id}
+                    type="button"
+                    onClick={() => {
+                      playHudSfx('click', sfxEnabled)
+                      setUiColor(c.id)
+                    }}
+                    aria-label={`UI Color: ${c.label}`}
+                    title={`UI Color: ${c.label}`}
+                    style={{ backgroundColor: c.hex }}
+                    className={`h-3.5 w-3.5 rounded-full transition-transform ${
+                      uiColor === c.id ? 'scale-125 ring-2 ring-white/85' : 'opacity-70 hover:opacity-100'
+                    }`}
+                  />
+                ))}
+              </div>
               <button
                 type="button"
                 onClick={() => setSfxEnabled((prev) => !prev)}
@@ -321,7 +369,7 @@ export default function App() {
               </button>
 
               <span
-                className={`hidden items-center gap-1.5 rounded-xl border px-2.5 py-1.5 text-[11px] font-semibold md:inline-flex ${
+                className={`hidden items-center gap-1.5 rounded-xl border px-2.5 py-1.5 text-[11px] font-semibold lg:inline-flex ${
                   nseOpen
                     ? 'border-[#00B386]/40 bg-[#00B386]/10 text-[#00B386]'
                     : 'border-[var(--sp-border)] bg-[var(--sp-surface-muted)] text-[var(--sp-text-muted)]'
@@ -385,7 +433,7 @@ export default function App() {
                 <button
                   type="button"
                   onClick={() => setAuthOpen(true)}
-                  className="inline-flex items-center gap-1.5 rounded-xl bg-[#00B386] px-3.5 py-1.5 text-xs font-semibold text-white shadow-sm transition-colors hover:bg-[#009973]"
+                  className="ui-btn-accent inline-flex items-center gap-1.5 rounded-xl px-3.5 py-1.5 text-xs font-semibold text-white"
                 >
                   <LogIn className="h-3.5 w-3.5" />
                   Sign In

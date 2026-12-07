@@ -14,7 +14,14 @@ export function SpatialSubRibbon({ activeTab, onSelectTab }: SpatialDockProps) {
     <div className="border-b border-[var(--sp-border)] bg-[var(--sp-surface)]/75 px-4 py-2.5 backdrop-blur-xl sm:px-6">
       <div className="mx-auto flex max-w-[1440px] flex-col gap-2.5 lg:flex-row lg:items-center lg:justify-between">
         <div className="flex items-center gap-2.5">
-          <span className="rounded-md bg-[#00B386]/15 px-2 py-0.5 text-[10px] font-bold tracking-widest text-[#00B386] uppercase ring-1 ring-[#00B386]/30">
+          <span
+            className="rounded-md px-2 py-0.5 text-[10px] font-bold tracking-widest uppercase"
+            style={{
+              backgroundColor: 'var(--sp-ui-soft)',
+              color: 'var(--sp-ui)',
+              border: '1px solid color-mix(in srgb, var(--sp-ui) 35%, transparent)',
+            }}
+          >
             SECTOR // {HUBS.find((h) => h.id === currentModule.hub)?.label}
           </span>
           <p className="truncate text-xs text-[var(--sp-text-muted)]">{currentModule.tagline}</p>
@@ -37,7 +44,7 @@ export function SpatialSubRibbon({ activeTab, onSelectTab }: SpatialDockProps) {
                   <motion.span
                     layoutId="subRibbonActivePill"
                     transition={{ type: 'spring', stiffness: 420, damping: 32 }}
-                    className="absolute inset-0 rounded-lg bg-[#00B386] shadow-[0_0_16px_rgba(0,179,134,0.45)]"
+                    className="ui-btn-accent absolute inset-0 rounded-lg"
                   />
                 )}
                 <Icon className="relative z-10 h-3.5 w-3.5" />
@@ -67,7 +74,8 @@ export function SpatialBottomDock({ activeTab, onSelectTab }: SpatialDockProps) 
         animate={{ y: 0, opacity: 1 }}
         transition={{ type: 'spring', stiffness: 320, damping: 28 }}
         aria-label="Spatial hub navigation"
-        className="pointer-events-auto flex items-center gap-1.5 rounded-2xl border border-[#00B386]/35 bg-[var(--sp-surface)]/90 p-1.5 shadow-[0_14px_38px_rgba(0,0,0,0.45),0_0_24px_rgba(0,179,134,0.22)] backdrop-blur-2xl"
+        className="pointer-events-auto flex items-center gap-1.5 rounded-2xl border bg-[var(--sp-surface)]/90 p-1.5 shadow-[0_14px_38px_rgba(0,0,0,0.45)] backdrop-blur-2xl"
+        style={{ borderColor: 'color-mix(in srgb, var(--sp-ui) 40%, transparent)' }}
       >
         {HUBS.map((hub) => {
           const Icon = hub.icon
@@ -77,9 +85,10 @@ export function SpatialBottomDock({ activeTab, onSelectTab }: SpatialDockProps) 
               key={hub.id}
               type="button"
               onClick={() => switchHub(hub.id)}
+              style={active ? { color: 'var(--sp-ui)' } : undefined}
               className={`relative flex items-center gap-2 rounded-xl px-4 py-2 text-xs font-bold tracking-wide uppercase transition-all ${
                 active
-                  ? 'text-[#00B386]'
+                  ? ''
                   : 'text-[var(--sp-text-muted)] hover:text-[var(--sp-text)]'
               }`}
             >
@@ -87,7 +96,11 @@ export function SpatialBottomDock({ activeTab, onSelectTab }: SpatialDockProps) 
                 <motion.span
                   layoutId="bottomDockActiveHub"
                   transition={{ type: 'spring', stiffness: 420, damping: 30 }}
-                  className="absolute inset-0 rounded-xl bg-[#00B386]/15 ring-1 ring-[#00B386]/50 shadow-[inset_0_1px_0_rgba(0,245,184,0.3)]"
+                  className="absolute inset-0 rounded-xl"
+                  style={{
+                    backgroundColor: 'var(--sp-ui-soft)',
+                    border: '1px solid color-mix(in srgb, var(--sp-ui) 55%, transparent)',
+                  }}
                 />
               )}
               <Icon className="relative z-10 h-4 w-4" />

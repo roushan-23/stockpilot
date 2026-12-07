@@ -7,51 +7,11 @@ interface StarParticle {
   color: 'primary' | 'secondary' | 'coral'
 }
 
-const UI_BACKDROP_PALETTES: Record<
-  string,
-  {
-    darkBg: [string, string, string]
-    lightBg: [string, string, string]
-    primaryRgb: string
-    secondaryRgb: string
-  }
-> = {
-  violet: {
-    darkBg: ['#060416', '#110a2e', '#08051a'],
-    lightBg: ['#ebe6ff', '#e4f0ff', '#e9dfff'],
-    primaryRgb: '168, 85, 247',
-    secondaryRgb: '56, 189, 248',
-  },
-  cyan: {
-    darkBg: ['#040a18', '#081e36', '#040c1a'],
-    lightBg: ['#dcf5ff', '#e4ecff', '#d4f2fa'],
-    primaryRgb: '6, 182, 212',
-    secondaryRgb: '99, 102, 241',
-  },
-  gold: {
-    darkBg: ['#140a04', '#261408', '#110804'],
-    lightBg: ['#fff3dc', '#ffe9e6', '#fcecd2'],
-    primaryRgb: '245, 158, 11',
-    secondaryRgb: '251, 113, 133',
-  },
-  emerald: {
-    darkBg: ['#040814', '#09152b', '#050b18'],
-    lightBg: ['#d8e9ff', '#e6f9f4', '#cde0fa'],
-    primaryRgb: '0, 212, 160',
-    secondaryRgb: '56, 189, 248',
-  },
-  crimson: {
-    darkBg: ['#0d0409', '#220916', '#09040b'],
-    lightBg: ['#ffe4ec', '#fff3dc', '#ffe2e8'],
-    primaryRgb: '255, 51, 102',
-    secondaryRgb: '255, 184, 0',
-  },
-  synthwave: {
-    darkBg: ['#11051c', '#240938', '#081024'],
-    lightBg: ['#fce4f6', '#e0f7ff', '#f7dfff'],
-    primaryRgb: '236, 72, 153',
-    secondaryRgb: '6, 182, 212',
-  },
+const CYBER_CYAN_PALETTE = {
+  darkBg: ['#040a18', '#081e36', '#040c1a'] as const,
+  lightBg: ['#dcf5ff', '#e4ecff', '#d4f2fa'] as const,
+  primaryRgb: '6, 182, 212',
+  secondaryRgb: '99, 102, 241',
 }
 
 export function Cinematic3DBackdrop() {
@@ -95,8 +55,7 @@ export function Cinematic3DBackdrop() {
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
 
       const isDark = document.documentElement.getAttribute('data-theme') === 'dark'
-      const uiColorKey = document.documentElement.getAttribute('data-ui-color') || 'violet'
-      const pal = UI_BACKDROP_PALETTES[uiColorKey] ?? UI_BACKDROP_PALETTES.violet
+      const pal = CYBER_CYAN_PALETTE
 
       mouseRef.current.nx += (mouseRef.current.tx - mouseRef.current.nx) * 0.06
       mouseRef.current.ny += (mouseRef.current.ty - mouseRef.current.ny) * 0.06

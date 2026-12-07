@@ -8,75 +8,13 @@ interface Hero3DMarketStageProps {
   onSelectSymbol: (symbol: string) => void
 }
 
-type GlobeThemeKey = 'violet' | 'gold' | 'cyber' | 'emerald' | 'crimson' | 'synthwave'
-
-const GLOBE_THEMES: Record<
-  GlobeThemeKey,
-  {
-    label: string
-    swatch: string
-    latRgb: string
-    lonRgb: string
-    coreRgb: string
-    reticle1: string
-    reticle2: string
-  }
-> = {
-  violet: {
-    label: 'Violet Plasma',
-    swatch: '#A855F7',
-    latRgb: '168, 85, 247',
-    lonRgb: '56, 189, 248',
-    coreRgb: '168, 85, 247',
-    reticle1: '192, 132, 252',
-    reticle2: '56, 189, 248',
-  },
-  cyber: {
-    label: 'Cyber Cyan',
-    swatch: '#06B6D4',
-    latRgb: '6, 182, 212',
-    lonRgb: '59, 130, 246',
-    coreRgb: '6, 182, 212',
-    reticle1: '34, 211, 238',
-    reticle2: '99, 102, 241',
-  },
-  gold: {
-    label: 'Solar Gold',
-    swatch: '#F59E0B',
-    latRgb: '245, 158, 11',
-    lonRgb: '251, 146, 60',
-    coreRgb: '245, 158, 11',
-    reticle1: '251, 191, 36',
-    reticle2: '56, 189, 248',
-  },
-  emerald: {
-    label: 'Emerald Mint',
-    swatch: '#00B386',
-    latRgb: '0, 179, 134',
-    lonRgb: '37, 99, 235',
-    coreRgb: '0, 179, 134',
-    reticle1: '0, 245, 184',
-    reticle2: '56, 189, 248',
-  },
-  crimson: {
-    label: 'Crimson Striker',
-    swatch: '#FF3366',
-    latRgb: '255, 51, 102',
-    lonRgb: '255, 184, 0',
-    coreRgb: '255, 51, 102',
-    reticle1: '255, 77, 121',
-    reticle2: '255, 184, 0',
-  },
-  synthwave: {
-    label: 'Synthwave Sunset',
-    swatch: '#EC4899',
-    latRgb: '236, 72, 153',
-    lonRgb: '6, 182, 212',
-    coreRgb: '236, 72, 153',
-    reticle1: '244, 114, 182',
-    reticle2: '34, 211, 238',
-  },
-}
+const CYBER_CYAN_GLOBE_PALETTE = {
+  latRgb: '6, 182, 212',
+  lonRgb: '59, 130, 246',
+  coreRgb: '6, 182, 212',
+  reticle1: '34, 211, 238',
+  reticle2: '99, 102, 241',
+} as const
 
 export function Hero3DMarketStage({
   stocks,
@@ -87,36 +25,11 @@ export function Hero3DMarketStage({
   const rotRef = useRef({ yaw: 0.4, pitch: 0.28, dragging: false, lastX: 0, lastY: 0 })
   const hitNodesRef = useRef<Array<{ x: number; y: number; r: number; symbol: string }>>([])
   const [autoSpin, setAutoSpin] = useState(true)
-  const [globeTheme, setGlobeTheme] = useState<GlobeThemeKey>(() => {
-    const saved = typeof window !== 'undefined' ? localStorage.getItem('stockpilot_globe_color') : null
-    return saved && saved in GLOBE_THEMES ? (saved as GlobeThemeKey) : 'violet'
-  })
   const autoSpinRef = useRef(true)
-  const themeRef = useRef<GlobeThemeKey>(globeTheme)
 
   useEffect(() => {
     autoSpinRef.current = autoSpin
   }, [autoSpin])
-
-  useEffect(() => {
-    themeRef.current = globeTheme
-    try {
-      localStorage.setItem('stockpilot_globe_color', globeTheme)
-    } catch {
-      // ignore storage errors
-    }
-  }, [globeTheme])
-
-  useEffect(() => {
-    const onSync = (ev: Event) => {
-      const next = (ev as CustomEvent<string>).detail
-      if (next && next in GLOBE_THEMES) {
-        setGlobeTheme(next as GlobeThemeKey)
-      }
-    }
-    window.addEventListener('stockpilot-globe-sync', onSync)
-    return () => window.removeEventListener('stockpilot-globe-sync', onSync)
-  }, [])
 
   const nodes = stocks.slice(0, 10)
   const activeNode = stocks.find((s) => s.symbol === selectedSymbol) ?? nodes[0]
@@ -180,7 +93,7 @@ export function Hero3DMarketStage({
       }
 
       const isDark = document.documentElement.getAttribute('data-theme') === 'dark'
-      const pal = GLOBE_THEMES[themeRef.current]
+      const pal = CYBER_CYAN_GLOBE_PALETTE
 
       // Outer subtle equatorial orbit ring
       ctx.beginPath()
@@ -357,26 +270,6 @@ export function Hero3DMarketStage({
         </div>
 
         <div className="flex items-center gap-1.5">
-          {/* 1-Click Globe Color Swatches */}
-          <div className="flex items-center gap-1 rounded-lg border border-[var(--sp-border)] bg-[var(--sp-surface-muted)] px-1.5 py-1">
-            {(Object.keys(GLOBE_THEMES) as GlobeThemeKey[]).map((key) => {
-              const t = GLOBE_THEMES[key]
-              const active = globeTheme === key
-              return (
-                <button
-                  key={key}
-                  type="button"
-                  onClick={() => setGlobeTheme(key)}
-                  title={`Globe Color: ${t.label}`}
-                  aria-label={`Globe Color: ${t.label}`}
-                  style={{ backgroundColor: t.swatch }}
-                  className={`h-3 w-3 rounded-full transition-transform ${
-                    active ? 'scale-125 ring-2 ring-white/80' : 'opacity-70 hover:opacity-100'
-                  }`}
-                />
-              )
-            })}
-          </div>
           <button
             type="button"
             onClick={() => setAutoSpin((prev) => !prev)}

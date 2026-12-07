@@ -1,52 +1,11 @@
 @import "tailwindcss";
 
-:root,
-html[data-ui-color="violet"] {
-  --sp-ui: #8b5cf6;
-  --sp-ui-2: #38bdf8;
-  --sp-ui-deep: #6d28d9;
-  --sp-ui-soft: rgba(139, 92, 246, 0.16);
-  --sp-ui-glow: rgba(139, 92, 246, 0.38);
-}
-
-html[data-ui-color="cyan"] {
+:root {
   --sp-ui: #06b6d4;
   --sp-ui-2: #6366f1;
   --sp-ui-deep: #0e7490;
   --sp-ui-soft: rgba(6, 182, 212, 0.16);
   --sp-ui-glow: rgba(6, 182, 212, 0.38);
-}
-
-html[data-ui-color="gold"] {
-  --sp-ui: #f59e0b;
-  --sp-ui-2: #fb7185;
-  --sp-ui-deep: #b45309;
-  --sp-ui-soft: rgba(245, 158, 11, 0.16);
-  --sp-ui-glow: rgba(245, 158, 11, 0.36);
-}
-
-html[data-ui-color="emerald"] {
-  --sp-ui: #00b386;
-  --sp-ui-2: #38bdf8;
-  --sp-ui-deep: #008060;
-  --sp-ui-soft: rgba(0, 179, 134, 0.16);
-  --sp-ui-glow: rgba(0, 179, 134, 0.36);
-}
-
-html[data-ui-color="crimson"] {
-  --sp-ui: #ff3366;
-  --sp-ui-2: #ffb800;
-  --sp-ui-deep: #be123c;
-  --sp-ui-soft: rgba(255, 51, 102, 0.16);
-  --sp-ui-glow: rgba(255, 51, 102, 0.40);
-}
-
-html[data-ui-color="synthwave"] {
-  --sp-ui: #ec4899;
-  --sp-ui-2: #06b6d4;
-  --sp-ui-deep: #be185d;
-  --sp-ui-soft: rgba(236, 72, 153, 0.16);
-  --sp-ui-glow: rgba(236, 72, 153, 0.40);
 }
 
 :root,

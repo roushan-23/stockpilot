@@ -100,16 +100,6 @@ export default function App() {
     const saved = localStorage.getItem('stockpilot_theme')
     return saved === 'light' ? 'light' : 'dark'
   })
-  const [uiColor, setUiColor] = useState<'violet' | 'cyan' | 'gold' | 'emerald' | 'crimson' | 'synthwave'>(() => {
-    const saved = localStorage.getItem('stockpilot_ui_color')
-    return saved === 'cyan' ||
-      saved === 'gold' ||
-      saved === 'emerald' ||
-      saved === 'crimson' ||
-      saved === 'synthwave'
-      ? saved
-      : 'violet'
-  })
   const [sfxEnabled, setSfxEnabled] = useState<boolean>(true)
 
   const setActiveTab = (tabId: string) => {
@@ -135,11 +125,6 @@ export default function App() {
     document.documentElement.setAttribute('data-theme', theme)
     localStorage.setItem('stockpilot_theme', theme)
   }, [theme])
-
-  useEffect(() => {
-    document.documentElement.setAttribute('data-ui-color', uiColor)
-    localStorage.setItem('stockpilot_ui_color', uiColor)
-  }, [uiColor])
 
   useEffect(() => {
     const token = localStorage.getItem('stockpilot_token')
@@ -331,38 +316,6 @@ export default function App() {
             </div>
 
             <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
-              {/* 1-Click UI Accent Color Switcher */}
-              <div
-                className="flex items-center gap-1 rounded-xl border border-[var(--sp-border)] bg-[var(--sp-surface-muted)] px-2 py-1.5"
-                title="Change UI Theme Color"
-              >
-                {(
-                  [
-                    { id: 'violet', globe: 'violet', label: 'Violet Plasma', hex: '#8b5cf6' },
-                    { id: 'cyan', globe: 'cyber', label: 'Cyber Cyan', hex: '#06b6d4' },
-                    { id: 'gold', globe: 'gold', label: 'Solar Gold', hex: '#f59e0b' },
-                    { id: 'emerald', globe: 'emerald', label: 'Emerald Mint', hex: '#00b386' },
-                    { id: 'crimson', globe: 'crimson', label: 'Crimson Striker', hex: '#ff3366' },
-                    { id: 'synthwave', globe: 'synthwave', label: 'Synthwave Sunset', hex: '#ec4899' },
-                  ] as const
-                ).map((c) => (
-                  <button
-                    key={c.id}
-                    type="button"
-                    onClick={() => {
-                      playHudSfx('click', sfxEnabled)
-                      setUiColor(c.id)
-                      window.dispatchEvent(new CustomEvent('stockpilot-globe-sync', { detail: c.globe }))
-                    }}
-                    aria-label={`UI Color: ${c.label}`}
-                    title={`Theme: ${c.label}`}
-                    style={{ backgroundColor: c.hex }}
-                    className={`h-3.5 w-3.5 rounded-full transition-transform ${
-                      uiColor === c.id ? 'scale-125 ring-2 ring-white/85' : 'opacity-75 hover:opacity-100'
-                    }`}
-                  />
-                ))}
-              </div>
               <button
                 type="button"
                 onClick={() => setSfxEnabled((prev) => !prev)}

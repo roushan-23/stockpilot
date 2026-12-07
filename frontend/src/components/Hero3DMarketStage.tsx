@@ -50,6 +50,7 @@ export function Hero3DMarketStage({
     const ctx = canvas.getContext('2d')
     if (!ctx) return
 
+    const reducedMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
     let rafId = 0
 
     const render = () => {
@@ -63,7 +64,7 @@ export function Hero3DMarketStage({
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
       ctx.clearRect(0, 0, w, h)
 
-      if (autoSpinRef.current && !rotRef.current.dragging) {
+      if (!reducedMotion && autoSpinRef.current && !rotRef.current.dragging) {
         rotRef.current.yaw += 0.0055
       }
 
@@ -183,11 +184,22 @@ export function Hero3DMarketStage({
 
       projectedNodes.sort((a, b) => b.p.depth - a.p.depth)
       const hits: Array<{ x: number; y: number; r: number; symbol: string }> = []
+      const labelQueue: Array<{
+        symbol: string
+        label: string
+        sx: number
+        sy: number
+        depth: number
+        scale: number
+        radius: number
+        depthAlpha: number
+        isSel: boolean
+      }> = []
 
       for (const { s, p } of projectedNodes) {
         const isSel = s.symbol === curSelected
         const pos = s.change_percent >= 0
-        const color = isSel ? '#2563EB' : pos ? '#00B386' : '#EB5B3C'
+        const color = isSel ? '#06B6D4' : pos ? '#00B386' : '#EB5B3C'
         const depthAlpha = Math.max(0.45, Math.min(1, 0.8 - p.depth / 220))
         const radius = (isSel ? 7.5 : 5.2) * p.scale
 
@@ -196,7 +208,7 @@ export function Hero3DMarketStage({
         ctx.moveTo(w / 2, h / 2)
         ctx.lineTo(p.sx, p.sy)
         ctx.strokeStyle = isSel
-          ? 'rgba(37, 99, 235, 0.48)'
+          ? 'rgba(6, 182, 212, 0.55)'
           : isDark
             ? 'rgba(255,255,255,0.09)'
             : 'rgba(15,23,42,0.09)'
@@ -207,7 +219,7 @@ export function Hero3DMarketStage({
         if (isSel) {
           ctx.beginPath()
           ctx.arc(p.sx, p.sy, radius + 4, 0, Math.PI * 2)
-          ctx.strokeStyle = 'rgba(37, 99, 235, 0.45)'
+          ctx.strokeStyle = 'rgba(6, 182, 212, 0.55)'
           ctx.lineWidth = 1.5
           ctx.stroke()
         }
@@ -230,16 +242,71 @@ export function Hero3DMarketStage({
         ctx.beginPath()
         ctx.arc(p.sx, p.sy, radius, 0, Math.PI * 2)
         ctx.fill()
-
-        // Floating ticker label (clamped to avoid edge clipping on mobile)
-        ctx.font = `${isSel ? '700' : '600'} ${Math.round(10 * Math.max(0.88, p.scale))}px Inter, sans-serif`
-        ctx.textAlign = 'center'
-        ctx.fillStyle = isSel ? '#2563EB' : isDark ? '#F1F5F9' : '#1B1E28'
-        const labelX = Math.max(26, Math.min(w - 26, p.sx))
-        ctx.fillText(s.symbol.replace('.NS', ''), labelX, p.sy - radius - 5)
         ctx.restore()
 
+        labelQueue.push({
+          symbol: s.symbol,
+          label: s.symbol.replace('.NS', ''),
+          sx: p.sx,
+          sy: p.sy,
+          depth: p.depth,
+          scale: p.scale,
+          radius,
+          depthAlpha,
+          isSel,
+        })
         hits.push({ x: p.sx, y: p.sy, r: Math.max(15, radius + 9), symbol: s.symbol })
+      }
+
+      // Render ticker labels near-to-far (selected first) with 2D collision avoidance
+      labelQueue.sort((a, b) => {
+        if (a.isSel !== b.isSel) return a.isSel ? -1 : 1
+        return a.depth - b.depth
+      })
+      const placedBoxes: Array<{ x1: number; y1: number; x2: number; y2: number }> = []
+      const overlapsPlaced = (x1: number, y1: number, x2: number, y2: number) =>
+        placedBoxes.some((b) => !(x2 < b.x1 || x1 > b.x2 || y2 < b.y1 || y1 > b.y2))
+
+      for (const item of labelQueue) {
+        const fontSize = Math.round(10 * Math.max(0.88, item.scale))
+        ctx.font = `${item.isSel ? '700' : '600'} ${fontSize}px Inter, sans-serif`
+        const textW = ctx.measureText(item.label).width
+        const padX = 4
+        const boxW = textW + padX * 2
+        const boxH = fontSize + 4
+        const labelX = Math.max(boxW / 2 + 4, Math.min(w - boxW / 2 - 4, item.sx))
+        const candidates = [
+          item.sy - item.radius - 10,
+          item.sy + item.radius + 10,
+        ]
+
+        let chosenY: number | null = null
+        for (const cy of candidates) {
+          const clampedY = Math.max(boxH / 2 + 4, Math.min(h - boxH / 2 - 4, cy))
+          const x1 = labelX - boxW / 2 - 2
+          const y1 = clampedY - boxH / 2 - 2
+          const x2 = labelX + boxW / 2 + 2
+          const y2 = clampedY + boxH / 2 + 2
+          if (item.isSel || !overlapsPlaced(x1, y1, x2, y2)) {
+            chosenY = clampedY
+            placedBoxes.push({ x1, y1, x2, y2 })
+            break
+          }
+        }
+        if (chosenY === null) continue
+
+        ctx.save()
+        ctx.globalAlpha = item.isSel ? 1 : item.depthAlpha
+        ctx.fillStyle = isDark ? 'rgba(10, 14, 28, 0.72)' : 'rgba(255, 255, 255, 0.78)'
+        ctx.beginPath()
+        ctx.roundRect(labelX - boxW / 2, chosenY - boxH / 2, boxW, boxH, 4)
+        ctx.fill()
+
+        ctx.textAlign = 'center'
+        ctx.textBaseline = 'middle'
+        ctx.fillStyle = item.isSel ? '#06B6D4' : isDark ? '#F1F5F9' : '#1B1E28'
+        ctx.fillText(item.label, labelX, chosenY)
+        ctx.restore()
       }
 
       hitNodesRef.current = hits
@@ -251,20 +318,44 @@ export function Hero3DMarketStage({
   }, [])
 
   return (
-    <div className="relative flex w-full flex-col overflow-hidden rounded-2xl border border-[#00B386]/35 bg-[var(--sp-surface)]/80 shadow-[0_0_28px_-6px_rgba(0,179,134,0.28)] backdrop-blur-md">
+    <div
+      className="relative flex w-full flex-col overflow-hidden rounded-2xl border bg-[var(--sp-surface)]/80 backdrop-blur-md"
+      style={{
+        borderColor: 'color-mix(in srgb, var(--sp-ui) 36%, transparent)',
+        boxShadow: '0 0 28px -6px var(--sp-ui-glow)',
+      }}
+    >
       {/* Sci-Fi Corner Reticles */}
-      <span className="pointer-events-none absolute top-1.5 left-1.5 z-20 h-2.5 w-2.5 border-t-2 border-l-2 border-[#00B386]" />
-      <span className="pointer-events-none absolute top-1.5 right-1.5 z-20 h-2.5 w-2.5 border-t-2 border-r-2 border-[#00B386]" />
-      <span className="pointer-events-none absolute bottom-1.5 left-1.5 z-20 h-2.5 w-2.5 border-b-2 border-l-2 border-[#00B386]" />
-      <span className="pointer-events-none absolute right-1.5 bottom-1.5 z-20 h-2.5 w-2.5 border-r-2 border-b-2 border-[#00B386]" />
+      <span
+        className="pointer-events-none absolute top-1.5 left-1.5 z-20 h-2.5 w-2.5 border-t-2 border-l-2"
+        style={{ borderColor: 'var(--sp-ui)' }}
+      />
+      <span
+        className="pointer-events-none absolute top-1.5 right-1.5 z-20 h-2.5 w-2.5 border-t-2 border-r-2"
+        style={{ borderColor: 'var(--sp-ui)' }}
+      />
+      <span
+        className="pointer-events-none absolute bottom-1.5 left-1.5 z-20 h-2.5 w-2.5 border-b-2 border-l-2"
+        style={{ borderColor: 'var(--sp-ui-2)' }}
+      />
+      <span
+        className="pointer-events-none absolute right-1.5 bottom-1.5 z-20 h-2.5 w-2.5 border-r-2 border-b-2"
+        style={{ borderColor: 'var(--sp-ui-2)' }}
+      />
       {/* Top Globe HUD */}
       <div className="flex items-center justify-between border-b border-[var(--sp-border)]/70 px-3.5 py-2">
         <div className="flex items-center gap-2">
-          <span className="h-2 w-2 animate-pulse rounded-full bg-[#00B386]" />
+          <span
+            className="h-2 w-2 rounded-full"
+            style={{ backgroundColor: 'var(--sp-ui)' }}
+          />
           <span className="text-[11px] font-bold tracking-wider text-[var(--sp-text)] uppercase">
             3D Market Globe
           </span>
-          <span className="hidden rounded bg-[#00B386]/12 px-1.5 py-0.5 text-[10px] font-semibold text-[#00B386] sm:inline-block">
+          <span
+            className="hidden rounded px-1.5 py-0.5 text-[10px] font-semibold sm:inline-block"
+            style={{ backgroundColor: 'var(--sp-ui-soft)', color: 'var(--sp-ui)' }}
+          >
             {nodes.length} Orbiting Nodes
           </span>
         </div>
@@ -273,7 +364,7 @@ export function Hero3DMarketStage({
           <button
             type="button"
             onClick={() => setAutoSpin((prev) => !prev)}
-            className="inline-flex items-center gap-1 rounded-lg border border-[var(--sp-border)] bg-[var(--sp-surface-muted)] px-2 py-1 text-[10px] font-semibold text-[var(--sp-text-secondary)] transition-colors hover:border-[#00B386]/40 hover:text-[#00B386]"
+            className="inline-flex items-center gap-1 rounded-lg border border-[var(--sp-border)] bg-[var(--sp-surface-muted)] px-2 py-1 text-[10px] font-semibold text-[var(--sp-text-secondary)] transition-colors hover:border-[var(--sp-ui)]/45 hover:text-[var(--sp-ui)]"
             title={autoSpin ? 'Pause globe rotation' : 'Resume globe rotation'}
           >
             {autoSpin ? <Pause className="h-3 w-3" /> : <Play className="h-3 w-3" />}
@@ -285,7 +376,7 @@ export function Hero3DMarketStage({
               rotRef.current.yaw = 0.4
               rotRef.current.pitch = 0.28
             }}
-            className="inline-flex items-center rounded-lg border border-[var(--sp-border)] bg-[var(--sp-surface-muted)] p-1 text-[var(--sp-text-muted)] transition-colors hover:border-[#00B386]/40 hover:text-[#00B386]"
+            className="inline-flex items-center rounded-lg border border-[var(--sp-border)] bg-[var(--sp-surface-muted)] p-1 text-[var(--sp-text-muted)] transition-colors hover:border-[var(--sp-ui)]/45 hover:text-[var(--sp-ui)]"
             title="Reset globe orientation"
             aria-label="Reset globe orientation"
           >
@@ -295,7 +386,7 @@ export function Hero3DMarketStage({
       </div>
 
       {/* Interactive 3D Canvas */}
-      <div className="relative bg-[radial-gradient(circle_at_center,rgba(0,179,134,0.10)_0%,rgba(37,99,235,0.05)_48%,transparent_75%)]">
+      <div className="relative bg-[radial-gradient(circle_at_center,rgba(6,182,212,0.10)_0%,rgba(99,102,241,0.05)_48%,transparent_75%)]">
         <canvas
           ref={canvasRef}
           onPointerDown={(e) => {
@@ -325,7 +416,7 @@ export function Hero3DMarketStage({
           onPointerLeave={() => {
             rotRef.current.dragging = false
           }}
-          className="h-60 w-full cursor-grab touch-none active:cursor-grabbing sm:h-72"
+          className="h-56 w-full cursor-grab touch-none active:cursor-grabbing sm:h-64"
           title="Drag to spin 3D Market Globe · Click any stock node"
         />
       </div>

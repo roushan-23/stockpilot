@@ -58,7 +58,7 @@ export function FloatingCopilot({
         whileTap={{ scale: 0.95 }}
         onClick={() => setOpen((prev) => !prev)}
         aria-label="Open StockPilot AI Co-Pilot"
-        className="fixed right-5 bottom-5 z-40 flex items-center gap-2 rounded-full bg-[#00B386] px-4 py-2.5 text-xs font-bold text-white"
+        className="ui-btn-accent fixed right-4 bottom-20 z-40 flex items-center gap-2 rounded-full px-4 py-2.5 text-xs font-bold text-white sm:right-5 sm:bottom-5"
       >
         <Terminal className="h-4 w-4" />
         <span className="hidden sm:inline">AI Co-Pilot · {shortSym}</span>
@@ -71,17 +71,23 @@ export function FloatingCopilot({
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: 18, scale: 0.96 }}
             transition={{ type: 'spring', stiffness: 360, damping: 28 }}
-            className="atelier-panel fixed right-5 bottom-20 z-50 flex w-[min(92vw,420px)] flex-col overflow-hidden rounded-2xl"
+            className="atelier-panel fixed right-4 bottom-32 z-50 flex w-[min(92vw,420px)] flex-col overflow-hidden rounded-2xl sm:right-5 sm:bottom-20"
           >
             <div className="flex items-center justify-between border-b border-[var(--sp-border)] px-4 py-3">
               <div className="flex items-center gap-2">
-                <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-[#00B386]/15 text-[#00B386]">
+                <div
+                  className="flex h-7 w-7 items-center justify-center rounded-lg"
+                  style={{ backgroundColor: 'var(--sp-ui-soft)', color: 'var(--sp-ui)' }}
+                >
                   <Bot className="h-4 w-4" />
                 </div>
                 <div>
                   <div className="flex items-center gap-1.5 text-xs font-bold text-[var(--sp-text)]">
                     <span>StockPilot Quant-AI</span>
-                    <span className="rounded bg-[#00B386]/12 px-1.5 py-0.5 text-[10px] font-mono-num text-[#00B386]">
+                    <span
+                      className="rounded px-1.5 py-0.5 text-[10px] font-mono-num"
+                      style={{ backgroundColor: 'var(--sp-ui-soft)', color: 'var(--sp-ui)' }}
+                    >
                       {shortSym}
                     </span>
                   </div>

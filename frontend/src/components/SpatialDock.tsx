@@ -15,14 +15,14 @@ export function SpatialSubRibbon({ activeTab, onSelectTab }: SpatialDockProps) {
       <div className="mx-auto flex max-w-[1440px] flex-col gap-2.5 lg:flex-row lg:items-center lg:justify-between">
         <div className="flex items-center gap-2.5">
           <span
-            className="rounded-md px-2 py-0.5 text-[10px] font-bold tracking-widest uppercase"
+            className="rounded-md px-2 py-0.5 text-[10px] font-bold tracking-wider uppercase"
             style={{
               backgroundColor: 'var(--sp-ui-soft)',
               color: 'var(--sp-ui)',
               border: '1px solid color-mix(in srgb, var(--sp-ui) 35%, transparent)',
             }}
           >
-            SECTOR // {HUBS.find((h) => h.id === currentModule.hub)?.label}
+            {HUBS.find((h) => h.id === currentModule.hub)?.label}
           </span>
           <p className="truncate text-xs text-[var(--sp-text-muted)]">{currentModule.tagline}</p>
         </div>
@@ -68,13 +68,13 @@ export function SpatialBottomDock({ activeTab, onSelectTab }: SpatialDockProps) 
   }
 
   return (
-    <div className="pointer-events-none fixed inset-x-0 bottom-4 z-40 flex justify-center px-4">
+    <div className="pointer-events-none fixed inset-x-0 bottom-2.5 z-40 flex justify-center px-4">
       <motion.nav
         initial={{ y: 28, opacity: 0 }}
         animate={{ y: 0, opacity: 1 }}
         transition={{ type: 'spring', stiffness: 320, damping: 28 }}
         aria-label="Spatial hub navigation"
-        className="pointer-events-auto flex items-center gap-1.5 rounded-2xl border bg-[var(--sp-surface)]/90 p-1.5 shadow-[0_14px_38px_rgba(0,0,0,0.45)] backdrop-blur-2xl"
+        className="pointer-events-auto flex items-center gap-1 rounded-2xl border bg-[var(--sp-surface)]/92 p-1 shadow-[0_14px_38px_rgba(0,0,0,0.45)] backdrop-blur-2xl"
         style={{ borderColor: 'color-mix(in srgb, var(--sp-ui) 40%, transparent)' }}
       >
         {HUBS.map((hub) => {

@@ -319,9 +319,18 @@ export default function App() {
               <button
                 type="button"
                 onClick={() => setSfxEnabled((prev) => !prev)}
+                style={
+                  sfxEnabled
+                    ? {
+                        borderColor: 'color-mix(in srgb, var(--sp-ui) 45%, transparent)',
+                        backgroundColor: 'var(--sp-ui-soft)',
+                        color: 'var(--sp-ui)',
+                      }
+                    : undefined
+                }
                 className={`hidden items-center gap-1 rounded-xl border px-2.5 py-1.5 text-[11px] font-semibold transition-colors sm:inline-flex ${
                   sfxEnabled
-                    ? 'border-[#00B386]/40 bg-[#00B386]/12 text-[#00B386]'
+                    ? ''
                     : 'border-[var(--sp-border)] bg-[var(--sp-surface-muted)] text-[var(--sp-text-muted)]'
                 }`}
                 title="Toggle Futuristic HUD Sound FX"
@@ -348,12 +357,12 @@ export default function App() {
               <button
                 type="button"
                 onClick={() => setTheme((prev) => (prev === 'light' ? 'dark' : 'light'))}
-                className="inline-flex items-center gap-1.5 rounded-xl border border-[var(--sp-border)] bg-[var(--sp-surface-muted)] px-3 py-1.5 text-xs font-semibold text-[var(--sp-text-secondary)] transition-colors hover:border-[#00B386]/40 hover:text-[#00B386]"
+                className="inline-flex items-center gap-1.5 rounded-xl border border-[var(--sp-border)] bg-[var(--sp-surface-muted)] px-3 py-1.5 text-xs font-semibold text-[var(--sp-text-secondary)] transition-colors hover:border-[var(--sp-ui)]/40 hover:text-[var(--sp-ui)]"
                 title={theme === 'light' ? 'Switch to Dark Mode' : 'Switch to Light Mode'}
               >
                 {theme === 'light' ? (
                   <>
-                    <Moon className="h-3.5 w-3.5 text-[#00B386]" />
+                    <Moon className="h-3.5 w-3.5 text-[var(--sp-ui)]" />
                     <span className="hidden sm:inline">Dark</span>
                   </>
                 ) : (
@@ -367,9 +376,9 @@ export default function App() {
               <button
                 type="button"
                 onClick={() => setPaletteOpen(true)}
-                className="hidden items-center gap-2 rounded-xl border border-[var(--sp-border)] bg-[var(--sp-surface-muted)] px-3 py-1.5 text-xs font-medium text-[var(--sp-text-secondary)] transition-colors hover:border-[#00B386]/40 hover:text-[var(--sp-text)] md:inline-flex"
+                className="hidden items-center gap-2 rounded-xl border border-[var(--sp-border)] bg-[var(--sp-surface-muted)] px-3 py-1.5 text-xs font-medium text-[var(--sp-text-secondary)] transition-colors hover:border-[var(--sp-ui)]/40 hover:text-[var(--sp-text)] md:inline-flex"
               >
-                <Command className="h-3.5 w-3.5 text-[#00B386]" />
+                <Command className="h-3.5 w-3.5 text-[var(--sp-ui)]" />
                 <span>Jump</span>
                 <kbd className="rounded border border-[var(--sp-border)] bg-[var(--sp-surface)] px-1.5 py-0.5 text-[10px] font-mono-num">
                   Ctrl K
@@ -378,9 +387,12 @@ export default function App() {
 
               {user ? (
                 <div className="flex items-center gap-2">
-                  <span className="inline-flex items-center gap-1.5 rounded-xl border border-[var(--sp-border)] bg-[var(--sp-surface-muted)] px-3 py-1.5 text-xs text-[var(--sp-text)]">
-                    <UserIcon className="h-3.5 w-3.5 text-[#00B386]" />
-                    <span className="max-w-[110px] truncate font-semibold">{user.full_name}</span>
+                  <span
+                    className="inline-flex items-center gap-1.5 rounded-xl border border-[var(--sp-border)] bg-[var(--sp-surface-muted)] px-2.5 py-1.5 text-xs text-[var(--sp-text)] sm:px-3"
+                    title={user.full_name}
+                  >
+                    <UserIcon className="h-3.5 w-3.5 text-[var(--sp-ui)]" />
+                    <span className="hidden max-w-[110px] truncate font-semibold sm:inline">{user.full_name}</span>
                   </span>
                   <button
                     type="button"
@@ -407,7 +419,7 @@ export default function App() {
           <MarketTicker onSelectSymbol={(sym) => handleSelectStock(sym, 'dashboard')} />
           <SpatialSubRibbon activeTab={activeTab} onSelectTab={setActiveTab} />
 
-          <main className="mx-auto w-full max-w-[1440px] flex-1 px-4 pt-5 pb-24 sm:px-6" style={{ perspective: '1400px' }}>
+          <main className="mx-auto w-full max-w-[1440px] flex-1 px-4 pt-3.5 pb-24 sm:px-6" style={{ perspective: '1400px' }}>
             <AnimatePresence mode="wait">
               <motion.div
                 key={activeTab}

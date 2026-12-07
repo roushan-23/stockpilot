@@ -298,10 +298,10 @@ export function MarketDashboard({
   const dashOffset = circumference - (advancePct / 100) * circumference
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4">
       {/* Hero Market Command Center with Central 3D Market Globe */}
       <div
-        className="atelier-panel relative overflow-hidden rounded-2xl p-5 sm:p-6"
+        className="atelier-panel relative overflow-hidden rounded-2xl p-4 sm:p-5"
         style={{
           backgroundImage:
             'linear-gradient(135deg, color-mix(in srgb, var(--sp-ui) 14%, transparent), var(--sp-surface), color-mix(in srgb, var(--sp-ui-2) 12%, transparent))',
@@ -317,65 +317,57 @@ export function MarketDashboard({
         />
         <div className="grid grid-cols-1 gap-6 md:grid-cols-12 md:items-center">
           <div className="space-y-4 md:col-span-5">
-            <div className="flex flex-wrap items-center gap-2">
-              <span
-                className="inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-bold tracking-wider uppercase"
-                style={{
-                  backgroundColor: 'var(--sp-ui-soft)',
-                  color: 'var(--sp-ui)',
-                  border: '1px solid color-mix(in srgb, var(--sp-ui) 40%, transparent)',
-                }}
-              >
-                <span
-                  className="h-1.5 w-1.5 animate-pulse rounded-full"
-                  style={{ backgroundColor: 'var(--sp-ui)' }}
-                />
-                COCKPIT ONLINE · NSE/BSE
-              </span>
-              {overview && (
+            {overview && (
+              <div className="flex flex-wrap items-center gap-2">
                 <span
                   className={`rounded-full px-2.5 py-1 text-[11px] font-semibold ${
                     overview.is_demo_data
                       ? 'bg-amber-500/15 text-amber-600 ring-1 ring-amber-500/30'
-                      : 'bg-[#00B386]/10 text-[#00B386] ring-1 ring-[#00B386]/25'
+                      : 'ring-1'
                   }`}
+                  style={
+                    overview.is_demo_data
+                      ? undefined
+                      : {
+                          backgroundColor: 'var(--sp-ui-soft)',
+                          color: 'var(--sp-ui)',
+                          borderColor: 'color-mix(in srgb, var(--sp-ui) 35%, transparent)',
+                        }
+                  }
                 >
                   {overview.is_demo_data
                     ? 'DEMO DATA'
-                    : `${overview.is_cached || overview.cache_status === 'cached' ? 'Cached · ' : 'Retrieved · '}${overview.data_source}`}
+                    : `${overview.is_cached || overview.cache_status === 'cached' ? 'Cached · ' : 'Live · '}${overview.data_source}`}
                 </span>
-              )}
-              {overview?.last_updated && (
-                <span className="text-[11px] font-medium text-[var(--sp-text-muted)] font-mono-num">
-                  Updated:{' '}
-                  {new Date(overview.last_updated).toLocaleTimeString('en-IN', {
-                    hour: '2-digit',
-                    minute: '2-digit',
-                  })}
-                </span>
-              )}
-            </div>
+                {overview.last_updated && (
+                  <span className="text-[11px] font-medium text-[var(--sp-text-muted)] font-mono-num">
+                    Updated:{' '}
+                    {new Date(overview.last_updated).toLocaleTimeString('en-IN', {
+                      hour: '2-digit',
+                      minute: '2-digit',
+                    })}
+                  </span>
+                )}
+              </div>
+            )}
 
             <div>
-              <span
-                className="text-[10px] font-bold tracking-[0.22em] uppercase"
-                style={{ color: 'var(--sp-ui)' }}
-              >
-                Command Deck // Mission Control
-              </span>
-              <h1 className="font-display mt-0.5 text-2xl font-bold tracking-tight text-[var(--sp-text)] sm:text-3xl">
+              <h1 className="font-display text-2xl font-bold tracking-tight text-[var(--sp-text)] sm:text-3xl">
                 Alpha Equity <span style={{ color: 'var(--sp-ui)' }}>3D Terminal</span>
               </h1>
-              <p className="mt-1 text-xs leading-relaxed text-[var(--sp-text-muted)] sm:text-sm">
-                Interactive 3D holographic equity orbit, market telemetry, and simulated paper execution.
+              <p className="mt-1.5 text-xs leading-relaxed text-[var(--sp-text-muted)] sm:text-sm">
+                Interactive 3D equity orbit, NSE/BSE market telemetry, and simulated paper execution.
               </p>
             </div>
 
-            {/* Real-Data Game HUD Telemetry Strip */}
+            {/* Real-Data Telemetry Strip */}
             <div className="grid grid-cols-3 gap-2 text-[11px] font-mono-num">
-              <div className="hud-chamfer border border-[#00B386]/30 bg-[var(--sp-surface-muted)]/90 px-3 py-2">
+              <div
+                className="hud-chamfer border bg-[var(--sp-surface-muted)]/90 px-3 py-2"
+                style={{ borderColor: 'color-mix(in srgb, var(--sp-ui) 32%, transparent)' }}
+              >
                 <div className="text-[9px] font-bold tracking-wider text-[var(--sp-text-muted)] uppercase">
-                  Radar Nodes
+                  Tracked Equities
                 </div>
                 <div className="mt-0.5 text-sm font-bold text-[var(--sp-text)]">{stocks.length}</div>
               </div>
@@ -385,56 +377,20 @@ export function MarketDashboard({
                 </div>
                 <div className="mt-0.5 text-sm font-bold text-[#00B386]">▲ {advancers}</div>
               </div>
-              <div className="hud-chamfer border border-[#2563EB]/30 bg-[var(--sp-surface-muted)]/90 px-3 py-2">
+              <div
+                className="hud-chamfer border bg-[var(--sp-surface-muted)]/90 px-3 py-2"
+                style={{ borderColor: 'color-mix(in srgb, var(--sp-ui-2) 34%, transparent)' }}
+              >
                 <div className="text-[9px] font-bold tracking-wider text-[var(--sp-text-muted)] uppercase">
                   {user ? 'Virtual Cash' : 'Sandbox'}
                 </div>
-                <div className="mt-0.5 truncate text-sm font-bold text-[#00B386]">
+                <div className="mt-0.5 truncate text-sm font-bold text-[var(--sp-text)]">
                   {cashBalance !== null
                     ? `₹${cashBalance.toLocaleString('en-IN', { maximumFractionDigits: 0 })}`
                     : '₹1,00,000'}
                 </div>
               </div>
             </div>
-
-            {/* NIFTY 50 & SENSEX Quick Snapshot Pills */}
-            {overview && overview.indices.length > 0 && (
-              <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
-                {overview.indices.slice(0, 2).map((idx) => {
-                  const pos = idx.change >= 0
-                  const active = selectedSymbol === idx.symbol
-                  return (
-                    <button
-                      key={idx.symbol}
-                      type="button"
-                      onClick={() => setSelectedSymbol(idx.symbol)}
-                      className={`flex items-center justify-between rounded-xl border px-3.5 py-2.5 text-left transition-all ${
-                        active
-                          ? 'border-[#00B386] bg-[#00B386]/10 shadow-xs'
-                          : 'border-[var(--sp-border)] bg-[var(--sp-surface-muted)]/75 hover:border-[#00B386]/40'
-                      }`}
-                    >
-                      <div className="min-w-0">
-                        <div className="truncate text-[10px] font-bold tracking-wider text-[var(--sp-text-muted)] uppercase">
-                          {idx.name}
-                        </div>
-                        <div className="mt-0.5 text-sm font-bold text-[var(--sp-text)] font-mono-num">
-                          {idx.price.toLocaleString('en-IN', { maximumFractionDigits: 2 })}
-                        </div>
-                      </div>
-                      <span
-                        className={`rounded-lg px-2 py-0.5 text-[11px] font-bold font-mono-num ${
-                          pos ? 'bg-[#00B386]/15 text-[#00B386]' : 'bg-[#EB5B3C]/15 text-[#EB5B3C]'
-                        }`}
-                      >
-                        {pos ? '+' : ''}
-                        {idx.change_percent.toFixed(2)}%
-                      </span>
-                    </button>
-                  )
-                })}
-              </div>
-            )}
 
             {/* Market Breadth Bar + Live Controls */}
             <div className="flex flex-wrap items-center justify-between gap-3 pt-1">

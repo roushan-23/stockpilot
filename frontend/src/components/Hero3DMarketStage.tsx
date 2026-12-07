@@ -8,6 +8,58 @@ interface Hero3DMarketStageProps {
   onSelectSymbol: (symbol: string) => void
 }
 
+type GlobeThemeKey = 'violet' | 'gold' | 'cyber' | 'emerald'
+
+const GLOBE_THEMES: Record<
+  GlobeThemeKey,
+  {
+    label: string
+    swatch: string
+    latRgb: string
+    lonRgb: string
+    coreRgb: string
+    reticle1: string
+    reticle2: string
+  }
+> = {
+  violet: {
+    label: 'Violet Plasma',
+    swatch: '#A855F7',
+    latRgb: '168, 85, 247',
+    lonRgb: '56, 189, 248',
+    coreRgb: '168, 85, 247',
+    reticle1: '192, 132, 252',
+    reticle2: '56, 189, 248',
+  },
+  gold: {
+    label: 'Solar Gold',
+    swatch: '#F59E0B',
+    latRgb: '245, 158, 11',
+    lonRgb: '251, 146, 60',
+    coreRgb: '245, 158, 11',
+    reticle1: '251, 191, 36',
+    reticle2: '56, 189, 248',
+  },
+  cyber: {
+    label: 'Cyber Cyan',
+    swatch: '#06B6D4',
+    latRgb: '6, 182, 212',
+    lonRgb: '59, 130, 246',
+    coreRgb: '6, 182, 212',
+    reticle1: '34, 211, 238',
+    reticle2: '99, 102, 241',
+  },
+  emerald: {
+    label: 'Emerald Mint',
+    swatch: '#00B386',
+    latRgb: '0, 179, 134',
+    lonRgb: '37, 99, 235',
+    coreRgb: '0, 179, 134',
+    reticle1: '0, 245, 184',
+    reticle2: '56, 189, 248',
+  },
+}
+
 export function Hero3DMarketStage({
   stocks,
   selectedSymbol,
@@ -17,11 +69,25 @@ export function Hero3DMarketStage({
   const rotRef = useRef({ yaw: 0.4, pitch: 0.28, dragging: false, lastX: 0, lastY: 0 })
   const hitNodesRef = useRef<Array<{ x: number; y: number; r: number; symbol: string }>>([])
   const [autoSpin, setAutoSpin] = useState(true)
+  const [globeTheme, setGlobeTheme] = useState<GlobeThemeKey>(() => {
+    const saved = typeof window !== 'undefined' ? localStorage.getItem('stockpilot_globe_color') : null
+    return saved && saved in GLOBE_THEMES ? (saved as GlobeThemeKey) : 'violet'
+  })
   const autoSpinRef = useRef(true)
+  const themeRef = useRef<GlobeThemeKey>(globeTheme)
 
   useEffect(() => {
     autoSpinRef.current = autoSpin
   }, [autoSpin])
+
+  useEffect(() => {
+    themeRef.current = globeTheme
+    try {
+      localStorage.setItem('stockpilot_globe_color', globeTheme)
+    } catch {
+      // ignore storage errors
+    }
+  }, [globeTheme])
 
   const nodes = stocks.slice(0, 10)
   const activeNode = stocks.find((s) => s.symbol === selectedSymbol) ?? nodes[0]
@@ -85,6 +151,7 @@ export function Hero3DMarketStage({
       }
 
       const isDark = document.documentElement.getAttribute('data-theme') === 'dark'
+      const pal = GLOBE_THEMES[themeRef.current]
 
       // Outer subtle equatorial orbit ring
       ctx.beginPath()
@@ -94,14 +161,14 @@ export function Hero3DMarketStage({
         if (i === 0) ctx.moveTo(p.sx, p.sy)
         else ctx.lineTo(p.sx, p.sy)
       }
-      ctx.strokeStyle = isDark ? 'rgba(0, 179, 134, 0.14)' : 'rgba(0, 179, 134, 0.18)'
+      ctx.strokeStyle = `rgba(${pal.latRgb}, ${isDark ? 0.24 : 0.28})`
       ctx.lineWidth = 1
       ctx.setLineDash([4, 4])
       ctx.stroke()
       ctx.setLineDash([])
 
       // Draw 3D Wireframe Globe (latitude & longitude rings)
-      ctx.lineWidth = 1
+      ctx.lineWidth = 1.15
       const latAngles = [-0.85, -0.4, 0, 0.4, 0.85]
       for (const lat of latAngles) {
         const rRing = Math.cos(lat) * globeR
@@ -113,7 +180,7 @@ export function Hero3DMarketStage({
           if (i === 0) ctx.moveTo(p.sx, p.sy)
           else ctx.lineTo(p.sx, p.sy)
         }
-        ctx.strokeStyle = isDark ? 'rgba(0, 179, 134, 0.28)' : 'rgba(0, 179, 134, 0.34)'
+        ctx.strokeStyle = `rgba(${pal.latRgb}, ${isDark ? 0.44 : 0.50})`
         ctx.stroke()
       }
 
@@ -129,32 +196,32 @@ export function Hero3DMarketStage({
           if (i === 0) ctx.moveTo(p.sx, p.sy)
           else ctx.lineTo(p.sx, p.sy)
         }
-        ctx.strokeStyle = isDark ? 'rgba(37, 99, 235, 0.24)' : 'rgba(37, 99, 235, 0.22)'
+        ctx.strokeStyle = `rgba(${pal.lonRgb}, ${isDark ? 0.36 : 0.42})`
         ctx.stroke()
       }
 
       // Draw inner 3D core glow
-      const coreGrad = ctx.createRadialGradient(w / 2, h / 2, 4, w / 2, h / 2, globeR * 1.2)
-      coreGrad.addColorStop(0, 'rgba(0, 179, 134, 0.34)')
-      coreGrad.addColorStop(0.6, 'rgba(37, 99, 235, 0.12)')
-      coreGrad.addColorStop(1, 'rgba(0, 179, 134, 0)')
+      const coreGrad = ctx.createRadialGradient(w / 2, h / 2, 4, w / 2, h / 2, globeR * 1.25)
+      coreGrad.addColorStop(0, `rgba(${pal.coreRgb}, 0.42)`)
+      coreGrad.addColorStop(0.58, `rgba(${pal.lonRgb}, 0.16)`)
+      coreGrad.addColorStop(1, `rgba(${pal.coreRgb}, 0)`)
       ctx.fillStyle = coreGrad
       ctx.beginPath()
-      ctx.arc(w / 2, h / 2, globeR * 1.2, 0, Math.PI * 2)
+      ctx.arc(w / 2, h / 2, globeR * 1.25, 0, Math.PI * 2)
       ctx.fill()
 
       // Rotating sci-fi HUD targeting reticles around the globe
       ctx.save()
       ctx.translate(w / 2, h / 2)
-      ctx.lineWidth = 1.4
-      ctx.strokeStyle = isDark ? 'rgba(0, 245, 184, 0.38)' : 'rgba(0, 179, 134, 0.42)'
+      ctx.lineWidth = 1.5
+      ctx.strokeStyle = `rgba(${pal.reticle1}, ${isDark ? 0.52 : 0.56})`
       for (let seg = 0; seg < 4; seg++) {
         const startA = yaw * 1.1 + seg * (Math.PI / 2)
         ctx.beginPath()
         ctx.arc(0, 0, globeR * 1.32, startA, startA + 0.55)
         ctx.stroke()
       }
-      ctx.strokeStyle = isDark ? 'rgba(56, 189, 248, 0.32)' : 'rgba(37, 99, 235, 0.32)'
+      ctx.strokeStyle = `rgba(${pal.reticle2}, ${isDark ? 0.42 : 0.44})`
       ctx.setLineDash([4, 6])
       ctx.beginPath()
       ctx.arc(0, 0, globeR * 1.46, -yaw * 0.8, -yaw * 0.8 + Math.PI * 1.4)
@@ -261,6 +328,26 @@ export function Hero3DMarketStage({
         </div>
 
         <div className="flex items-center gap-1.5">
+          {/* 1-Click Globe Color Swatches */}
+          <div className="flex items-center gap-1 rounded-lg border border-[var(--sp-border)] bg-[var(--sp-surface-muted)] px-1.5 py-1">
+            {(Object.keys(GLOBE_THEMES) as GlobeThemeKey[]).map((key) => {
+              const t = GLOBE_THEMES[key]
+              const active = globeTheme === key
+              return (
+                <button
+                  key={key}
+                  type="button"
+                  onClick={() => setGlobeTheme(key)}
+                  title={`Globe Color: ${t.label}`}
+                  aria-label={`Globe Color: ${t.label}`}
+                  style={{ backgroundColor: t.swatch }}
+                  className={`h-3 w-3 rounded-full transition-transform ${
+                    active ? 'scale-125 ring-2 ring-white/80' : 'opacity-70 hover:opacity-100'
+                  }`}
+                />
+              )
+            })}
+          </div>
           <button
             type="button"
             onClick={() => setAutoSpin((prev) => !prev)}

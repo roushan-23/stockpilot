@@ -33,6 +33,22 @@ html[data-ui-color="emerald"] {
   --sp-ui-glow: rgba(0, 179, 134, 0.36);
 }
 
+html[data-ui-color="crimson"] {
+  --sp-ui: #ff3366;
+  --sp-ui-2: #ffb800;
+  --sp-ui-deep: #be123c;
+  --sp-ui-soft: rgba(255, 51, 102, 0.16);
+  --sp-ui-glow: rgba(255, 51, 102, 0.40);
+}
+
+html[data-ui-color="synthwave"] {
+  --sp-ui: #ec4899;
+  --sp-ui-2: #06b6d4;
+  --sp-ui-deep: #be185d;
+  --sp-ui-soft: rgba(236, 72, 153, 0.16);
+  --sp-ui-glow: rgba(236, 72, 153, 0.40);
+}
+
 :root,
 html[data-theme="light"] {
   color-scheme: light;

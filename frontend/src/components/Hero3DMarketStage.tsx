@@ -8,7 +8,7 @@ interface Hero3DMarketStageProps {
   onSelectSymbol: (symbol: string) => void
 }
 
-type GlobeThemeKey = 'violet' | 'gold' | 'cyber' | 'emerald'
+type GlobeThemeKey = 'violet' | 'gold' | 'cyber' | 'emerald' | 'crimson' | 'synthwave'
 
 const GLOBE_THEMES: Record<
   GlobeThemeKey,
@@ -31,15 +31,6 @@ const GLOBE_THEMES: Record<
     reticle1: '192, 132, 252',
     reticle2: '56, 189, 248',
   },
-  gold: {
-    label: 'Solar Gold',
-    swatch: '#F59E0B',
-    latRgb: '245, 158, 11',
-    lonRgb: '251, 146, 60',
-    coreRgb: '245, 158, 11',
-    reticle1: '251, 191, 36',
-    reticle2: '56, 189, 248',
-  },
   cyber: {
     label: 'Cyber Cyan',
     swatch: '#06B6D4',
@@ -49,6 +40,15 @@ const GLOBE_THEMES: Record<
     reticle1: '34, 211, 238',
     reticle2: '99, 102, 241',
   },
+  gold: {
+    label: 'Solar Gold',
+    swatch: '#F59E0B',
+    latRgb: '245, 158, 11',
+    lonRgb: '251, 146, 60',
+    coreRgb: '245, 158, 11',
+    reticle1: '251, 191, 36',
+    reticle2: '56, 189, 248',
+  },
   emerald: {
     label: 'Emerald Mint',
     swatch: '#00B386',
@@ -57,6 +57,24 @@ const GLOBE_THEMES: Record<
     coreRgb: '0, 179, 134',
     reticle1: '0, 245, 184',
     reticle2: '56, 189, 248',
+  },
+  crimson: {
+    label: 'Crimson Striker',
+    swatch: '#FF3366',
+    latRgb: '255, 51, 102',
+    lonRgb: '255, 184, 0',
+    coreRgb: '255, 51, 102',
+    reticle1: '255, 77, 121',
+    reticle2: '255, 184, 0',
+  },
+  synthwave: {
+    label: 'Synthwave Sunset',
+    swatch: '#EC4899',
+    latRgb: '236, 72, 153',
+    lonRgb: '6, 182, 212',
+    coreRgb: '236, 72, 153',
+    reticle1: '244, 114, 182',
+    reticle2: '34, 211, 238',
   },
 }
 
@@ -88,6 +106,17 @@ export function Hero3DMarketStage({
       // ignore storage errors
     }
   }, [globeTheme])
+
+  useEffect(() => {
+    const onSync = (ev: Event) => {
+      const next = (ev as CustomEvent<string>).detail
+      if (next && next in GLOBE_THEMES) {
+        setGlobeTheme(next as GlobeThemeKey)
+      }
+    }
+    window.addEventListener('stockpilot-globe-sync', onSync)
+    return () => window.removeEventListener('stockpilot-globe-sync', onSync)
+  }, [])
 
   const nodes = stocks.slice(0, 10)
   const activeNode = stocks.find((s) => s.symbol === selectedSymbol) ?? nodes[0]

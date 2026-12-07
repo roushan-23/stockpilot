@@ -40,6 +40,18 @@ const UI_BACKDROP_PALETTES: Record<
     primaryRgb: '0, 212, 160',
     secondaryRgb: '56, 189, 248',
   },
+  crimson: {
+    darkBg: ['#0d0409', '#220916', '#09040b'],
+    lightBg: ['#ffe4ec', '#fff3dc', '#ffe2e8'],
+    primaryRgb: '255, 51, 102',
+    secondaryRgb: '255, 184, 0',
+  },
+  synthwave: {
+    darkBg: ['#11051c', '#240938', '#081024'],
+    lightBg: ['#fce4f6', '#e0f7ff', '#f7dfff'],
+    primaryRgb: '236, 72, 153',
+    secondaryRgb: '6, 182, 212',
+  },
 }
 
 export function Cinematic3DBackdrop() {

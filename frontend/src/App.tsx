@@ -100,9 +100,15 @@ export default function App() {
     const saved = localStorage.getItem('stockpilot_theme')
     return saved === 'light' ? 'light' : 'dark'
   })
-  const [uiColor, setUiColor] = useState<'violet' | 'cyan' | 'gold' | 'emerald'>(() => {
+  const [uiColor, setUiColor] = useState<'violet' | 'cyan' | 'gold' | 'emerald' | 'crimson' | 'synthwave'>(() => {
     const saved = localStorage.getItem('stockpilot_ui_color')
-    return saved === 'cyan' || saved === 'gold' || saved === 'emerald' ? saved : 'violet'
+    return saved === 'cyan' ||
+      saved === 'gold' ||
+      saved === 'emerald' ||
+      saved === 'crimson' ||
+      saved === 'synthwave'
+      ? saved
+      : 'violet'
   })
   const [sfxEnabled, setSfxEnabled] = useState<boolean>(true)
 
@@ -332,10 +338,12 @@ export default function App() {
               >
                 {(
                   [
-                    { id: 'violet', label: 'Violet', hex: '#8b5cf6' },
-                    { id: 'cyan', label: 'Cyan', hex: '#06b6d4' },
-                    { id: 'gold', label: 'Gold', hex: '#f59e0b' },
-                    { id: 'emerald', label: 'Emerald', hex: '#00b386' },
+                    { id: 'violet', globe: 'violet', label: 'Violet Plasma', hex: '#8b5cf6' },
+                    { id: 'cyan', globe: 'cyber', label: 'Cyber Cyan', hex: '#06b6d4' },
+                    { id: 'gold', globe: 'gold', label: 'Solar Gold', hex: '#f59e0b' },
+                    { id: 'emerald', globe: 'emerald', label: 'Emerald Mint', hex: '#00b386' },
+                    { id: 'crimson', globe: 'crimson', label: 'Crimson Striker', hex: '#ff3366' },
+                    { id: 'synthwave', globe: 'synthwave', label: 'Synthwave Sunset', hex: '#ec4899' },
                   ] as const
                 ).map((c) => (
                   <button
@@ -344,12 +352,13 @@ export default function App() {
                     onClick={() => {
                       playHudSfx('click', sfxEnabled)
                       setUiColor(c.id)
+                      window.dispatchEvent(new CustomEvent('stockpilot-globe-sync', { detail: c.globe }))
                     }}
                     aria-label={`UI Color: ${c.label}`}
-                    title={`UI Color: ${c.label}`}
+                    title={`Theme: ${c.label}`}
                     style={{ backgroundColor: c.hex }}
                     className={`h-3.5 w-3.5 rounded-full transition-transform ${
-                      uiColor === c.id ? 'scale-125 ring-2 ring-white/85' : 'opacity-70 hover:opacity-100'
+                      uiColor === c.id ? 'scale-125 ring-2 ring-white/85' : 'opacity-75 hover:opacity-100'
                     }`}
                   />
                 ))}
